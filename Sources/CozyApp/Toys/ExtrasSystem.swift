@@ -134,7 +134,7 @@ final class ExtrasSystem {
             for (index, screen) in screens.enumerated() {
                 var fall = falls[index] ?? ExtrasSystem.makeFall(for: season)
                 fall.step(dt: dt, width: Double(screen.frame.width), height: Double(screen.frame.height),
-                          wind: 18 * sin(now * 0.05), density: 0.25 + intensity * 0.75)
+                          wind: 18 * sin(now * 0.05), density: intensity)
                 falls[index] = fall
             }
         }
@@ -146,9 +146,9 @@ final class ExtrasSystem {
     private static func makeFall(for season: Season) -> FlutterFall {
         switch season {
         case .autumn:
-            return FlutterFall(maxCount: 26, kinds: 8, sizes: 22...38, fallSpeed: 55, seed: UInt64.random(in: 0...UInt64.max))
+            return FlutterFall(maxCount: 55, kinds: 8, sizes: 22...38, fallSpeed: 55, seed: UInt64.random(in: 0...UInt64.max))
         default:
-            return FlutterFall(maxCount: 34, kinds: 7, sizes: 12...22, fallSpeed: 38, seed: UInt64.random(in: 0...UInt64.max))
+            return FlutterFall(maxCount: 80, kinds: 7, sizes: 12...22, fallSpeed: 38, seed: UInt64.random(in: 0...UInt64.max))
         }
     }
 
@@ -378,7 +378,7 @@ final class ExtrasSystem {
             guard index == 0 else { return }
             let w = Float(screen.width), h = Float(screen.height)
             let t = now - startTime
-            for i in 0..<(6 + Int(intensity * 10)) {
+            for i in 0..<(3 + Int(intensity * 37)) {
                 let state = Fireflies.state(index: i, time: t + 1000)
                 guard state.glow > 0.02 else { continue }
                 let p = SIMD2(Float(state.position.x) * w, Float(state.position.y) * h)

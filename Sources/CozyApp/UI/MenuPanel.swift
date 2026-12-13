@@ -76,14 +76,14 @@ struct MenuPanel: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(settings.weather == .rain ? "Rainfall" : "Snowfall")
+                    Text(fallTitle)
                     Spacer()
                     Text(intensityName)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
                 Slider(value: $settings.intensity, in: 0.05...1) {
-                    Text("Snowfall")
+                    Text(fallTitle)
                 } minimumValueLabel: {
                     Image(systemName: "cloud.snow")
                 } maximumValueLabel: {
@@ -95,8 +95,16 @@ struct MenuPanel: View {
 
             Divider()
 
-            Toggle(isOn: $settings.pileOnWindows) {
-                Text("Pile on windows")
+            Toggle(isOn: Binding(get: { settings.pileOnWindows && !settings.behindWindows },
+                                 set: { settings.pileOnWindows = $0 })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Pile on windows")
+                    if settings.behindWindows {
+                        Text("Off while snow is behind windows.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             .toggleStyle(.switch)
             .disabled(settings.behindWindows)
@@ -229,7 +237,31 @@ struct MenuPanel: View {
         }
     }
 
+    /// The season falling instead of snow, when Seasons is picked and it is not winter.
+    private var nonWinterSeason: Season? {
+        guard settings.weather == .seasons else { return nil }
+        let season = settings.currentSeason()
+        return season == .winter ? nil : season
+    }
+
+    private var fallTitle: String {
+        switch nonWinterSeason {
+        case .spring: return "Petals"
+        case .summer: return "Fireflies"
+        case .autumn: return "Leaves"
+        default: return settings.weather == .rain ? "Rainfall" : "Snowfall"
+        }
+    }
+
     private var intensityName: String {
+        if nonWinterSeason != nil {
+            switch settings.intensity {
+            case ..<0.25: return "A few"
+            case ..<0.55: return "Some"
+            case ..<0.85: return "Many"
+            default: return "Lots"
+            }
+        }
         switch settings.intensity {
         case ..<0.25: return "Light"
         case ..<0.55: return "Steady"

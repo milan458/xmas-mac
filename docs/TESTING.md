@@ -147,12 +147,15 @@ Seasons (panel picker > Seasons):
 - [ ] The season row under it: Auto follows the calendar (winter in December). Spring: petals and blossoms
       flutter down; Summer: fireflies; Autumn: leaves. Petals and leaves rest on the bottom edge, then fade.
 - [ ] Switching from winter to another season melts the snow lying on windows and the ground.
+- [ ] Out of winter the slider is titled Petals, Fireflies or Leaves (A few to Lots): at the left end only a
+      handful fall, at the right end the screen is full; moving it changes the amount within a few seconds.
 - [ ] Each season shows two pictures that change by the day: one on the left of the front window's top
       (spring: bluebird, nest or ladybird; summer: lemonade, ice cream or sun hat; autumn: acorns, mushrooms or
       squirrel) and one in the bottom left (tulips, bunny, daisies / sunflower, watermelon, beach ball /
       pumpkin, hedgehog, leaf pile). Summer also has three butterflies flapping across the screen.
 
 Pointer, plough and sound:
+- [ ] With "Snow behind windows" on, "Pile on windows" shows off and greyed, with a note saying why.
 - [ ] Flick the pointer through the falling snow: the flakes part around it. Slow moves do nothing.
 - [ ] Rest the pointer on the bottom drift for a few seconds: a dip melts under it.
 - [ ] Settings > General > "Plough the bottom: Every 15 minutes": with a drift built up, the snowcat comes by
