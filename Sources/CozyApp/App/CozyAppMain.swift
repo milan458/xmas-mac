@@ -10,5 +10,9 @@ struct CozyAppMain: App {
             MenuPanel(settings: .shared, conditions: .shared)
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView(settings: .shared)
+        }
     }
 }

@@ -8,9 +8,11 @@ final class ScreenOverlay {
     private let renderer: SnowRenderer
     private var occlusionObserver: NSObjectProtocol?
     private var config: OverlayConfig?
+    private let screenID: String
 
     init?(screen: NSScreen, pipeline: SnowPipeline, settled: SettledSnow, toys: ToySystem, effects: EffectsSystem) {
         let window = OverlayWindow(screen: screen)
+        screenID = screen.stableID
         let view = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size), device: pipeline.device)
         view.colorPixelFormat = SnowPipeline.pixelFormat
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
@@ -49,6 +51,8 @@ final class ScreenOverlay {
     }
 
     func apply(_ config: OverlayConfig) {
+        var config = config
+        if config.disabledDisplays.contains(screenID) { config.enabled = false }
         self.config = config
         window.level = OverlayWindow.level(behindWindows: config.behindWindows)
         window.sharingType = config.showInScreenRecordings ? .readOnly : .none

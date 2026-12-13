@@ -5,6 +5,7 @@ import SwiftUI
 struct MenuPanel: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var conditions: SystemConditions
+    @ObservedObject var calls = CallMonitor.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -99,6 +100,10 @@ struct MenuPanel: View {
             Divider()
 
             HStack {
+                SettingsLink {
+                    Text("Settings…")
+                }
+                .keyboardShortcut(",")
                 Button("Copy Diagnostics") { Diagnostics.copyToPasteboard() }
                     .help("Copies screen, Dock and window-position details (no window titles or contents) for bug reports.")
                 Spacer()
@@ -121,6 +126,9 @@ struct MenuPanel: View {
 
     private var conditionsNote: String? {
         var notes: [String] = []
+        if settings.fadeDuringCalls && calls.inCall {
+            notes.append(calls.cameraInUse ? "Paused: camera in use" : "Paused: microphone in use")
+        }
         if conditions.lowPowerMode {
             notes.append("Low Power Mode: lighter snow at 30 fps")
         } else if conditions.onBattery {

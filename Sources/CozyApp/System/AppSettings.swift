@@ -15,6 +15,9 @@ final class AppSettings: ObservableObject {
         static let showGift = "showGift"
         static let showCampfire = "showCampfire"
         static let showLights = "showLights"
+        static let fadeDuringCalls = "fadeDuringCalls"
+        static let excludedApps = "excludedApps"
+        static let disabledDisplays = "disabledDisplays"
     }
 
     private let defaults: UserDefaults
@@ -58,6 +61,21 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(showLights, forKey: Key.showLights) }
     }
 
+    /// Fade the snow away while a camera or microphone is in use.
+    @Published var fadeDuringCalls: Bool {
+        didSet { defaults.set(fadeDuringCalls, forKey: Key.fadeDuringCalls) }
+    }
+
+    /// Bundle identifiers of apps that hide the snow while they are in front.
+    @Published var excludedApps: [String] {
+        didSet { defaults.set(excludedApps, forKey: Key.excludedApps) }
+    }
+
+    /// `NSScreen.stableID`s of displays without snow.
+    @Published var disabledDisplays: [String] {
+        didSet { defaults.set(disabledDisplays, forKey: Key.disabledDisplays) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaults.register(defaults: [
@@ -70,6 +88,7 @@ final class AppSettings: ObservableObject {
             Key.showGift: false,
             Key.showCampfire: false,
             Key.showLights: false,
+            Key.fadeDuringCalls: true,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
@@ -80,5 +99,8 @@ final class AppSettings: ObservableObject {
         showGift = defaults.bool(forKey: Key.showGift)
         showCampfire = defaults.bool(forKey: Key.showCampfire)
         showLights = defaults.bool(forKey: Key.showLights)
+        fadeDuringCalls = defaults.bool(forKey: Key.fadeDuringCalls)
+        excludedApps = defaults.stringArray(forKey: Key.excludedApps) ?? []
+        disabledDisplays = defaults.stringArray(forKey: Key.disabledDisplays) ?? []
     }
 }

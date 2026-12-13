@@ -13,13 +13,25 @@ struct OverlayConfig: Equatable {
     var showGift: Bool
     var showCampfire: Bool
     var showLights: Bool
+    /// Why the snow is hidden for now (a call, an excluded app), if it is.
+    var pausedReason: String?
+    var disabledDisplays: [String]
     var framesPerSecond: Int
     var speedMultiplier: Double
     var swayScale: Double
     var gustScale: Double
 
-    init(settings: AppSettings, conditions: SystemConditions, screensAsleep: Bool) {
-        enabled = settings.snowEnabled && !screensAsleep
+    init(settings: AppSettings, conditions: SystemConditions, screensAsleep: Bool,
+         calls: CallMonitor = .shared, frontApp: FrontApp = .shared) {
+        if settings.fadeDuringCalls && calls.inCall {
+            pausedReason = calls.cameraInUse ? "Camera in use" : "Microphone in use"
+        } else if let front = frontApp.bundleID, settings.excludedApps.contains(front) {
+            pausedReason = "Hidden for the app in front"
+        } else {
+            pausedReason = nil
+        }
+        disabledDisplays = settings.disabledDisplays
+        enabled = settings.snowEnabled && !screensAsleep && pausedReason == nil
         behindWindows = settings.behindWindows
         pileOnWindows = settings.pileOnWindows
         showInScreenRecordings = settings.showInScreenRecordings
@@ -115,7 +127,7 @@ final class OverlayManager {
         // objectWillChange fires before the new value is stored; hopping to the next run loop pass
         // means the config is read after the change.
         settings.objectWillChange
-            .merge(with: conditions.objectWillChange)
+            .merge(with: conditions.objectWillChange, CallMonitor.shared.objectWillChange, FrontApp.shared.objectWillChange)
             .receive(on: RunLoop.main)
             .sink { [weak self] in self?.applyConfig() }
             .store(in: &cancellables)
@@ -165,6 +177,7 @@ final class OverlayManager {
             trackerRunning = current.enabled
             if current.enabled { tracker.start() } else { tracker.stop() }
         }
+        CallMonitor.shared.watching = settings.snowEnabled && settings.fadeDuringCalls
         overlays.forEach { $0.apply(current) }
     }
 }
