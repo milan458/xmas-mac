@@ -9,6 +9,7 @@ struct MenuPanel: View {
     @ObservedObject var calls = CallMonitor.shared
     @ObservedObject var weather = WeatherService.shared
     @ObservedObject var actions = AppActions.shared
+    @ObservedObject var wallpapers = Wallpapers.shared
     @State private var cityDraft = ""
 
     var body: some View {
@@ -91,9 +92,9 @@ struct MenuPanel: View {
                 Slider(value: $settings.intensity, in: 0.05...1) {
                     Text(fallTitle)
                 } minimumValueLabel: {
-                    Image(systemName: "cloud.snow")
+                    Image(systemName: fallIcons.few)
                 } maximumValueLabel: {
-                    Image(systemName: "cloud.snow.fill")
+                    Image(systemName: fallIcons.many)
                 }
                 .labelsHidden()
             }
@@ -129,6 +130,8 @@ struct MenuPanel: View {
                 }
             }
             .toggleStyle(.switch)
+
+            wallpaperMenu
 
             Divider()
 
@@ -193,8 +196,9 @@ struct MenuPanel: View {
                     .keyboardShortcut("q")
             }
         }
-        .padding(14)
+        .padding(16)
         .frame(width: 320)
+        .background(PanelShaper(radius: 18))
     }
 
     /// Bury and frost take over the screen and stop at a click, so the panel gets out of the way
@@ -236,10 +240,59 @@ struct MenuPanel: View {
     private var seasonStatus: String {
         let prefix = settings.seasonChoice == .auto ? "By the calendar: " : ""
         switch settings.currentSeason() {
-        case .winter: return prefix + "winter snow."
-        case .spring: return prefix + "spring blossom petals."
-        case .summer: return prefix + "summer fireflies."
-        case .autumn: return prefix + "autumn leaves."
+        case .winter: return prefix + "Winter snow."
+        case .spring: return prefix + "Spring blossom petals."
+        case .summer: return prefix + "Summer fireflies and butterflies."
+        case .autumn: return prefix + "Autumn leaves."
+        }
+    }
+
+    private var fallIcons: (few: String, many: String) {
+        switch nonWinterSeason {
+        case .spring: return ("camera.macro", "camera.macro")
+        case .summer: return ("sparkle", "sparkles")
+        case .autumn: return ("leaf", "leaf.fill")
+        default: return settings.weather == .rain ? ("cloud.drizzle", "cloud.heavyrain.fill") : ("cloud.snow", "cloud.snow.fill")
+        }
+    }
+
+    private var wallpaperMenu: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text("Wallpaper")
+                Spacer()
+                Menu {
+                    Toggle("Your own wallpaper", isOn: Binding(get: { wallpapers.current == nil },
+                                                               set: { _ in wallpapers.restore() }))
+                        .disabled(wallpapers.current == nil)
+                    ForEach(Season.allCases, id: \.self) { season in
+                        Section(season.rawValue.capitalized) {
+                            ForEach(Wallpapers.scenes.filter { $0.season == season }) { scene in
+                                Toggle(isOn: Binding(get: { wallpapers.current == scene.id },
+                                                     set: { _ in wallpapers.apply(scene.id) })) {
+                                    Label {
+                                        Text(scene.title)
+                                    } icon: {
+                                        if let thumbnail = wallpapers.thumbnail(for: scene.id) {
+                                            Image(nsImage: thumbnail)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    Text(wallpapers.title(for: wallpapers.current))
+                }
+                .fixedSize()
+                .disabled(!wallpapers.available)
+                .help("Puts one of the painted scenes on your desktop. \"Your own wallpaper\" puts yours back.")
+            }
+            if let error = wallpapers.lastError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -338,18 +391,79 @@ private struct Tile: View {
             .frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(isOn ? Color.white : Color.primary)
             .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .fill(isOn ? Color.accentColor : Color.primary.opacity(0.06))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .strokeBorder(Color.primary.opacity(isOn ? 0 : 0.12))
             )
-            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .animation(.easeOut(duration: 0.15), value: isOn)
+    }
+}
+
+/// Rounds the menu bar panel's window more than MenuBarExtra does by itself, closer to Control Center:
+/// masks the window's material to a larger continuous radius and refreshes the shadow to match.
+private struct PanelShaper: NSViewRepresentable {
+    let radius: CGFloat
+
+    func makeNSView(context: Context) -> ShaperView { ShaperView(radius: radius) }
+    func updateNSView(_ view: ShaperView, context: Context) {}
+
+    final class ShaperView: NSView {
+        let radius: CGFloat
+
+        init(radius: CGFloat) {
+            self.radius = radius
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            DispatchQueue.main.async { [weak self] in self?.shape() }
+        }
+
+        private func shape() {
+            guard let window, let frameView = window.contentView?.superview else { return }
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            let mask = ShaperView.mask(radius: radius)
+            for effect in ShaperView.effectViews(in: frameView)
+            where effect.bounds.width >= frameView.bounds.width - 2 {
+                effect.maskImage = mask
+            }
+            frameView.wantsLayer = true
+            frameView.layer?.cornerRadius = radius
+            frameView.layer?.cornerCurve = .continuous
+            frameView.layer?.masksToBounds = true
+            window.invalidateShadow()
+        }
+
+        private static func effectViews(in view: NSView) -> [NSVisualEffectView] {
+            var found: [NSVisualEffectView] = []
+            if let effect = view as? NSVisualEffectView { found.append(effect) }
+            for subview in view.subviews { found += effectViews(in: subview) }
+            return found
+        }
+
+        /// A stretchable rounded rectangle: the corners stay round at any panel size.
+        private static func mask(radius: CGFloat) -> NSImage {
+            let edge = radius * 2 + 1
+            let image = NSImage(size: NSSize(width: edge, height: edge), flipped: false) { rect in
+                NSColor.black.setFill()
+                NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+                return true
+            }
+            image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
+            image.resizingMode = .stretch
+            return image
+        }
     }
 }

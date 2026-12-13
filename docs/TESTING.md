@@ -153,8 +153,10 @@ Seasons (panel picker > Seasons):
       (spring: bluebird, nest or ladybird; summer: lemonade, ice cream or sun hat; autumn: acorns, mushrooms or
       squirrel) and one in the bottom left (tulips, bunny, daisies / sunflower, watermelon, beach ball /
       pumpkin, hedgehog, leaf pile). Summer also has three butterflies flapping across the screen.
-- [ ] "Season pictures" off (under the season picker): those two pictures and the butterflies go; the
+- [ ] "Season pictures" off (under the season picker): those two pictures go; butterflies (summer) and the
       falling petals, leaves or fireflies stay.
+- [ ] Panel > Wallpaper: the menu lists the 12 scenes by season, with small pictures. Picking one sets it on every
+      display (current Space). "Your own wallpaper" puts back what you had. The panel has rounder corners.
 
 Pointer, plough and sound:
 - [ ] With "Snow behind windows" on, "Pile on windows" shows off and greyed, with a note saying why.

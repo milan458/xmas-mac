@@ -201,6 +201,9 @@ final class ExtrasSystem {
             if showSeasonPictures {
                 appendSeasonDecor(screen: screen, now: now, textures: textures, local: local, into: sprites)
             }
+            if season == .summer {
+                appendButterflies(screen: screen, now: now, textures: textures, into: sprites)
+            }
             appendAdvent(screen: screen, now: now, textures: textures, local: local, into: sprites)
             for spark in fireworks.sparks {
                 let colour = Fireworks.palette[spark.hue % Fireworks.palette.count]
@@ -283,7 +286,7 @@ final class ExtrasSystem {
     // MARK: Season pictures
 
     /// One picture on the front window's top (left side) and one in the bottom-left corner, changing
-    /// daily; butterflies in summer. Winter has its Christmas decorations instead.
+    /// daily. Winter has its Christmas decorations instead.
     private static let seasonDecor: [Season: (window: [String], ground: [String])] = [
         .spring: (["season_bluebird", "season_nest", "season_ladybird"], ["season_tulips", "season_bunny", "season_daisies"]),
         .summer: (["season_lemonade", "season_icecream", "season_sunhat"], ["season_sunflower", "season_watermelon", "season_beachball"]),
@@ -320,7 +323,12 @@ final class ExtrasSystem {
             let x = Double(screen.minX) + Double(screen.width) * 0.12
             place(texture, base: local(SIMD2(x, Double(screen.minY) + 4)), size: size(texture, height: 84, maxWidth: 110))
         }
-        guard season == .summer else { return }
+    }
+
+    /// Summer butterflies wandering across the main screen, flapping. Not part of the season pictures.
+    private func appendButterflies(screen: CGRect, now: CFTimeInterval, textures: TextureLibrary,
+                                   into sprites: SpriteBatch) {
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
         // Butterflies wander across, flapping.
         let w = Float(screen.width), h = Float(screen.height)
         let t = now - startTime
