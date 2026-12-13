@@ -1,0 +1,110 @@
+# Test list
+
+Work through this on a real Mac with the latest CI build (the CozyApp artifact of the newest run on
+the branch). Tick each line, and for anything wrong note what you did, what you expected and what
+happened. A screen recording is the most useful report. Use **Copy Diagnostics** in the menu panel
+and paste the result with any report about piles, the Dock or displays.
+
+To see the first launch again, quit the app and run:
+
+```bash
+defaults delete com.example.cozyapp
+```
+
+## 1. First launch
+
+- [ ] The app opens with no permission prompt of any kind.
+- [ ] Snow starts falling on its own within a few seconds; nothing blocks clicks or typing.
+- [ ] After about 25 s the plough drives once along the bottom of the main screen.
+- [ ] The menu bar icon opens the panel; every button and toggle responds.
+
+## 2. Falling snow (step 1)
+
+- [ ] Flakes look fine and soft, three depths, gentle sway, occasional gusts. Not too many, not too few.
+- [ ] Flakes fall over windows and the desktop on every display.
+- [ ] Switch Spaces (Ctrl-arrow): snow is on every Space.
+- [ ] Mission Control and App Exposé: snow does not get in the way.
+- [ ] A full-screen app (green button): note whether snow shows. Tell me which you prefer.
+- [ ] Light and dark mode: flakes are visible on both.
+- [ ] "Behind windows" mode (if in the panel): snow only on the desktop.
+
+## 3. Settled snow (step 2)
+
+- [ ] Leave it for 5 minutes. Window tops gain an uneven strip; it is not patchy or blocky.
+- [ ] A window partly covered by another: snow only on the uncovered part of its top edge.
+- [ ] The Dock gets snow along its top, the right width, in the right place (bottom, left and right Dock;
+      magnification on and off; auto-hide on and off). Paste Copy Diagnostics if it is wrong.
+- [ ] The bottom of each screen fills with a drift that keeps growing to about 80 pt.
+
+## 4. Shake and drag (step 3)
+
+- [ ] Drag a snowy window slowly: the snow rides along and stays on.
+- [ ] Shake it: the snow falls off in clumps that land on the window below or the ground drift.
+- [ ] Resize a snowy window: the pile follows the new width without jumping.
+
+## 5. Tree, gift, campfire (steps 4 and 5)
+
+Turn each on from the Decorations row.
+
+- [ ] Tree and gift stand on the front window (or the ground if there is no room); they look natural,
+      the right size, with a soft shadow.
+- [ ] Drag that window: they move with it, with no lag or wobble.
+- [ ] Bring another window over them: they fade out, and come back when uncovered.
+- [ ] The tree's bulbs twinkle, each on its own timing, not all at once.
+- [ ] Campfire: the flame loops with no visible jump; glow flickers; embers rise; snow around it melts.
+- [ ] Look sign-off: is this the look you want? (Owner sign-off after step 5.)
+
+## 6. Window lights (step 6)
+
+- [ ] Lights: a sagging wire with coloured bulbs along window tops; bulbs twinkle and glow.
+- [ ] They hide where another window covers the edge, and follow a dragged window.
+- [ ] Look sign-off (after step 6). The bulbs are drawn in code for now.
+
+## 7. Snowballs and snowman (step 7)
+
+- [ ] Snowball button: a ball appears; push it with the pointer and it rolls, grows as it picks up
+      snow, falls off a window edge and lands.
+- [ ] Stack three: they make a snowman with a face, arms and a carrot.
+- [ ] Snowman button builds one; Clear removes them.
+- [ ] Known: a ball on a window does not move when the window is dragged.
+
+## 8. Plough, bury, frost (steps 8 to 10)
+
+- [ ] Plough: drives along the bottom, clears the drift, pushes a mound that grows.
+- [ ] Bury: snow rises to a whiteout, then a plough digs you out and the piles are gone.
+- [ ] During Bury, a click or Esc stops it at once, and focus goes back to the app you were in.
+- [ ] Frost: fern frost fades in, thicker at the edges; drag to scrape it; it thaws by itself after about 40 s.
+- [ ] Frost and Bury: your keyboard still goes to your own app once the effect ends.
+
+## 9. Settings (step 11), Cmd-, from the panel
+
+- [ ] Open at login: turn it on, log out and in, the app starts.
+- [ ] Fade during calls: start a FaceTime or Zoom call (or open Photo Booth): snow fades out and the
+      panel says why. It returns when the call ends. Note whether a plugged-in headset alone triggers it.
+- [ ] Apps: add an app; while it is in front the snow fades.
+- [ ] Displays: turn one display off; snow stops there only.
+- [ ] Screen recordings: record with Cmd-Shift-5. With the setting off, snow is not in the recording.
+
+## 10. Weather (step 12)
+
+- [ ] Rain: streaks instead of flakes, and the piles slowly melt.
+- [ ] Live: only now does macOS ask for location. Allow it; the panel shows the current weather and
+      the scene matches it. Deny it: the panel says so and snow carries on.
+
+## 11. System behaviour
+
+- [ ] Lock the screen (Ctrl-Cmd-Q) and unlock: snow resumes, piles are still there.
+- [ ] Sleep and wake, unplug and plug in an external display: no crash, overlays come back on every display.
+- [ ] Low Power Mode or on battery: still smooth (30 fps).
+- [ ] Reduce Motion (Accessibility, Display): snow falls slower and calmer.
+- [ ] Activity Monitor, Energy tab, after 10 minutes: note CPU % and Energy Impact with snow only, and
+      with tree, campfire and lights on. Target: low single-digit CPU.
+- [ ] Leave it running overnight: no growth in memory (Activity Monitor, Memory).
+
+## 12. Release (step 13), only once you have a Developer ID
+
+```bash
+SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=… scripts/release.sh
+```
+
+- [ ] The DMG opens on another Mac with no Gatekeeper warning.

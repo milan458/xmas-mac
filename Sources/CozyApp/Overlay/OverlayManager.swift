@@ -82,6 +82,9 @@ final class OverlayManager {
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var cancellables = Set<AnyCancellable>()
     private var screensAsleep = false
+    /// Locked screen or another user's session in front: nothing of ours is visible, so draw nothing.
+    private var screenLocked = false
+    private var sessionInactive = false
 
     init?(settings: AppSettings, conditions: SystemConditions) {
         guard let pipeline = SnowPipeline.make() else { return nil }
@@ -96,7 +99,8 @@ final class OverlayManager {
     }
 
     private var config: OverlayConfig {
-        OverlayConfig(settings: settings, conditions: conditions, screensAsleep: screensAsleep)
+        OverlayConfig(settings: settings, conditions: conditions,
+                      screensAsleep: screensAsleep || screenLocked || sessionInactive)
     }
 
     func start() {
@@ -137,6 +141,24 @@ final class OverlayManager {
         }
         observe(workspace, NSWorkspace.screensDidWakeNotification) { [weak self] in
             self?.screensAsleep = false
+            self?.applyConfig()
+        }
+        observe(workspace, NSWorkspace.sessionDidResignActiveNotification) { [weak self] in
+            self?.sessionInactive = true
+            self?.applyConfig()
+        }
+        observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification) { [weak self] in
+            self?.sessionInactive = false
+            self?.applyConfig()
+        }
+        // The lock screen posts these system-wide; they carry no data.
+        let distributed = DistributedNotificationCenter.default()
+        observe(distributed, Notification.Name("com.apple.screenIsLocked")) { [weak self] in
+            self?.screenLocked = true
+            self?.applyConfig()
+        }
+        observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) { [weak self] in
+            self?.screenLocked = false
             self?.applyConfig()
         }
 
