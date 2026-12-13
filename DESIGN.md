@@ -76,6 +76,10 @@ The home page is `site/index.html`, with everything it loads in `site/assets/` (
 `snow.js`, one font, scenes, toys and the flame clip). Chosen by the owner on 13 Dec 2026 from four
 directions; the other three (Snow Globe, Desktop, Windowpane) are in git history at commit 46249c3.
 
+Text pages (`privacy.html`, `terms.html`, `thanks.html`, the last one Dodo's return page) share the stylesheet:
+one still winter-lake sky, light snow, and a darker glass card for reading (`.doc`, `.doc-card`, `.steps`),
+with `assets/doc.js`. No page mentions refunds until the owner decides on a policy.
+
 ## Overview
 
 A weather app for your desktop. Full-bleed painted skies (the app's own screen-saver scenes) crossfade as

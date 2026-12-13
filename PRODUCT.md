@@ -31,7 +31,7 @@ website's job is to make a visitor feel that moment and buy.
   permission. The only prompt is location, and only for Live weather.
 - All year, not only December: seasons with their own painted scenes and particles (winter first on
   the site, seasons second; owner, 13 Dec 2026).
-- Friendlier terms: Personal covers 2 Macs; Family Pack 6 Macs; 14-day refunds (suggested, not final).
+- Friendlier terms: Personal covers 2 Macs; Family Pack 6 Macs. The site does not mention refunds for now (owner, 13 Dec 2026).
 
 ## Operating Context
 
@@ -55,7 +55,7 @@ visitors play with fake windows in the browser.
   Family Pack $29.99 for up to 6 Macs. One-time, all 1.x updates. No trial. Checkout via Dodo:
   https://dodo.pe/skydrift-2-macs and https://dodo.pe/skydrift-family (test mode today).
 - Distribution: direct download, signed and notarised DMG; not the Mac App Store. Mac only.
-- Undecided: refund window (14 days suggested), Intel support (build is universal), app icon.
+- Undecided: refund policy (not mentioned anywhere on the site until decided), Intel support (build is universal), app icon.
 - No performance figures are measured yet (docs/performance.md); do not publish CPU numbers.
 
 ## Brand Commitments

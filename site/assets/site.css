@@ -178,6 +178,32 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 62ch; }
 .foot a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .foot-small { color: var(--ink-3); }
 
+/* Text pages: privacy, terms, thanks. One still sky, the same glass, a card made for reading. */
+.doc-sky { position: absolute; inset: 0; background: url("img/scenes/winter_lake-1920.webp") center 60% / cover; }
+.doc { position: relative; z-index: 1; width: var(--wrap); margin: 0 auto; padding: 6vh 0 14vh; }
+.doc-card { max-width: 780px; padding: 40px 44px 44px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)), rgba(8, 16, 38, 0.58); }
+.doc h1 { font: 300 clamp(44px, 6vw, 80px)/0.98 var(--font); font-stretch: 118%; letter-spacing: -0.035em; }
+.doc .updated { margin-top: 14px; color: var(--ink-3); font-size: 15px; }
+.doc .intro { margin-top: 22px; font-size: 19px; color: #fff; }
+.doc h2 { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); font: 600 22px/1.25 var(--font); font-stretch: 104%; letter-spacing: -0.01em; }
+.doc h2 + p, .doc h2 + ul { margin-top: 10px; }
+.doc p + p { margin-top: 12px; }
+.doc p, .doc li { color: var(--ink-2); max-width: 64ch; }
+.doc ul { margin: 12px 0 0; padding-left: 20px; }
+.doc li + li { margin-top: 8px; }
+.doc strong { color: #fff; font-weight: 600; }
+.doc a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.steps { list-style: none; margin: 30px 0 0; padding: 0; counter-reset: step; display: grid; gap: 14px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 64px 1fr; gap: 6px 18px; align-items: start; padding: 20px 22px; border-radius: 20px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); max-width: none; }
+.steps li::before { content: counter(step); grid-row: span 2; font: 200 60px/0.9 var(--font); font-stretch: 125%; letter-spacing: -0.04em; color: #fff; }
+.steps li > * { grid-column: 2; }
+.steps h2 { margin: 0; padding: 0; border: 0; font-size: 20px; }
+.steps p { margin: 0; }
+.steps .btn { justify-self: start; margin-top: 10px; }
+.notice { margin-top: 24px; padding: 18px 20px; border-radius: 18px; background: rgba(255, 69, 58, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 120, 110, 0.4); }
+.notice p { color: #fff; }
+.notice .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
 @media (max-width: 1100px) {
   .cards { grid-template-columns: 1fr 1fr; }
   .cards-3 { grid-template-columns: 1fr 1fr 1fr; }
@@ -186,6 +212,10 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 62ch; }
   .fire { width: 150px; height: 130px; }
 }
 @media (max-width: 820px) {
+  .doc-sky { background-image: url("img/scenes/winter_lake-960.webp"); }
+  .doc-card { padding: 26px 22px 30px; }
+  .steps li { grid-template-columns: 44px 1fr; padding: 18px; }
+  .steps li::before { font-size: 44px; }
   :root { --wrap: calc(100vw - 28px); --r: 24px; }
   body { font-size: 16.5px; }
   .top nav { display: none; }

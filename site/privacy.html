@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · SkyDrift</title>
+<meta name="description" content="What SkyDrift reads on your Mac and what leaves it: no account, no analytics, no screen recording.">
+<meta name="theme-color" content="#0b1530">
+<link rel="preload" href="assets/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+
+<div class="sky" aria-hidden="true"><div class="doc-sky"></div><div class="sky-shade"></div></div>
+<canvas id="weather" class="weather" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="word" href="index.html">SkyDrift</a>
+  <a class="top-buy" href="https://dodo.pe/skydrift-2-macs">Buy · $9.99</a>
+</header>
+
+<main class="doc">
+  <article class="glass doc-card" data-ledge>
+    <h1>Privacy</h1>
+    <p class="updated">Last updated 13 December 2026</p>
+    <p class="intro">SkyDrift has no account, no analytics and no tracking, and it never records your screen. Here is everything it reads and everything that leaves your Mac.</p>
+
+    <h2>What the app looks at on your Mac</h2>
+    <ul>
+      <li><strong>Where your windows are.</strong> SkyDrift reads the position and size of your windows so snow can land on them. macOS allows this without a permission prompt. It never sees what is inside a window, and this never leaves your Mac.</li>
+      <li><strong>Whether your camera or microphone is in use.</strong> The snow fades during calls. SkyDrift only checks whether they are on; it never sees or hears anything through them.</li>
+      <li><strong>Your settings.</strong> Kept on your Mac. Your licence key is kept in your Keychain.</li>
+    </ul>
+
+    <h2>Live weather and your location</h2>
+    <p>Only if you choose Live weather, macOS asks whether SkyDrift may use your location. If you allow it, the app rounds your position to about a kilometre on your Mac and asks <a href="https://www.met.no/en">MET Norway</a> for the forecast there, about every 30 minutes, with <a href="https://open-meteo.com">Open-Meteo</a> as the fallback. The request carries the rounded position and the app's name and support address, nothing that identifies you. Turn Live off and the requests stop.</p>
+
+    <h2>Your licence</h2>
+    <p>When you enter your licence key, SkyDrift sends the key and your Mac's name to Dodo Payments to activate it, so you can see and free your Macs later. About once a week it asks Dodo whether the key is still valid. Nothing else is sent.</p>
+
+    <h2>Updates</h2>
+    <p>Once a day SkyDrift downloads the list of updates from skydriftmac.app. Like any download, the request carries your IP address and the app's version. Updates are signed, and installed when you quit.</p>
+
+    <h2>Buying</h2>
+    <p>Checkout is run by Dodo Payments. You give them your name, email address, card and billing country; your card details go to them, never to us. We receive your name, email address and order, and use them only to send your licence key and to help you if you write to us. We never sell or share them.</p>
+
+    <h2>This website</h2>
+    <p>The site sets no cookies and runs no analytics. It is hosted on Cloudflare, which handles your IP address to deliver the pages and keep them safe. The “Try a city” box on the home page sends the city you type to Open-Meteo, only when you press the button, to look up its weather; nothing is stored.</p>
+
+    <h2>Email</h2>
+    <p>If you write to us, we keep the conversation so we can help you, and delete it if you ask.</p>
+
+    <h2>Questions</h2>
+    <p>Write to <a href="mailto:business@inertiaprojects.info">business@inertiaprojects.info</a>. If this page changes, the date at the top changes with it.</p>
+  </article>
+</main>
+
+<footer class="foot">
+  <a class="word" href="index.html">SkyDrift</a>
+  <nav aria-label="Footer"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:business@inertiaprojects.info">business@inertiaprojects.info</a></nav>
+  <span class="foot-small">© 2026 Inertia Projects</span>
+</footer>
+
+<script src="assets/snow.js"></script>
+<script src="assets/doc.js"></script>
+</body>
+</html>

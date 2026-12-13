@@ -210,6 +210,8 @@ Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
   for 6 Macs, each with its Dodo checkout button.
 - **Thanks** (`/thanks`, where Dodo returns buyers): the download button and "your key is in your
   email".
+- Built 13 Dec 2026: `site/privacy.html`, `site/terms.html` and `site/thanks.html`. The owner asked for no
+  refund wording anywhere on the site for now, so Terms has none and the FAQ refund question is gone.
 - **Download** (for people who already bought), **Changelog** (from What's New), **Privacy** (no
   account, no analytics; location only for live weather, rounded to about a kilometre, sent only to MET
   Norway and Open-Meteo; no screen recording, ever), **Terms and refunds** (14 days), **Support**
