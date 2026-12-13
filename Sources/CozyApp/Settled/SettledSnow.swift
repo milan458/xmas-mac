@@ -224,6 +224,10 @@ final class SettledSnow {
         var hosts: [Host] = []
         var shaken: [(id: CGWindowID, fraction: Float)] = []
         let windows = snapshot.windows
+        // Only a window the user is dragging can be shaken. Windows also move when Spaces slide,
+        // Mission Control or Stage Manager animate, or a window is tiled from the keyboard; none of
+        // those hold the mouse button, and none of them should throw the snow off.
+        let dragging = NSEvent.pressedMouseButtons & 1 != 0
 
         // Window tops. Behind-windows mode draws under every window, so their tops cannot hold snow.
         if pileOnWindows && !behindWindows {
@@ -237,7 +241,7 @@ final class SettledSnow {
                             entry.frame.minX == frame.minX ? .leading : (entry.frame.maxX == frame.maxX ? .trailing : .stretch)
                         entry.pile.resize(toWidth: Double(frame.width), anchor: anchor)
                     }
-                    if let fraction = shakeFraction(&entry, velocity: window.velocity, now: now) {
+                    if let fraction = shakeFraction(&entry, velocity: window.velocity, dragging: dragging, now: now) {
                         shaken.append((window.id, fraction))
                     }
                     entry.frame = frame
@@ -309,7 +313,13 @@ final class SettledSnow {
 
     /// How much snow a window's latest movement knocks off: 1 for a shake or a very fast move,
     /// a small fraction for a brisk drag, nil for a slow drag (the snow rides along).
-    private func shakeFraction(_ entry: inout WindowEntry, velocity: CGVector, now: CFTimeInterval) -> Float? {
+    private func shakeFraction(_ entry: inout WindowEntry, velocity: CGVector, dragging: Bool,
+                               now: CFTimeInterval) -> Float? {
+        guard dragging else {
+            entry.reversals.removeAll()
+            entry.lastSign = .zero
+            return nil
+        }
         let v = SIMD2(Double(velocity.dx), Double(velocity.dy))
         for axis in 0..<2 where abs(v[axis]) > SettledSnow.shakeSpeed {
             let sign = v[axis] > 0 ? 1 : -1
@@ -345,15 +355,18 @@ final class SettledSnow {
             let x = host.minX + Double(clump.centre) * cellWidth
             let y = host.edgeY + Double(clump.meanHeight) / 2
             let radius = min(6, max(0.9, (clump.volume / .pi).squareRoot()))
-            let velocity = windowVelocity * 0.6 + SIMD2(Double.random(in: -60...60, using: &rng),
-                                                        Double.random(in: 10...90, using: &rng))
+            // Snow breaks off and drops: a little of the window's sideways motion, a short hop, then
+            // gravity takes it straight down onto whatever is below.
+            let carried = SIMD2(min(max(windowVelocity.x * 0.12, -90), 90), 0.0)
+            let velocity = carried + SIMD2(Double.random(in: -35...35, using: &rng),
+                                           Double.random(in: 0...50, using: &rng))
             chunkSystem.add(SnowChunk(position: SIMD2(x, y), velocity: velocity, radius: radius,
                                       seed: Float.random(in: 0..<1, using: &rng), volume: clump.volume,
                                       source: Key.window(id).surfaceID))
             // A few loose crumbs with each clump read as powder breaking up.
             if Float.random(in: 0..<1, using: &rng) < 0.5 {
-                let crumbVelocity = velocity + SIMD2(Double.random(in: -50...50, using: &rng),
-                                                     Double.random(in: -20...60, using: &rng))
+                let crumbVelocity = velocity + SIMD2(Double.random(in: -25...25, using: &rng),
+                                                     Double.random(in: -10...30, using: &rng))
                 chunkSystem.add(SnowChunk(position: SIMD2(x + Double.random(in: -3...3, using: &rng), y),
                                           velocity: crumbVelocity, radius: Float.random(in: 0.6...1.2, using: &rng),
                                           seed: Float.random(in: 0..<1, using: &rng), volume: 0,
