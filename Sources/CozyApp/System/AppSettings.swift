@@ -1,0 +1,49 @@
+import Combine
+import Foundation
+
+/// User settings, persisted in UserDefaults.
+final class AppSettings: ObservableObject {
+    static let shared = AppSettings()
+
+    private enum Key {
+        static let snowEnabled = "snowEnabled"
+        static let intensity = "intensity"
+        static let behindWindows = "behindWindows"
+        static let showInScreenRecordings = "showInScreenRecordings"
+    }
+
+    private let defaults: UserDefaults
+
+    @Published var snowEnabled: Bool {
+        didSet { defaults.set(snowEnabled, forKey: Key.snowEnabled) }
+    }
+
+    /// 0.05...1. Fraction of the preset's flakes that are drawn.
+    @Published var intensity: Double {
+        didSet { defaults.set(intensity, forKey: Key.intensity) }
+    }
+
+    /// Draw snow just above the desktop icons instead of above every window.
+    @Published var behindWindows: Bool {
+        didSet { defaults.set(behindWindows, forKey: Key.behindWindows) }
+    }
+
+    /// On by default: buyers film the app for Reels and TikTok.
+    @Published var showInScreenRecordings: Bool {
+        didSet { defaults.set(showInScreenRecordings, forKey: Key.showInScreenRecordings) }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        defaults.register(defaults: [
+            Key.snowEnabled: true,
+            Key.intensity: 0.6,
+            Key.behindWindows: false,
+            Key.showInScreenRecordings: true,
+        ])
+        snowEnabled = defaults.bool(forKey: Key.snowEnabled)
+        intensity = defaults.double(forKey: Key.intensity)
+        behindWindows = defaults.bool(forKey: Key.behindWindows)
+        showInScreenRecordings = defaults.bool(forKey: Key.showInScreenRecordings)
+    }
+}

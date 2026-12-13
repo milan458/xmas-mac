@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Test
+        run: swift test
+      - name: Bundle
+        run: ./scripts/bundle.sh
+      - name: Zip app
+        run: ditto -c -k --keepParent build/CozyApp.app build/CozyApp.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CozyApp-${{ github.sha }}
+          path: build/CozyApp.zip
+          retention-days: 14

@@ -1,0 +1,97 @@
+import AppKit
+import Combine
+import MetalKit
+
+/// What every screen's overlay should do right now, derived from settings and system conditions.
+struct OverlayConfig: Equatable {
+    var enabled: Bool
+    var intensity: Double
+    var behindWindows: Bool
+    var showInScreenRecordings: Bool
+    var framesPerSecond: Int
+    var speedMultiplier: Double
+    var swayScale: Double
+    var gustScale: Double
+
+    init(settings: AppSettings, conditions: SystemConditions, screensAsleep: Bool) {
+        enabled = settings.snowEnabled && !screensAsleep
+        behindWindows = settings.behindWindows
+        showInScreenRecordings = settings.showInScreenRecordings
+
+        // Low Power Mode: fewer flakes. Low Power Mode or battery: 30 fps.
+        intensity = conditions.lowPowerMode ? min(settings.intensity, 0.5) : settings.intensity
+        framesPerSecond = (conditions.lowPowerMode || conditions.onBattery) ? 30 : 60
+
+        // Reduce Motion: slower, steadier fall.
+        speedMultiplier = conditions.reduceMotion ? 0.55 : 1
+        swayScale = conditions.reduceMotion ? 0.35 : 1
+        gustScale = conditions.reduceMotion ? 0.3 : 1
+    }
+}
+
+/// Owns one overlay per screen and keeps them in step with settings, screens and sleep.
+final class OverlayManager {
+    private let settings: AppSettings
+    private let conditions: SystemConditions
+    private let pipeline: SnowPipeline
+    private var overlays: [ScreenOverlay] = []
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private var cancellables = Set<AnyCancellable>()
+    private var screensAsleep = false
+
+    init?(settings: AppSettings, conditions: SystemConditions) {
+        guard let pipeline = SnowPipeline.make() else { return nil }
+        self.settings = settings
+        self.conditions = conditions
+        self.pipeline = pipeline
+    }
+
+    deinit {
+        for (center, token) in observers { center.removeObserver(token) }
+    }
+
+    private var config: OverlayConfig {
+        OverlayConfig(settings: settings, conditions: conditions, screensAsleep: screensAsleep)
+    }
+
+    func start() {
+        rebuildOverlays()
+
+        observe(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification) { [weak self] in
+            self?.rebuildOverlays()
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        observe(workspace, NSWorkspace.screensDidSleepNotification) { [weak self] in
+            self?.screensAsleep = true
+            self?.applyConfig()
+        }
+        observe(workspace, NSWorkspace.screensDidWakeNotification) { [weak self] in
+            self?.screensAsleep = false
+            self?.applyConfig()
+        }
+
+        // objectWillChange fires before the new value is stored; hopping to the next run loop pass
+        // means the config is read after the change.
+        settings.objectWillChange
+            .merge(with: conditions.objectWillChange)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] in self?.applyConfig() }
+            .store(in: &cancellables)
+    }
+
+    private func observe(_ center: NotificationCenter, _ name: Notification.Name, _ handler: @escaping () -> Void) {
+        let token = center.addObserver(forName: name, object: nil, queue: .main) { _ in handler() }
+        observers.append((center, token))
+    }
+
+    private func rebuildOverlays() {
+        overlays.forEach { $0.tearDown() }
+        overlays = NSScreen.screens.compactMap { ScreenOverlay(screen: $0, pipeline: pipeline) }
+        applyConfig()
+    }
+
+    private func applyConfig() {
+        let current = config
+        overlays.forEach { $0.apply(current) }
+    }
+}
