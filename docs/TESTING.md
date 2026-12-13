@@ -153,6 +153,8 @@ Seasons (panel picker > Seasons):
       (spring: bluebird, nest or ladybird; summer: lemonade, ice cream or sun hat; autumn: acorns, mushrooms or
       squirrel) and one in the bottom left (tulips, bunny, daisies / sunflower, watermelon, beach ball /
       pumpkin, hedgehog, leaf pile). Summer also has three butterflies flapping across the screen.
+- [ ] "Season pictures" off (under the season picker): those two pictures and the butterflies go; the
+      falling petals, leaves or fireflies stay.
 
 Pointer, plough and sound:
 - [ ] With "Snow behind windows" on, "Pile on windows" shows off and greyed, with a note saying why.

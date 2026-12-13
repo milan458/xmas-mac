@@ -26,6 +26,7 @@ struct OverlayConfig: Equatable {
     /// 0 calm to 1 blizzard: brings in strong gusts.
     var storm: Double
     var showStockings: Bool
+    var showSeasonPictures: Bool
     /// Seasons mode: the season being shown (nil in the other modes).
     var season: Season?
     var cursorPlay: Bool
@@ -79,6 +80,7 @@ struct OverlayConfig: Equatable {
         // On Christmas Day Santa comes whether or not he is switched on.
         showSanta = settings.showSanta || christmasDay
         showStockings = settings.showStockings
+        showSeasonPictures = settings.showSeasonPictures
         cursorPlay = settings.cursorPlay
         advent = settings.showAdvent ? calendar.adventDay(now).flatMap { Advent.item(day: $0)?.file } : nil
         showCampfire = settings.showCampfire
@@ -361,6 +363,7 @@ final class OverlayManager {
         toys.showSanta = current.showSanta && current.enabled
         toys.frequentSanta = current.christmasDay
         extras.showStockings = current.showStockings
+        extras.showSeasonPictures = current.showSeasonPictures
         if current.season != extras.season, let season = current.season, season != .winter {
             // Out of winter: the snow lying about melts away so the leaves or petals land on clear ground.
             settled.meltAll(1000)

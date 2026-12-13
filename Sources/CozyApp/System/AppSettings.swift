@@ -23,6 +23,7 @@ final class AppSettings: ObservableObject {
         static let excludedApps = "excludedApps"
         static let disabledDisplays = "disabledDisplays"
         static let showStockings = "showStockings"
+        static let showSeasonPictures = "showSeasonPictures"
         static let showAdvent = "showAdvent"
         static let soundEnabled = "soundEnabled"
         static let soundVolume = "soundVolume"
@@ -112,6 +113,11 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    /// Seasons mode: the season's pictures (one on the front window, one on the ground).
+    @Published var showSeasonPictures: Bool {
+        didSet { defaults.set(showSeasonPictures, forKey: Key.showSeasonPictures) }
+    }
+
     /// Stockings hanging from a snowy notch (or the middle of the menu bar without one).
     @Published var showStockings: Bool {
         didSet { defaults.set(showStockings, forKey: Key.showStockings) }
@@ -195,6 +201,7 @@ final class AppSettings: ObservableObject {
             Key.fadeDuringCalls: true,
             Key.weather: Weather.snow.rawValue,
             Key.showStockings: false,
+            Key.showSeasonPictures: true,
             Key.showAdvent: true,
             Key.soundEnabled: false,
             Key.soundVolume: 0.5,
@@ -219,6 +226,7 @@ final class AppSettings: ObservableObject {
         excludedApps = defaults.stringArray(forKey: Key.excludedApps) ?? []
         disabledDisplays = defaults.stringArray(forKey: Key.disabledDisplays) ?? []
         showStockings = defaults.bool(forKey: Key.showStockings)
+        showSeasonPictures = defaults.bool(forKey: Key.showSeasonPictures)
         showAdvent = defaults.bool(forKey: Key.showAdvent)
         soundEnabled = defaults.bool(forKey: Key.soundEnabled)
         soundVolume = defaults.double(forKey: Key.soundVolume)

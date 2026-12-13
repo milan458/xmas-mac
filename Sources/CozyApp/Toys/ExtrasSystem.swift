@@ -13,6 +13,8 @@ import QuartzCore
 /// Runs on the main thread. Positions are global Cocoa coordinates unless noted.
 final class ExtrasSystem {
     var showStockings = false
+    /// The season's pictures (Seasons mode, out of winter).
+    var showSeasonPictures = true
     var advent: (file: String, title: String)?
     var season: Season? {
         didSet { if season != oldValue { falls.removeAll() } }
@@ -196,7 +198,9 @@ final class ExtrasSystem {
         appendSeason(index: index, screen: screen, now: now, textures: textures, into: sprites)
 
         if index == 0 {
-            appendSeasonDecor(screen: screen, now: now, textures: textures, local: local, into: sprites)
+            if showSeasonPictures {
+                appendSeasonDecor(screen: screen, now: now, textures: textures, local: local, into: sprites)
+            }
             appendAdvent(screen: screen, now: now, textures: textures, local: local, into: sprites)
             for spark in fireworks.sparks {
                 let colour = Fireworks.palette[spark.hue % Fireworks.palette.count]

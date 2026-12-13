@@ -70,6 +70,12 @@ struct MenuPanel: View {
                     Text(seasonStatus)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if nonWinterSeason != nil {
+                        Toggle("Season pictures", isOn: $settings.showSeasonPictures)
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                            .help("A picture on the front window and one on the ground, changing every day.")
+                    }
                 }
                 .disabled(!settings.snowEnabled)
             }
