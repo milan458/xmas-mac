@@ -13,11 +13,14 @@ public struct WeatherState: Equatable, Sendable {
     public var intensity: Double
     /// Short description for the panel, e.g. "Light snow".
     public var summary: String
+    /// Wind speed in metres per second (0 when unknown).
+    public var windSpeed: Double
 
-    public init(precipitation: Precipitation, intensity: Double, summary: String) {
+    public init(precipitation: Precipitation, intensity: Double, summary: String, windSpeed: Double = 0) {
         self.precipitation = precipitation
         self.intensity = intensity
         self.summary = summary
+        self.windSpeed = windSpeed
     }
 }
 
@@ -35,7 +38,11 @@ public enum ForecastReader {
         let amount = ((nextHour?["details"] as? [String: Any])?["precipitation_amount"] as? NSNumber)?.doubleValue
         let instant = (entry["instant"] as? [String: Any])?["details"] as? [String: Any]
         let temperature = (instant?["air_temperature"] as? NSNumber)?.doubleValue
-        return state(symbol: symbol ?? "", amount: amount ?? 0, temperature: temperature)
+        let wind = (instant?["wind_speed"] as? NSNumber)?.doubleValue ?? 0
+        var result = state(symbol: symbol ?? "", amount: amount ?? 0, temperature: temperature)
+        result.windSpeed = wind
+        if wind >= 12, result.precipitation == .snow { result.summary += ", windy" }
+        return result
     }
 
     /// Maps a MET symbol code (e.g. "lightsnowshowers_day", "heavyrain", "sleet") and the hour's

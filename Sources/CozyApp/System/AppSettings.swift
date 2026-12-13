@@ -17,6 +17,7 @@ final class AppSettings: ObservableObject {
         static let showLights = "showLights"
         static let fadeDuringCalls = "fadeDuringCalls"
         static let weather = "weather"
+        static let weatherCity = "weatherCity"
         static let excludedApps = "excludedApps"
         static let disabledDisplays = "disabledDisplays"
     }
@@ -68,6 +69,11 @@ final class AppSettings: ObservableObject {
     }
 
     /// Bundle identifiers of apps that hide the snow while they are in front.
+    /// For Live weather: a place typed by the user, used instead of Location Services when set.
+    @Published var weatherCity: String {
+        didSet { defaults.set(weatherCity, forKey: Key.weatherCity) }
+    }
+
     @Published var excludedApps: [String] {
         didSet { defaults.set(excludedApps, forKey: Key.excludedApps) }
     }
@@ -120,6 +126,7 @@ final class AppSettings: ObservableObject {
         showLights = defaults.bool(forKey: Key.showLights)
         fadeDuringCalls = defaults.bool(forKey: Key.fadeDuringCalls)
         weather = Weather(rawValue: defaults.string(forKey: Key.weather) ?? "") ?? .snow
+        weatherCity = defaults.string(forKey: Key.weatherCity) ?? ""
         excludedApps = defaults.stringArray(forKey: Key.excludedApps) ?? []
         disabledDisplays = defaults.stringArray(forKey: Key.disabledDisplays) ?? []
     }

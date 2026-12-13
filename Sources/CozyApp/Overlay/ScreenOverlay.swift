@@ -62,6 +62,7 @@ final class ScreenOverlay {
                                               speedMultiplier: config.speedMultiplier,
                                               swayScale: config.swayScale,
                                               gustScale: config.gustScale,
+                                              storm: config.storm,
                                               precipitation: config.precipitation)
         renderer.targetOpacity = config.enabled ? 1 : 0
         if config.enabled && !window.isVisible {

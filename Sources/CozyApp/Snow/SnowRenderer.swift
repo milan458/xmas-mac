@@ -11,6 +11,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         var speedMultiplier: Double = 1
         var swayScale: Double = 1
         var gustScale: Double = 1
+        var storm: Double = 0
         var precipitation: Precipitation = .snow
     }
 
@@ -104,9 +105,11 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         let wrapSize = SIMD2(Double(viewSize.width) + 2 * Double(margin.x),
                              Double(viewSize.height) + 2 * Double(margin.y))
         let raining = tuning.precipitation == .rain
+        // In a gust the snow is driven down harder as well as sideways.
+        let gustFall = 1 + 0.6 * tuning.storm * tuning.gustScale * wind.burst(at: motion.clock, storm: tuning.storm)
         motion.advance(dt: dt,
-                       speedMultiplier: tuning.speedMultiplier * (raining ? 12 : 1),
-                       windVelocity: wind.velocity(at: motion.clock, gustScale: tuning.gustScale),
+                       speedMultiplier: tuning.speedMultiplier * (raining ? 12 : 1) * gustFall,
+                       windVelocity: wind.velocity(at: motion.clock, gustScale: tuning.gustScale, storm: tuning.storm),
                        layers: layers,
                        wrapSize: wrapSize)
 

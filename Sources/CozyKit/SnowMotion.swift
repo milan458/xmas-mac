@@ -1,18 +1,72 @@
 import Foundation
 
-/// Gentle, never-repeating-looking wind: a steady drift plus slow gusts, in points per second.
+/// Wind in points per second: a steady drift, slow swells and, in a storm, sudden gusts that blow
+/// the snow sideways for a few seconds. Everything is a function of time, so every screen agrees.
 public struct WindModel: Sendable {
     public var base: Double
     public var gust: Double
+    /// Peak sideways speed of a full-strength gust in a full storm.
+    public var burstSpeed: Double
 
-    public init(base: Double = 8, gust: Double = 18) {
+    public init(base: Double = 8, gust: Double = 18, burstSpeed: Double = 420) {
         self.base = base
         self.gust = gust
+        self.burstSpeed = burstSpeed
     }
 
-    public func velocity(at t: Double, gustScale: Double = 1) -> Double {
+    /// - Parameters:
+    ///   - gustScale: 1 normally, lower for Reduce Motion.
+    ///   - storm: 0 (calm) to 1 (blizzard). Strengthens the drift and brings in gusts.
+    public func velocity(at t: Double, gustScale: Double = 1, storm: Double = 0) -> Double {
         let g = 0.6 * sin(t * 0.11 + 0.3) + 0.3 * sin(t * 0.23 + 1.7) + 0.1 * sin(t * 0.71 + 4.1)
-        return base + gust * gustScale * g
+        let steady = base * (1 + 3 * storm) + gust * gustScale * (1 + storm) * g
+        return steady + storm * gustScale * burstSpeed * burst(at: t, storm: storm)
+    }
+
+    /// Slot length for gusts; at most one gust starts in each slot.
+    static let gustSlot: Double = 9
+
+    /// How hard a gust is blowing at `t`, 0...1: a quick rise, a few seconds of hold, a slow fade.
+    /// The stronger the storm, the more slots have a gust.
+    public func burst(at t: Double, storm: Double) -> Double {
+        guard storm > 0 else { return 0 }
+        let slot = WindModel.gustSlot
+        let index = (t / slot).rounded(.down)
+        var level = 0.0
+        // A gust can run past the end of its slot, so look at the previous slot too.
+        for k in [index - 1, index] {
+            guard WindModel.noise(k, 1) < 0.35 + 0.5 * storm else { continue }
+            let start = k * slot + WindModel.noise(k, 2) * slot * 0.5
+            let hold = 2 + WindModel.noise(k, 3) * 3.5
+            let strength = 0.55 + 0.45 * WindModel.noise(k, 4)
+            let x = t - start
+            guard x >= 0 else { continue }
+            let rise = WindModel.smoothstep(0, 0.8, x)
+            let fade = 1 - WindModel.smoothstep(hold, hold + 2.5, x)
+            level = max(level, rise * fade * strength)
+        }
+        return level
+    }
+
+    /// A blizzard from the snowfall slider: nothing below Heavy, full at the top of Blizzard.
+    public static func storm(intensity: Double) -> Double {
+        smoothstep(0.6, 0.95, intensity)
+    }
+
+    /// Storm from a forecast wind speed in metres per second: a breeze is calm, 15 m/s and up is a gale.
+    public static func storm(windSpeed: Double) -> Double {
+        smoothstep(6, 15, windSpeed)
+    }
+
+    static func smoothstep(_ a: Double, _ b: Double, _ x: Double) -> Double {
+        let t = min(max((x - a) / (b - a), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// Repeatable 0..<1 value for a slot and a channel.
+    static func noise(_ k: Double, _ channel: Double) -> Double {
+        let v = sin(k * 127.1 + channel * 311.7) * 43758.5453
+        return v - v.rounded(.down)
     }
 }
 

@@ -8,6 +8,8 @@ struct MenuPanel: View {
     @ObservedObject var conditions: SystemConditions
     @ObservedObject var calls = CallMonitor.shared
     @ObservedObject var weather = WeatherService.shared
+    @ObservedObject var actions = AppActions.shared
+    @State private var cityDraft = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -29,9 +31,27 @@ struct MenuPanel: View {
             .labelsHidden()
             .disabled(!settings.snowEnabled)
             if settings.weather == .live {
-                Text(liveStatus)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(liveStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        TextField("City", text: $cityDraft, prompt: Text("City, or leave empty for your location"))
+                            .textFieldStyle(.roundedBorder)
+                            .controlSize(.small)
+                            .onSubmit { settings.weatherCity = cityDraft }
+                        Button("Retry") {
+                            if settings.weatherCity != cityDraft {
+                                settings.weatherCity = cityDraft
+                            } else {
+                                weather.retry()
+                            }
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                .onAppear { cityDraft = settings.weatherCity }
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -89,7 +109,7 @@ struct MenuPanel: View {
                     ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
                 }
                 HStack(spacing: 8) {
-                    ActionButton(title: "Snowball", systemImage: "circle.fill") { AppActions.shared.perform(.snowball) }
+                    ActionButton(title: "Snowball", systemImage: "circle") { AppActions.shared.perform(.snowball) }
                         .help("Drops a snowball on the front window. Push it with the pointer; it grows as it rolls.")
                     ActionButton(title: "Snowman", systemImage: "figure.stand") { AppActions.shared.perform(.snowman) }
                         .help("Builds a snowman on the ground. Three snowballs stacked make one too.")
@@ -97,12 +117,15 @@ struct MenuPanel: View {
                         .help("Removes snowballs and snowmen.")
                 }
                 HStack(spacing: 8) {
-                    ActionButton(title: "Plough", systemImage: "truck.box") { AppActions.shared.perform(.plough) }
+                    ActionButton(title: "Plough", systemImage: "truck.box",
+                                 isOn: actions.running.contains(.plough)) { AppActions.shared.perform(.plough) }
                         .help("Clears the snow along the bottom of the screen.")
-                    ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward") { AppActions.shared.perform(.bury) }
-                        .help("Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
-                    ActionButton(title: "Frost", systemImage: "snowflake.circle") { AppActions.shared.perform(.frost) }
-                        .help("Frost covers the screen. Drag to scrape it off; it thaws by itself.")
+                    ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward",
+                                 isOn: actions.running.contains(.bury)) { AppActions.shared.perform(.bury) }
+                        .help(actions.running.contains(.bury) ? "Dig out now." : "Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
+                    ActionButton(title: "Frost", systemImage: "snowflake.circle",
+                                 isOn: actions.running.contains(.frost)) { AppActions.shared.perform(.frost) }
+                        .help(actions.running.contains(.frost) ? "Thaw now." : "Frost covers the screen. Drag to scrape it off; it thaws by itself.")
                 }
             }
             .disabled(!settings.snowEnabled)
@@ -134,10 +157,12 @@ struct MenuPanel: View {
     private var liveStatus: String {
         switch weather.status {
         case .idle, .locating: return "Finding your approximate location…"
-        case .denied: return "Location is off for this app. Allow it in System Settings > Privacy & Security > Location Services."
+        case .denied: return "Location is off for this app. Type a city, or allow it in System Settings > Privacy & Security > Location Services."
         case .loading: return "Getting the forecast…"
-        case .ready(let state): return "Now: \(state.summary). Forecast from MET Norway."
-        case .failed(let message): return "\(message). Showing snow."
+        case .ready(let state):
+            let place = weather.place.map { " in \($0)" } ?? ""
+            return "Now\(place): \(state.summary). Forecast from MET Norway."
+        case .failed(let message): return "\(message). Showing snow. Type a city or retry."
         }
     }
 
@@ -167,42 +192,63 @@ struct MenuPanel: View {
     }
 }
 
-/// A square button that stays highlighted while its decoration is out.
+/// A square button that is filled with the accent colour while its decoration is out.
 struct ToyToggle: View {
     let title: String
     let systemImage: String
     @Binding var isOn: Bool
 
     var body: some View {
-        Toggle(isOn: $isOn) {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage)
-                    .font(.title3)
-                Text(title)
-                    .font(.caption)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .toggleStyle(.button)
-        .help(isOn ? "Put away the \(title.lowercased())" : "Put out the \(title.lowercased())")
+        Tile(title: title, systemImage: systemImage, isOn: isOn) { isOn.toggle() }
+            .help(isOn ? "Put away the \(title.lowercased())" : "Put out the \(title.lowercased())")
     }
 }
 
-/// A square button for a one-off action, matching `ToyToggle`.
+/// A square button for a one-off action, matching `ToyToggle`. Lit while the action is running.
 struct ActionButton: View {
     let title: String
     let systemImage: String
+    var isOn = false
     let action: () -> Void
+
+    var body: some View {
+        Tile(title: title, systemImage: systemImage, isOn: isOn, action: action)
+    }
+}
+
+/// The square used by both: icon over a caption. On is a solid accent fill with white text, so the
+/// state reads at a glance on any wallpaper behind the panel's material.
+private struct Tile: View {
+    let title: String
+    let systemImage: String
+    let isOn: Bool
+    let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
+                    .symbolVariant(isOn ? .fill : .none)
                     .font(.title3)
                 Text(title)
-                    .font(.caption)
+                    .font(.caption.weight(isOn ? .semibold : .regular))
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .foregroundStyle(isOn ? Color.white : Color.primary)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isOn ? Color.accentColor : Color.primary.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(isOn ? 0 : 0.12))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
+        .buttonStyle(.plain)
+        .opacity(isEnabled ? 1 : 0.45)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .animation(.easeOut(duration: 0.15), value: isOn)
     }
 }

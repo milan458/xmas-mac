@@ -23,6 +23,8 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
     }
 
     @Published private(set) var status: Status = .idle
+    /// The place the forecast is for, when the user typed a city.
+    @Published private(set) var place: String?
 
     var current: WeatherState? {
         if case .ready(let state) = status { return state }
@@ -30,9 +32,12 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
     }
 
     private var manager: CLLocationManager?
+    private let geocoder = CLGeocoder()
     private var timer: Timer?
     private var location: CLLocationCoordinate2D?
+    private var cityCoordinate: (city: String, coordinate: CLLocationCoordinate2D)?
     private var task: URLSessionDataTask?
+    private var locateTimeout: DispatchWorkItem?
 
     var active = false {
         didSet {
@@ -41,35 +46,108 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
         }
     }
 
-    private func start() {
-        let manager = CLLocationManager()
-        manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
-        self.manager = manager
-        status = .locating
-        switch manager.authorizationStatus {
-        case .notDetermined: manager.requestWhenInUseAuthorization()
-        case .denied, .restricted: status = .denied
-        default: manager.requestLocation()
+    /// A city typed by the user. When set, Location Services is not used at all.
+    var city = "" {
+        didSet {
+            guard city != oldValue, active else { return }
+            restart()
         }
+    }
+
+    /// "Try again" in the panel.
+    func retry() {
+        guard active else { return }
+        restart()
+    }
+
+    private func restart() {
+        stop()
+        start()
+    }
+
+    private func start() {
+        status = .locating
         let timer = Timer(timeInterval: WeatherService.refreshInterval, repeats: true) { [weak self] _ in
-            self?.manager?.requestLocation()
+            self?.refresh()
         }
         timer.tolerance = 60
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        refresh()
     }
 
     private func stop() {
         timer?.invalidate()
         timer = nil
         task?.cancel()
+        geocoder.cancelGeocode()
+        locateTimeout?.cancel()
+        locateTimeout = nil
         manager?.delegate = nil
         manager = nil
+        location = nil
+        place = nil
         status = .idle
     }
 
+    private func refresh() {
+        let city = self.city.trimmingCharacters(in: .whitespacesAndNewlines)
+        if city.isEmpty {
+            useLocationServices()
+        } else {
+            useCity(city)
+        }
+    }
+
+    // MARK: A typed city (no permission needed)
+
+    private func useCity(_ city: String) {
+        if let cached = cityCoordinate, cached.city == city {
+            fetch(cached.coordinate)
+            return
+        }
+        if current == nil { status = .loading }
+        geocoder.cancelGeocode()
+        geocoder.geocodeAddressString(city) { [weak self] placemarks, _ in
+            DispatchQueue.main.async {
+                guard let self, self.active, self.city.trimmingCharacters(in: .whitespacesAndNewlines) == city else { return }
+                guard let mark = placemarks?.first, let coordinate = mark.location?.coordinate else {
+                    self.status = .failed("Couldn't find \u{201C}\(city)\u{201D}")
+                    return
+                }
+                self.place = mark.locality ?? mark.name ?? city
+                self.cityCoordinate = (city, coordinate)
+                self.fetch(coordinate)
+            }
+        }
+    }
+
+    // MARK: Location Services
+
+    private func useLocationServices() {
+        let manager = self.manager ?? CLLocationManager()
+        if self.manager == nil {
+            manager.delegate = self
+            manager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
+            self.manager = manager
+        }
+        switch manager.authorizationStatus {
+        case .notDetermined: manager.requestWhenInUseAuthorization()
+        case .denied, .restricted: status = .denied
+        default: manager.requestLocation()
+        }
+        // Without Wi-Fi a Mac often cannot place itself; say so rather than spin forever.
+        locateTimeout?.cancel()
+        let timeout = DispatchWorkItem { [weak self] in
+            guard let self, self.active, self.status == .locating else { return }
+            self.status = .failed("Couldn't find your location")
+        }
+        locateTimeout = timeout
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20, execute: timeout)
+    }
+
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard manager === self.manager else { return }
         switch manager.authorizationStatus {
         case .denied, .restricted: status = .denied
         case .notDetermined: break
@@ -78,13 +156,21 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard let coordinate = locations.last?.coordinate else { return }
+        guard manager === self.manager, let coordinate = locations.last?.coordinate else { return }
+        locateTimeout?.cancel()
         location = coordinate
         fetch(coordinate)
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        if let location { fetch(location) } else if status == .locating { status = .failed("Location unavailable") }
+        guard manager === self.manager else { return }
+        if let location {
+            fetch(location)
+        } else if (error as? CLError)?.code == .denied {
+            status = .denied
+        } else if status == .locating {
+            status = .failed("Couldn't find your location")
+        }
     }
 
     private func fetch(_ coordinate: CLLocationCoordinate2D) {

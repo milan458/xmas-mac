@@ -26,6 +26,8 @@ defaults delete com.example.cozyapp
 - [ ] Mission Control and App Exposé: snow does not get in the way.
 - [ ] A full-screen app (green button): note whether snow shows. Tell me which you prefer.
 - [ ] Light and dark mode: flakes are visible on both.
+- [ ] Slider to Blizzard: every several seconds a gust drives the snow hard sideways for a few
+      seconds, then it eases off. Heavy has milder gusts; Light and Steady have none.
 - [ ] "Behind windows" mode (if in the panel): snow only on the desktop.
 
 ## 3. Settled snow (step 2)
@@ -90,6 +92,10 @@ Turn each on from the Decorations row.
 - [ ] Rain: streaks instead of flakes, and the piles slowly melt.
 - [ ] Live: only now does macOS ask for location. Allow it; the panel shows the current weather and
       the scene matches it. Deny it: the panel says so and snow carries on.
+- [ ] Live with a city typed in (press Return): no location prompt; the panel says "Now in <city>".
+      If it shows an error, note the exact text (a number such as 403 matters).
+- [ ] Decoration tiles are filled blue while on. Plough, Bury and Frost stay blue while running;
+      pressing Bury or Frost again ends it.
 
 ## 11. System behaviour
 

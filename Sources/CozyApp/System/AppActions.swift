@@ -11,10 +11,12 @@ enum AppAction {
     case clearSnow
 }
 
-/// The panel calls `perform`; the overlay manager handles it.
-final class AppActions {
+/// The panel calls `perform`; the overlay manager handles it and reports which actions are
+/// still going (the plough driving, the screen buried or frosted), so their buttons stay lit.
+final class AppActions: ObservableObject {
     static let shared = AppActions()
     var handler: ((AppAction) -> Void)?
+    @Published var running: Set<AppAction> = []
 
     func perform(_ action: AppAction) {
         handler?(action)

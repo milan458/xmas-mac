@@ -22,6 +22,8 @@ struct OverlayConfig: Equatable {
     var speedMultiplier: Double
     var swayScale: Double
     var gustScale: Double
+    /// 0 calm to 1 blizzard: brings in strong gusts.
+    var storm: Double
 
     init(settings: AppSettings, conditions: SystemConditions, screensAsleep: Bool,
          calls: CallMonitor = .shared, frontApp: FrontApp = .shared) {
@@ -34,6 +36,7 @@ struct OverlayConfig: Equatable {
         }
         disabledDisplays = settings.disabledDisplays
         var userIntensity = settings.intensity
+        var forecastStorm = 0.0
         switch settings.weather {
         case .snow: precipitation = .snow
         case .rain: precipitation = .rain
@@ -42,10 +45,12 @@ struct OverlayConfig: Equatable {
                 precipitation = live.precipitation
                 // The slider scales the forecast: Light to Blizzard is a quarter to double.
                 userIntensity = min(1, live.intensity * (0.25 + settings.intensity * 1.75))
+                forecastStorm = WindModel.storm(windSpeed: live.windSpeed)
             } else {
                 precipitation = .snow
             }
         }
+        storm = max(forecastStorm, WindModel.storm(intensity: userIntensity))
         enabled = settings.snowEnabled && !screensAsleep && pausedReason == nil
         behindWindows = settings.behindWindows
         pileOnWindows = settings.pileOnWindows
@@ -111,6 +116,7 @@ final class OverlayManager {
         settled.start()
         rebuildOverlays()
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
+        toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
         scheduleFirstRunPlough()
         effects.onInteractiveChange = { [weak self] interactive in
             guard let self else { return }
@@ -125,6 +131,7 @@ final class OverlayManager {
             for (index, overlay) in self.overlays.enumerated() {
                 overlay.setInteractive(interactive, takeKeys: index == 0)
             }
+            self.refreshRunning()
         }
         effects.onDugOut = { [weak self] in
             self?.settled.clearAll()
@@ -181,6 +188,7 @@ final class OverlayManager {
             guard let self, self.settings.snowEnabled, self.config.enabled else { return }
             UserDefaults.standard.set(true, forKey: key)
             self.toys.startPlough()
+            self.refreshRunning()
         }
     }
 
@@ -193,9 +201,27 @@ final class OverlayManager {
         case .clearSnowballs: toys.clearSnowballs()
         case .clearSnow: settled.clearAll()
         case .plough: toys.startPlough()
-        case .bury: effects.startBury()
+        case .bury:
+            // Pressing Bury again while buried digs straight out.
+            if case .bury? = effects.effect { effects.cancel() } else { effects.startBury() }
         case .frost: effects.startFrost()
         }
+        refreshRunning()
+    }
+
+    /// Which lasting actions are under way, for the panel's buttons.
+    private func refreshRunning() {
+        var running: Set<AppAction> = []
+        if toys.plough != nil { running.insert(.plough) }
+        switch effects.effect {
+        case .bury?:
+            if effects.cancelledAt == nil { running.insert(.bury) }
+        case .frost(_, let thawAt)?:
+            if thawAt > CACurrentMediaTime() { running.insert(.frost) }
+        case nil:
+            break
+        }
+        if AppActions.shared.running != running { AppActions.shared.running = running }
     }
 
     private func observe(_ center: NotificationCenter, _ name: Notification.Name, _ handler: @escaping () -> Void) {
@@ -218,6 +244,7 @@ final class OverlayManager {
         settled.pileOnWindows = current.pileOnWindows
         settled.snowing = current.enabled
         settled.precipitation = current.precipitation
+        WeatherService.shared.city = settings.weatherCity
         WeatherService.shared.active = settings.snowEnabled && settings.weather == .live
         toys.showTree = current.showTree
         toys.showGift = current.showGift
