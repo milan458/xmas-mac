@@ -13,14 +13,22 @@ final class SnowPipeline {
     let pileState: MTLRenderPipelineState
     /// Clumps falling off windows.
     let chunkState: MTLRenderPipelineState
+    /// Toys, glows, shadows, snowballs and full-screen effects.
+    let spriteState: MTLRenderPipelineState
+    let linearSampler: MTLSamplerState
+    let textures: TextureLibrary
 
     private init(device: MTLDevice, queue: MTLCommandQueue, renderState: MTLRenderPipelineState,
-                 pileState: MTLRenderPipelineState, chunkState: MTLRenderPipelineState) {
+                 pileState: MTLRenderPipelineState, chunkState: MTLRenderPipelineState,
+                 spriteState: MTLRenderPipelineState, linearSampler: MTLSamplerState) {
         self.device = device
         self.queue = queue
         self.renderState = renderState
         self.pileState = pileState
         self.chunkState = chunkState
+        self.spriteState = spriteState
+        self.linearSampler = linearSampler
+        self.textures = TextureLibrary(device: device)
     }
 
     static func make() -> SnowPipeline? {
@@ -37,7 +45,19 @@ final class SnowPipeline {
             let chunks = try makeState(device: device, library: library, label: "Falling clumps",
                                        vertex: SnowShaderSource.chunkVertexFunction,
                                        fragment: SnowShaderSource.chunkFragmentFunction)
-            return SnowPipeline(device: device, queue: queue, renderState: flakes, pileState: piles, chunkState: chunks)
+            let spriteLibrary = try device.makeLibrary(source: SpriteShaderSource.metal, options: nil)
+            let sprites = try makeState(device: device, library: spriteLibrary, label: "Sprites",
+                                        vertex: SpriteShaderSource.vertexFunction,
+                                        fragment: SpriteShaderSource.fragmentFunction)
+            let samplerDescriptor = MTLSamplerDescriptor()
+            samplerDescriptor.minFilter = .linear
+            samplerDescriptor.magFilter = .linear
+            samplerDescriptor.mipFilter = .linear
+            samplerDescriptor.sAddressMode = .clampToEdge
+            samplerDescriptor.tAddressMode = .clampToEdge
+            guard let sampler = device.makeSamplerState(descriptor: samplerDescriptor) else { return nil }
+            return SnowPipeline(device: device, queue: queue, renderState: flakes, pileState: piles, chunkState: chunks,
+                                spriteState: sprites, linearSampler: sampler)
         } catch {
             NSLog("CozyApp: failed to build the snow pipeline: \(error)")
             return nil
