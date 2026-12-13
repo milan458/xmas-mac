@@ -22,3 +22,15 @@ Seedream 5.5 returned these on **white**, not transparent, so each pick went thr
 Spent on 13 Dec 2026: 7,360 credits (owner approved option B, up to about 14,657).
 
 The ElevenLabs flows (tree, campfire, flame) hold the unused variations if a different pick is wanted.
+
+## Still drawn in code (asset requests)
+
+These work now but are placeholders. Each needs a finished picture; price each before generating.
+
+| Piece | Where in code | Suggested prompt (after the shared prefix) |
+|---|---|---|
+| String-light bulb, unlit, neutral glass (tinted in app) | `ProceduralArt.bulb` | "a single small C7 Christmas light bulb, clear frosted glass, unlit, dark green plastic socket at the top, hanging straight down" |
+| Plough | `ProceduralArt.plough` | owner to choose: realistic ("a small red compact snow plough tractor with a yellow front blade, side view facing right") or stylised |
+| Carrot nose | `ProceduralArt.carrot` | "a single small carrot, side view pointing right, no leaves" |
+| Snowman coal and stick arms | drawn as discs and lines in `ToySprites` | "a lump of coal" and "a thin bare twig with a fork" |
+| Frost | procedural in `SpriteShaderSource` (mode 6) | a 5K tileable frost texture with fern crystals on black, if the procedural one is not real enough |

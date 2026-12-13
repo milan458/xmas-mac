@@ -6,28 +6,39 @@ reference mock are in [design](design).
 
 ## Status
 
-Build order steps 1 to 3 of 13 (docs/PLAN.md, section 7) are in; the owner has not yet signed off on
-the look after step 2.
+All 13 build-order steps (docs/PLAN.md, section 7) have a first version. The owner has not yet signed
+off on the look (planned after steps 2, 5 and 6), and nothing past step 3 has been seen running on a
+real Mac yet: CI compiles it and runs the model tests, but drawing, input and timing need a look.
 
-- **Falling snow (step 1):** a transparent, click-through overlay on every screen and Space; three
-  depth layers of fine white flakes with sway and gusting wind, drawn with Metal. The CPU uploads 64
-  bytes a frame however many flakes there are.
-- **Settled snow (step 2):** a thin, uneven strip builds up on window tops (only where no window in
-  front covers the edge), on the Dock when its width can be read without permission, and along the
-  bottom of each screen, where it keeps growing into a drift up to 80 pt deep. Window positions come
-  from `CGWindowListCopyWindowInfo` (no permission), polled 10 times a second and 60 times a second
-  while the mouse drags; piles are moved along each window's velocity between polls.
-- **Shake and drag (step 3):** a shake or a very fast move turns a window's snow into lit clumps that
-  fall and land on the next window top or the drift below, adding to it. Brisk drags shed crumbs;
-  slow drags carry the snow.
-- **Panel:** on/off, snowfall amount, pile on windows, snow behind windows, show in screen recordings
-  (on by default), Copy Diagnostics.
-- **Courtesy:** pauses when the screen is hidden or asleep; Low Power Mode draws fewer flakes at
-  30 fps; battery runs at 30 fps; Reduce Motion slows and steadies the fall. No permission prompts.
+- **Falling snow (1):** a transparent, click-through overlay on every screen and Space; three depth
+  layers of fine white flakes with sway and gusting wind, drawn with Metal.
+- **Settled snow (2):** uneven strips on window tops (only where no window in front covers the edge),
+  on the Dock, and a drift along the bottom of each screen up to 80 pt deep. Window positions come
+  from `CGWindowListCopyWindowInfo` (no permission).
+- **Shake and drag (3):** a shake knocks a window's snow off in clumps that land on what is below.
+- **Tree and gift (4):** finished pictures (docs/assets.md) standing on the front window with room
+  above it, or on the ground. They move with the window and fade when a window in front covers them.
+  The tree's 32 bulbs twinkle on their own timers.
+- **Campfire (5):** charred logs on the ground drift with a real flame clip (seamless 4.5 s loop,
+  luma-keyed), a flickering warm glow, rising embers, and a hollow melted in the drift.
+- **Window lights (6):** a sagging wire along window tops with multicolour bulbs that twinkle and glow;
+  hidden where a window in front covers them. Bulb art is drawn in code for now.
+- **Snowballs and snowman (7):** the pointer rolls snowballs; they grow as they pick up snow, fall off
+  edges, land and stack. Three stacked make a snowman; the Snowman button builds one.
+- **Plough (8):** clears the drift along the bottom of the main screen, pushing a growing mound.
+- **Bury and dig out (9):** snow rises to a whiteout, then a big plough clears three bands back and
+  forth and the piles are dug out. Click or Esc stops it.
+- **Frost (10):** fern frost, thicker at the edges; drag to scrape it off; it thaws after about 40 s.
+- **Settings (11):** open at login, fade during calls (camera or microphone in use, read from device
+  status, no permission), hide for chosen apps, snow per display, show in screen recordings.
+- **Weather (12):** Snow, Rain or Live. Rain draws streaks and melts the piles. Live asks for location
+  only when picked, rounds it to about 1 km and reads MET Norway's free forecast every 30 minutes.
+- **First run and release (13):** 25 s after the first launch the plough drives across once.
+  `scripts/release.sh` signs with a Developer ID, notarises, staples and builds a DMG.
+- **Courtesy throughout:** pauses when hidden or asleep; Low Power Mode and battery run at 30 fps;
+  Reduce Motion slows the fall. The only permission it ever asks for is location, and only for Live.
 
-Open: whether full-screen apps should get snow (the plan says pause; the owner's Spaces show snow),
-and whether the Dock pile works without Accessibility (use Copy Diagnostics). Next: toys (step 4),
-or the plough (step 8) brought forward to clear the drift.
+What needs the owner is listed at the end of this file.
 
 ## Run it
 
@@ -56,16 +67,29 @@ xattr -dr com.apple.quarantine CozyApp.app
 
 | Path | What |
 |---|---|
-| `Sources/CozyKit` | Platform-independent snow model: layer presets, flake field, motion, Metal shader source |
+| `Sources/CozyKit` | Platform-independent model and Metal shader source: flakes, piles, clumps, snowballs, lights, bury timeline, frost mask, forecast reading |
 | `Sources/CozyApp/App` | `@main`, `MenuBarExtra`, app delegate |
 | `Sources/CozyApp/Overlay` | Overlay windows, one per screen, and the manager that follows settings and screens |
 | `Sources/CozyApp/Snow` | Metal pipeline and per-screen renderer |
-| `Sources/CozyApp/System` | Settings (UserDefaults) and system conditions (Low Power, battery, Reduce Motion) |
-| `Sources/CozyApp/UI` | The menu bar panel |
-| `Packaging`, `scripts` | Info.plist template and the `.app` bundling script |
+| `Sources/CozyApp/Settled` | Window tracking and settled snow |
+| `Sources/CozyApp/Toys` | Tree, gift, campfire, lights, snowballs, plough; texture loading; art drawn in code |
+| `Sources/CozyApp/Effects` | Bury and frost |
+| `Sources/CozyApp/Resources/Toys` | Finished pictures and the flame clip (docs/assets.md) |
+| `Sources/CozyApp/System` | Settings, system conditions, call and front-app detection, weather service, login item |
+| `Sources/CozyApp/UI` | The menu bar panel and the Settings window |
+| `Packaging`, `scripts` | Info.plist template, entitlements, `bundle.sh` (ad hoc build) and `release.sh` (notarised DMG) |
 | `docs/performance.md` | CPU and energy measurements, filled in on a real Mac |
 
 ## Open questions for the owner
 
-Product name, icon and bundle id; licence terms; Intel support (the build is universal for now);
-realistic or stylised plough, flyover and snowman. See docs/PLAN.md, sections 1 and 9.
+- **Look sign-off** after trying the CI build: snow and piles (step 2), tree, gift and campfire
+  (step 5), window lights (step 6).
+- **Art still drawn in code,** each needing a finished picture (prompts in docs/assets.md): string-light
+  bulb, plough (realistic or stylised first), snowman face and arms, frost texture.
+- **Name, icon, bundle id** (placeholders: CozyApp, `com.example.cozyapp`). The MET Norway User-Agent
+  also needs a real contact address or site once these exist (`WeatherService.userAgent`).
+- **Licence terms and updates:** trial or paid-only, licence checks, and whether to ship Sparkle.
+- **Intel support:** the build is universal for now.
+- **Full-screen apps:** snow or not (the plan says pause; your Spaces recording showed snow).
+- **Developer ID:** `scripts/release.sh` needs a Developer ID Application certificate and a notarytool
+  profile on a Mac.

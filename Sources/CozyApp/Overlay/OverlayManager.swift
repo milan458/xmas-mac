@@ -107,6 +107,7 @@ final class OverlayManager {
         settled.start()
         rebuildOverlays()
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
+        scheduleFirstRunPlough()
         effects.onInteractiveChange = { [weak self] interactive in
             guard let self else { return }
             // Hand focus back to whatever the user was in once the effect is over.
@@ -147,6 +148,18 @@ final class OverlayManager {
             .receive(on: RunLoop.main)
             .sink { [weak self] in self?.applyConfig() }
             .store(in: &cancellables)
+    }
+
+    /// On the very first launch, once a little snow has settled, the plough drives across the bottom
+    /// of the screen: the first thing a new user sees the app do by itself.
+    private func scheduleFirstRunPlough() {
+        let key = "firstRunPloughDone"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { [weak self] in
+            guard let self, self.settings.snowEnabled, self.config.enabled else { return }
+            UserDefaults.standard.set(true, forKey: key)
+            self.toys.startPlough()
+        }
     }
 
     private func perform(_ action: AppAction) {

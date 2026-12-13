@@ -26,5 +26,9 @@ sed -e "s/__APP_NAME__/${APP_NAME}/g" \
     -e "s/__BUILD__/${BUILD_NUMBER}/g" \
     Packaging/Info.plist > "$APP/Contents/Info.plist"
 
-codesign --force --options runtime --sign "$SIGN_IDENTITY" "$APP"
+# A secure timestamp is needed for notarisation; ad hoc signatures cannot have one.
+TIMESTAMP=()
+if [[ "$SIGN_IDENTITY" != "-" ]]; then TIMESTAMP=(--timestamp); fi
+codesign --force --options runtime --entitlements Packaging/CozyApp.entitlements \
+    "${TIMESTAMP[@]+"${TIMESTAMP[@]}"}" --sign "$SIGN_IDENTITY" "$APP"
 echo "Built $APP"
