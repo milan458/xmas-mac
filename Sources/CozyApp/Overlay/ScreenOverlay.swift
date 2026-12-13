@@ -32,6 +32,10 @@ final class ScreenOverlay {
             if case .bury? = effects?.effect { effects?.cancel() }
         }
         view.onEscape = { [weak effects] in effects?.cancel() }
+        view.onDoubleClick = { [weak effects] in
+            // Double-click thaws the frost; for the bury it is just a click.
+            effects?.cancel()
+        }
         renderer.screenFrame = screen.frame
         view.delegate = renderer
         window.contentView = view

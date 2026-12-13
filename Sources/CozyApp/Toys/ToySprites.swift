@@ -89,8 +89,8 @@ enum ToySprites {
             let tint = SIMD4(min(1, c.x * brightness + 0.15 * level), min(1, c.y * brightness + 0.15 * level),
                              min(1, c.z * brightness + 0.15 * level), 1)
             // The bulb hangs from its socket at `position`; turn it about that point.
-            let hang = SIMD2<Float>(sin(b.tilt) * 6, -cos(b.tilt) * 6)
-            batch.add(SpriteInstance(center: origin + b.position + hang, size: SIMD2(8, 12), mode: .texture,
+            let hang = SIMD2<Float>(sin(b.tilt) * 7, -cos(b.tilt) * 7)
+            batch.add(SpriteInstance(center: origin + b.position + hang, size: SIMD2(7, 14), mode: .texture,
                                      color: tint, rotation: b.tilt), texture: bulb)
         }
     }
@@ -139,6 +139,21 @@ enum ToySprites {
                 batch.add(SpriteInstance(center: centre + SIMD2(r * 0.55, -r * 0.02), size: SIMD2(r * 1.0, r * 0.3),
                                          mode: .texture, rotation: -0.12), texture: carrot)
             }
+        }
+    }
+
+    /// The knitted hat on a snowman's head and the scarf where the head meets the body.
+    static func appendSnowmanClothes(centre: SIMD2<Float>, radius r: Float, hat: MTLTexture?, scarf: MTLTexture?,
+                                     into batch: SpriteBatch) {
+        if let scarf {
+            let w = r * 2.3, h = w * 176 / 320
+            batch.add(SpriteInstance(center: centre + SIMD2(-r * 0.05, -r * 0.92 - h * 0.12), size: SIMD2(w, h),
+                                     mode: .texture), texture: scarf)
+        }
+        if let hat {
+            let w = r * 1.55, h = w * 306 / 256
+            batch.add(SpriteInstance(center: centre + SIMD2(r * 0.06, r * 0.5 + h * 0.5), size: SIMD2(w, h),
+                                     mode: .texture, rotation: -0.14), texture: hat)
         }
     }
 

@@ -202,7 +202,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         sprites.reset()
         guard let toys else { return }
         let screen = screenFrame
-        if !toys.lights.isEmpty, let bulb = ProceduralArt.bulb(pipeline.textures) {
+        if !toys.lights.isEmpty, let bulb = pipeline.textures.texture(named: "bulb") ?? ProceduralArt.bulb(pipeline.textures) {
             for string in toys.lights {
                 var origin = SIMD2(Float(string.origin.x - Double(screen.minX)), Float(string.origin.y - Double(screen.minY)))
                 guard origin.y > -20, origin.y < Float(screen.height) + 20 else { continue }
@@ -222,6 +222,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 parts[stack[2]] = .head
             }
             let carrot = snowmen.isEmpty ? nil : ProceduralArt.carrot(pipeline.textures)
+            var heads: [(centre: SIMD2<Float>, radius: Float)] = []
             for ball in toys.snowballs.balls {
                 let centre = SIMD2(Float(ball.position.x - Double(screen.minX)), Float(ball.position.y - Double(screen.minY)))
                 let r = Float(ball.radius) * 3
@@ -230,9 +231,18 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 if case .surface? = ball.support { onSurface = true }
                 ToySprites.appendSnowball(ball, centre: centre, part: parts[ball.id] ?? .none, onSurface: onSurface,
                                           carrot: carrot, into: sprites)
+                if parts[ball.id] == .head { heads.append((centre, Float(ball.radius))) }
+            }
+            // Hat and scarf go on after every ball, so no ball is drawn over them.
+            if !heads.isEmpty {
+                let hat = pipeline.textures.texture(named: "hat"), scarf = pipeline.textures.texture(named: "scarf")
+                for (centre, radius) in heads {
+                    ToySprites.appendSnowmanClothes(centre: centre, radius: radius, hat: hat, scarf: scarf, into: sprites)
+                }
             }
         }
-        if let run = toys.plough, let art = ProceduralArt.plough(pipeline.textures) {
+        appendSanta(toys: toys, screen: screen, now: now)
+        if let run = toys.plough, let art = ploughArt {
             let size = SIMD2(Float(ToySystem.ploughSize.x), Float(ToySystem.ploughSize.y))
             let x = Float(run.x - Double(screen.minX)), y = Float(run.baseY - Double(screen.minY))
             let bounce = Float(sin(now * 19) * 0.6)
@@ -246,7 +256,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                                        mode: .snowBall, p2: Float(run.x / 40), p3: 0.42))
             // Amber beacon on the cab roof.
             let flash = Float(max(0, sin(now * 6)))
-            sprites.add(SpriteInstance(center: SIMD2(x - size.x * 0.14, y + size.y * 0.91 + bounce), size: SIMD2(repeating: 46),
+            sprites.add(SpriteInstance(center: SIMD2(x - size.x * 0.31, y + size.y * 0.96 + bounce), size: SIMD2(repeating: 46),
                                        mode: .glow, color: SIMD4(1, 0.62, 0.1, 0.9 * flash)))
         }
         guard !toys.drawables.isEmpty else { return }
@@ -273,6 +283,47 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 }
             }
             ToySprites.append(toy, base: base, time: now, bulbs: toys.bulbs, textures: textures, into: sprites)
+        }
+    }
+
+    /// The snowcat picture, or the drawn stand-in if the picture is missing.
+    private var ploughArt: MTLTexture? {
+        pipeline.textures.texture(named: "plough") ?? ProceduralArt.plough(pipeline.textures)
+    }
+
+    /// Santa's sleigh crossing the top of the screen, and the presents it has dropped.
+    private func appendSanta(toys: ToySystem, screen: CGRect, now: CFTimeInterval) {
+        let library = pipeline.textures
+        if let run = toys.sleigh, let art = library.texture(named: "sleigh") {
+            let size = SIMD2(Float(ToySystem.sleighSize.x), Float(ToySystem.sleighSize.y))
+            let bob = Float(sin(now * 2.1)) * 7
+            let centre = SIMD2(Float(run.x - Double(screen.minX)), Float(run.y - Double(screen.minY)) + bob)
+            if centre.x > -size.x, centre.x < Float(screen.width) + size.x {
+                // A soft warm glow from the lantern and the sparkles behind.
+                sprites.add(SpriteInstance(center: centre + SIMD2(-size.x * 0.3, -size.y * 0.1), size: SIMD2(size.x * 0.7, size.y),
+                                           mode: .glow, color: SIMD4(1, 0.85, 0.5, 0.18)))
+                sprites.add(SpriteInstance(center: centre, size: size, mode: .texture,
+                                           rotation: Float(cos(now * 2.1)) * 0.025), texture: art)
+            }
+        }
+        guard !toys.presents.isEmpty, let gift = library.texture(named: "gift") else { return }
+        let h = Float(ToySystem.presentHeight), w = h * Float(ToySystem.giftAspect)
+        for present in toys.presents {
+            let alpha = toys.presentAlpha(present, now: now)
+            guard alpha > 0 else { continue }
+            var base = SIMD2(Float(present.position.x - Double(screen.minX)), Float(present.position.y - Double(screen.minY)))
+            guard base.x > -w, base.x < Float(screen.width) + w, base.y > -h * 2, base.y < Float(screen.height) + h else { continue }
+            if present.velocity != .zero {
+                let age = now - toys.snapshotTime
+                if age < SnowRenderer.maxExtrapolation { base += present.velocity * Float(age + SnowRenderer.displayLead) }
+            }
+            let landed = present.landedAt != nil
+            if landed {
+                sprites.add(SpriteInstance(center: SIMD2(base.x, base.y + 2), size: SIMD2(w * 1.1, 6), mode: .shadow,
+                                           color: SIMD4(0, 0, 0, 0.4 * alpha)))
+            }
+            sprites.add(SpriteInstance(center: SIMD2(base.x, base.y + h / 2), size: SIMD2(w, h), mode: .texture,
+                                       color: SIMD4(1, 1, 1, alpha), rotation: landed ? 0 : present.tilt), texture: gift)
         }
     }
 
@@ -365,7 +416,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                                              mode: .snowSheet, color: white, p2: 0.37, p3: 0))
         case .clearing:
             let bandHeight = h / 3
-            let plough = ProceduralArt.plough(pipeline.textures)
+            let plough = ploughArt
             for band in 0..<3 {
                 let (progress, rightToLeft) = timeline.bandProgress(band, at: t)
                 guard let range = BuryTimeline.coveredRange(width: Double(w), progress: progress, rightToLeft: rightToLeft) else { continue }
@@ -382,7 +433,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                                                  p2: 0.21 * Float(band + 1), p3: Float(flags.rawValue)))
                 // The big plough at the cut edge while this band clears.
                 if progress > 0, progress < 1, let plough {
-                    let ph = bandHeight * 0.62, pw = ph * 1.8
+                    let ph = bandHeight * 0.62, pw = ph * 480 / 259
                     let edge = rightToLeft ? x1 : x0
                     let centreX = rightToLeft ? edge + pw * 0.5 : edge - pw * 0.5
                     var sprite = SpriteInstance(center: SIMD2(centreX, bottom + 10 + ph / 2), size: SIMD2(pw, ph),
@@ -392,8 +443,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                                                      mode: .shadow, color: SIMD4(0, 0, 0, 0.4 * alpha)))
                     effectSprites.add(sprite, texture: plough)
                     let flash = Float(max(0, sin(now * 6)))
-                    let beaconX = centreX + (rightToLeft ? pw * 0.14 : -pw * 0.14)
-                    effectSprites.add(SpriteInstance(center: SIMD2(beaconX, bottom + 10 + ph * 0.92), size: SIMD2(repeating: ph * 0.5),
+                    let beaconX = centreX + (rightToLeft ? pw * 0.31 : -pw * 0.31)
+                    effectSprites.add(SpriteInstance(center: SIMD2(beaconX, bottom + 10 + ph * 0.96), size: SIMD2(repeating: ph * 0.5),
                                                      mode: .glow, color: SIMD4(1, 0.62, 0.1, 0.9 * flash * alpha)))
                 }
             }

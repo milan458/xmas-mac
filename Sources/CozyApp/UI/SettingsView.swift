@@ -14,6 +14,8 @@ struct SettingsView: View {
                 .tabItem { Label("Displays", systemImage: "display.2") }
             AppExclusionSettings(settings: settings)
                 .tabItem { Label("Apps", systemImage: "app.badge.checkmark") }
+            FolderIconSettings()
+                .tabItem { Label("Folders", systemImage: "folder") }
         }
         .frame(width: 460)
         .onAppear { NSApp.activate() }
@@ -163,5 +165,94 @@ private struct AppIcon: View {
     static func name(for bundleID: String) -> String {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+    }
+}
+
+/// Christmas folder icons: pick a style, choose folders, put the standard icon back any time.
+private struct FolderIconSettings: View {
+    @ObservedObject private var icons = FolderIcons.shared
+    @State private var style: FolderStyle = .snowy
+    @State private var message: String?
+
+    var body: some View {
+        Form {
+            Section {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(FolderStyle.allCases) { option in
+                        Button {
+                            style = option
+                        } label: {
+                            VStack(spacing: 4) {
+                                if let image = option.image {
+                                    Image(nsImage: image)
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fit)
+                                        .frame(height: 64)
+                                }
+                                Text(option.title).font(.caption)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(6)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(style == option ? Color.accentColor.opacity(0.22) : Color.clear)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(style == option ? Color.accentColor : Color.primary.opacity(0.1),
+                                                  lineWidth: style == option ? 2 : 1)
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(style == option ? .isSelected : [])
+                    }
+                }
+                HStack {
+                    Button("Choose Folders…", action: choose)
+                    Spacer()
+                }
+                if let message {
+                    Text(message).font(.caption).foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Changes the icon Finder shows for the folders you choose. Nothing inside them changes.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            if !icons.dressed.isEmpty {
+                Section("Dressed folders") {
+                    ForEach(icons.dressed.keys.sorted(), id: \.self) { path in
+                        HStack {
+                            if let image = icons.dressed[path]?.image {
+                                Image(nsImage: image).resizable().aspectRatio(contentMode: .fit).frame(width: 22, height: 22)
+                            }
+                            Text((path as NSString).lastPathComponent)
+                                .help(path)
+                            Spacer()
+                            Button("Restore") { icons.restore(path) }
+                        }
+                    }
+                    Button("Restore All") { icons.restoreAll() }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func choose() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Use \(style.title)"
+        panel.message = "Choose folders to give the \(style.title.lowercased()) icon."
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        let failed = icons.dress(panel.urls, style: style)
+        if failed.isEmpty {
+            message = panel.urls.count == 1 ? "Done." : "Done: \(panel.urls.count) folders."
+        } else {
+            message = "Couldn't change \(failed.map(\.lastPathComponent).joined(separator: ", ")). Some system folders can't have their icon changed."
+        }
     }
 }

@@ -12,6 +12,7 @@ struct OverlayConfig: Equatable {
     var showInScreenRecordings: Bool
     var showTree: Bool
     var showGift: Bool
+    var showSanta: Bool
     var showCampfire: Bool
     var showLights: Bool
     /// Why the snow is hidden for now (a call, an excluded app), if it is.
@@ -57,6 +58,7 @@ struct OverlayConfig: Equatable {
         showInScreenRecordings = settings.showInScreenRecordings
         showTree = settings.showTree
         showGift = settings.showGift
+        showSanta = settings.showSanta
         showCampfire = settings.showCampfire
         showLights = settings.showLights
 
@@ -248,6 +250,7 @@ final class OverlayManager {
         WeatherService.shared.active = settings.snowEnabled && settings.weather == .live
         toys.showTree = current.showTree
         toys.showGift = current.showGift
+        toys.showSanta = current.showSanta && current.enabled
         toys.showCampfire = current.showCampfire
         toys.showLights = current.showLights
         toys.behindWindows = current.behindWindows

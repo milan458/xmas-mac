@@ -6,6 +6,7 @@ import MetalKit
 final class OverlayView: MTKView {
     var onDrag: ((_ from: CGPoint, _ to: CGPoint) -> Void)?
     var onClick: (() -> Void)?
+    var onDoubleClick: (() -> Void)?
     var onEscape: (() -> Void)?
     private var last: CGPoint?
     private var moved = false
@@ -28,7 +29,7 @@ final class OverlayView: MTKView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        if !moved { onClick?() }
+        if !moved { event.clickCount >= 2 ? onDoubleClick?() : onClick?() }
         last = nil
     }
 

@@ -107,6 +107,7 @@ struct MenuPanel: View {
                     ToyToggle(title: "Gift", systemImage: "gift", isOn: $settings.showGift)
                     ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
                     ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
+                    ToyToggle(title: "Santa", systemImage: "moon.stars", isOn: $settings.showSanta)
                 }
                 HStack(spacing: 8) {
                     ActionButton(title: "Snowball", systemImage: "circle") { AppActions.shared.perform(.snowball) }

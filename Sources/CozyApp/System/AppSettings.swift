@@ -13,6 +13,7 @@ final class AppSettings: ObservableObject {
         static let showInScreenRecordings = "showInScreenRecordings"
         static let showTree = "showTree"
         static let showGift = "showGift"
+        static let showSanta = "showSanta"
         static let showCampfire = "showCampfire"
         static let showLights = "showLights"
         static let fadeDuringCalls = "fadeDuringCalls"
@@ -54,6 +55,11 @@ final class AppSettings: ObservableObject {
     }
     @Published var showGift: Bool {
         didSet { defaults.set(showGift, forKey: Key.showGift) }
+    }
+
+    /// Santa flies across now and then and drops a present on a window.
+    @Published var showSanta: Bool {
+        didSet { defaults.set(showSanta, forKey: Key.showSanta) }
     }
     @Published var showCampfire: Bool {
         didSet { defaults.set(showCampfire, forKey: Key.showCampfire) }
@@ -110,6 +116,7 @@ final class AppSettings: ObservableObject {
             Key.showInScreenRecordings: true,
             Key.showTree: false,
             Key.showGift: false,
+            Key.showSanta: false,
             Key.showCampfire: false,
             Key.showLights: false,
             Key.fadeDuringCalls: true,
@@ -122,6 +129,7 @@ final class AppSettings: ObservableObject {
         showInScreenRecordings = defaults.bool(forKey: Key.showInScreenRecordings)
         showTree = defaults.bool(forKey: Key.showTree)
         showGift = defaults.bool(forKey: Key.showGift)
+        showSanta = defaults.bool(forKey: Key.showSanta)
         showCampfire = defaults.bool(forKey: Key.showCampfire)
         showLights = defaults.bool(forKey: Key.showLights)
         fadeDuringCalls = defaults.bool(forKey: Key.fadeDuringCalls)

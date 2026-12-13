@@ -23,14 +23,29 @@ Spent on 13 Dec 2026: 7,360 credits (owner approved option B, up to about 14,657
 
 The ElevenLabs flows (tree, campfire, flame) hold the unused variations if a different pick is wanted.
 
-## Still drawn in code (asset requests)
+## Second batch (13 Dec 2026)
 
-These work now but are placeholders. Each needs a finished picture; price each before generating.
+Owner approved "generate all images" at about 1,400 credits. Seedream 5.5, one variation each, 2K 16:9. Spent
+932 credits: 11 x 82 for pictures plus 2 x 15 for background removal (hat and scarf came back on white; the
+rest came back transparent). Unused alternatives can still be made from the same flow.
+
+Processing for all: alpha below 12 cleared (faint haze), cropped to alpha above 40, small margin, scaled.
+
+| File | Prompt (after the shared prefix unless noted) | Size |
+|---|---|---|
+| `plough.png` | "A small red snowcat (tracked snow groomer) seen exactly from the side, facing right: a compact enclosed cab with warm lit windows and a little amber roof light, wide black rubber tracks with grey road wheels, a wide yellow plough blade lowered at the front, a light layer of fresh snow on the roof and the top of the blade. Charming compact proportions, realistic painted metal and rubber." | 480x259 |
+| `hat.png` | "A single hand-knitted winter beanie hat for a snowman, front view, slightly tilted: deep teal wool with a folded cuff, a thin red stripe in the cuff, and a big fluffy cream pom-pom on top. Visible knit texture, a light dusting of snow on top. Empty hat, nobody wearing it, flat bottom edge." | 256x306 |
+| `scarf.png` | "A red hand-knitted wool scarf as it sits wrapped around a snowman's neck, front view: a horizontal band wrapped once, knotted at the front left, with one fringed tail hanging straight down, ribbed knit texture with two thin white stripes near the ends. Only the scarf, no neck or body, nothing else." | 320x176 |
+| `sleigh.png` | own prefix: "photorealistic storybook render, soft moonlight from the upper left, isolated on a fully transparent background, no ground, no shadow, no text, wide composition with the whole team in frame." + "Santa Claus in a red wooden sleigh with gold trim and curled runners, a sack of wrapped presents behind him, pulled by four reindeer harnessed in pairs with red reins and small gold bells, flying through the air at full gallop, exact side view travelling to the right, a faint trail of sparkles behind the sleigh." | 960x403 |
+| `bulb.png` | "A single C7 Christmas light bulb hanging straight down: clear, slightly frosted colourless glass, unlit, with a short dark green plastic socket at the top. Close-up, the bulb fills the frame vertically." Tinted per bulb in the app. | 62x128 |
+| `folder_*.png` (6) | own prefix: "A macOS-style desktop folder icon, front view, the classic tabbed file-folder shape with rounded corners filling a square frame, (glossy) high-detail 3D render, soft studio light from above, isolated on a fully transparent background, no text." + style: snowy (red, snow, icicles, holly), gift (green paper, gold stars, red ribbon and bow), ginger (gingerbread, piped icing, gumdrops), ice (translucent ice, fern frost), sweater (red knit, cream reindeer pattern, ribbed cuff), cabin (log planks, snow, fairy lights, glowing window). | 512x512, centred at 90% |
+
+## Still drawn in code
 
 | Piece | Where in code | Suggested prompt (after the shared prefix) |
 |---|---|---|
-| String-light bulb, unlit, neutral glass (tinted in app) | `ProceduralArt.bulb` | "a single small C7 Christmas light bulb, clear frosted glass, unlit, dark green plastic socket at the top, hanging straight down" |
-| Plough | `ProceduralArt.plough` | owner to choose: realistic ("a small red compact snow plough tractor with a yellow front blade, side view facing right") or stylised |
 | Carrot nose | `ProceduralArt.carrot` | "a single small carrot, side view pointing right, no leaves" |
 | Snowman coal and stick arms | drawn as discs and lines in `ToySprites` | "a lump of coal" and "a thin bare twig with a fork" |
 | Frost | procedural in `SpriteShaderSource` (mode 6) | a 5K tileable frost texture with fern crystals on black, if the procedural one is not real enough |
+
+`ProceduralArt.bulb` and `ProceduralArt.plough` stay as fallbacks if a picture is missing.

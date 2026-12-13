@@ -73,7 +73,46 @@ final class ToySystem {
     /// Lights hang in front of windows, so they are skipped while snow is drawn behind windows.
     var behindWindows = false { didSet { if behindWindows != oldValue { layout() } } }
 
-    var isActive: Bool { showTree || showGift || showCampfire || showLights || !snowballs.isEmpty || plough != nil }
+    /// Santa flies across now and then and drops a present.
+    var showSanta = false {
+        didSet {
+            guard showSanta != oldValue else { return }
+            // The first flight comes soon after switching it on, so it is clear what it does.
+            nextSleigh = showSanta ? CACurrentMediaTime() + 4 : .infinity
+        }
+    }
+
+    var isActive: Bool {
+        showTree || showGift || showCampfire || showLights || showSanta || !snowballs.isEmpty || plough != nil
+            || sleigh != nil || !presents.isEmpty
+    }
+
+    /// Santa's sleigh crossing the top of the main screen, left to right.
+    struct SleighRun {
+        var x: Double // centre, global
+        var y: Double
+        var dropX: Double
+        var dropped = false
+        var screenMaxX: Double
+    }
+    /// A present dropped by Santa: falls, lands on a window top or the drift, stays a while.
+    struct Present {
+        var position: SIMD2<Double> // bottom centre, global
+        var fallSpeed: Double = 0
+        var host: CGWindowID?
+        var offsetX: Double = 0
+        var landedAt: CFTimeInterval?
+        var velocity: SIMD2<Float> = .zero
+        var tilt: Float
+    }
+    static let sleighSize = SIMD2<Double>(300, 300 * 403.0 / 960.0)
+    static let sleighSpeed: Double = 240
+    static let presentHeight: Double = 30
+    static let presentLife: Double = 150
+    private(set) var sleigh: SleighRun?
+    private(set) var presents: [Present] = []
+    private var nextSleigh: CFTimeInterval = .infinity
+    private var lastOptionBall: CFTimeInterval = 0
 
     private(set) var snowballs = SnowballSystem()
 
@@ -87,7 +126,7 @@ final class ToySystem {
         var screenMaxX: Double
         var screenMinX: Double
     }
-    static let ploughSize = SIMD2<Double>(160, 160 * 200 / 360)
+    static let ploughSize = SIMD2<Double>(170, 170 * 259.0 / 480.0)
     static let ploughSpeed: Double = 170
     private(set) var plough: PloughRun?
     /// Called when a plough run has left the screen.
@@ -106,6 +145,8 @@ final class ToySystem {
     private let settled: SettledSnow
     private let device: MTLDevice
     private var snapshot = WindowSnapshot.empty
+    /// When the latest window positions were read (for dead reckoning of things riding on windows).
+    var snapshotTime: CFTimeInterval { snapshot.timestamp }
     private var screens: [CGRect] = []
     private var hostWindow: CGWindowID?
     private var placements: [ToyKind: Placement] = [:]
@@ -169,6 +210,8 @@ final class ToySystem {
 
         stepSnowballs(dt: dt)
         stepPlough(dt: min(dt, 0.1))
+        stepSleigh(dt: min(dt, 0.1), now: now)
+        stepPresents(dt: min(dt, 1.0 / 30), now: now)
 
         var output: [ToyDrawable] = []
         for kind in ToyKind.allCases {
@@ -228,6 +271,7 @@ final class ToySystem {
             pointerVelocity = pointerVelocity * 0.4 + instant * 0.6
         }
         lastPointer = pointer
+        rollWithOption(pointer: pointer)
         guard !snowballs.isEmpty else { return }
         let floorY = (screens.map { Double($0.minY) }.min() ?? 0) - 40
         let settled = self.settled
@@ -264,6 +308,121 @@ final class ToySystem {
             return
         }
         plough = run
+    }
+
+    /// Holding Option and sweeping the pointer through the drift starts a snowball there.
+    private func rollWithOption(pointer: SIMD2<Double>) {
+        guard NSEvent.modifierFlags.contains(.option) else { return }
+        let now = CACurrentMediaTime()
+        guard now - lastOptionBall > 0.8,
+              let screen = screens.first(where: { Double($0.minX) <= pointer.x && pointer.x < Double($0.maxX) }),
+              let depth = settled.groundHeight(atGlobalX: pointer.x), depth > 8,
+              pointer.y < Double(screen.minY) + depth + 6,
+              !snowballs.balls.contains(where: { let d = $0.position - pointer; return (d.x * d.x + d.y * d.y) < 3600 }) else { return }
+        lastOptionBall = now
+        snowballs.add(at: SIMD2(pointer.x, Double(screen.minY) + depth + 10), radius: 8,
+                      seed: Float.random(in: 0..<1, using: &rng))
+    }
+
+    // MARK: Santa
+
+    private func stepSleigh(dt: Double, now: CFTimeInterval) {
+        if sleigh == nil, showSanta, now >= nextSleigh, let screen = screens.first {
+            let size = ToySystem.sleighSize
+            let dropX: Double
+            if let host = chooseHost(in: snapshot.windows, neededHeight: 40) {
+                let frame = host.window.frame
+                dropX = Double(frame.minX) + Double(frame.width) * Double.random(in: 0.35...0.75, using: &rng)
+            } else {
+                dropX = Double(screen.minX) + Double(screen.width) * Double.random(in: 0.3...0.6, using: &rng)
+            }
+            let y = Double(screen.maxY) - ToySystem.menuBarAllowance - size.y * 0.5 - Double(screen.height) * 0.08
+            sleigh = SleighRun(x: Double(screen.minX) - size.x / 2 - 20, y: y, dropX: dropX,
+                               screenMaxX: Double(screen.maxX))
+        }
+        guard var run = sleigh else { return }
+        run.x += ToySystem.sleighSpeed * dt
+        // The presents are in the sack at the back of the sleigh.
+        let sack = run.x - ToySystem.sleighSize.x * 0.36
+        if !run.dropped, sack >= run.dropX {
+            run.dropped = true
+            if presents.count >= 3 { presents.removeFirst() }
+            presents.append(Present(position: SIMD2(sack, run.y), tilt: Float.random(in: -0.25...0.25, using: &rng)))
+        }
+        if run.x - ToySystem.sleighSize.x / 2 > run.screenMaxX + 20 {
+            sleigh = nil
+            nextSleigh = now + Double.random(in: 180...360, using: &rng)
+            return
+        }
+        sleigh = run
+    }
+
+    private func stepPresents(dt: Double, now: CFTimeInterval) {
+        guard !presents.isEmpty else { return }
+        let windows = snapshot.windows
+        presents = presents.compactMap { present in
+            var p = present
+            if let landedAt = p.landedAt, now - landedAt > ToySystem.presentLife + 2 { return nil }
+            if p.landedAt != nil {
+                // Ride on the window it landed on; fall again if that window goes or moves away.
+                if let id = p.host {
+                    if let window = windows.first(where: { $0.id == id }), window.layer == 0,
+                       Double(window.frame.minX) <= p.position.x, p.position.x <= Double(window.frame.maxX) {
+                        p.position = SIMD2(Double(window.frame.minX) + p.offsetX, Double(window.frame.maxY) - 1)
+                        p.velocity = SIMD2(Float(window.velocity.dx), Float(window.velocity.dy))
+                        return p
+                    }
+                    p.host = nil
+                    p.landedAt = nil
+                    p.velocity = .zero
+                } else {
+                    let depth = settled.groundHeight(atGlobalX: p.position.x) ?? 0
+                    p.position.y = groundBaseline(atX: p.position.x) + depth * 0.6
+                    return p
+                }
+            }
+            p.fallSpeed = min(p.fallSpeed + 1100 * dt, 900)
+            let next = p.position.y - p.fallSpeed * dt
+            let landing = landingSurface(x: p.position.x, from: p.position.y)
+            if next <= landing.y {
+                p.position.y = landing.y
+                p.fallSpeed = 0
+                p.landedAt = now
+                p.host = landing.host
+                if let host = landing.host, let window = windows.first(where: { $0.id == host }) {
+                    p.offsetX = p.position.x - Double(window.frame.minX)
+                }
+            } else {
+                p.position.y = next
+            }
+            return p
+        }
+    }
+
+    /// The highest edge below `y` at `x` that a present can land on: a window top that no window in
+    /// front covers there, or the drift at the bottom of the screen.
+    private func landingSurface(x: Double, from y: Double) -> (y: Double, host: CGWindowID?) {
+        let windows = snapshot.windows
+        var best: (y: Double, host: CGWindowID?) = {
+            let depth = settled.groundHeight(atGlobalX: x) ?? 0
+            return (groundBaseline(atX: x) + depth * 0.6, nil)
+        }()
+        for (index, window) in windows.enumerated() where window.layer == 0 {
+            let frame = window.frame
+            let top = Double(frame.maxY) - 1
+            guard Double(frame.minX) + 8 <= x, x <= Double(frame.maxX) - 8, top <= y + 1, top > best.y else { continue }
+            let point = CGPoint(x: x, y: top + 4)
+            if windows[..<index].contains(where: { $0.frame.contains(point) }) { continue }
+            best = (top, window.id)
+        }
+        return best
+    }
+
+    /// How opaque a present is: fades in over its first moment and out at the end of its life.
+    func presentAlpha(_ present: Present, now: CFTimeInterval) -> Float {
+        guard let landedAt = present.landedAt else { return 1 }
+        let left = ToySystem.presentLife + 2 - (now - landedAt)
+        return Float(min(1, max(0, left / 2)))
     }
 
     func moundWidth(_ area: Double) -> Double { min(170, 26 + area.squareRoot() * 1.3) }

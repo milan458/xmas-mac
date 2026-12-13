@@ -41,7 +41,9 @@ defaults delete com.example.cozyapp
 ## 4. Shake and drag (step 3)
 
 - [ ] Drag a snowy window slowly: the snow rides along and stays on.
-- [ ] Shake it: the snow falls off in clumps that land on the window below or the ground drift.
+- [ ] Shake it: the snow falls off in clumps that drop almost straight down onto the window below or the ground drift.
+- [ ] Switch Spaces, open Mission Control, Cmd-Tab between full-size windows: the snow on window tops stays put
+      (nothing is thrown off unless you are dragging a window).
 - [ ] Resize a snowy window: the pile follows the new width without jumping.
 
 ## 5. Tree, gift, campfire (steps 4 and 5)
@@ -68,6 +70,8 @@ Turn each on from the Decorations row.
       snow, falls off a window edge and lands.
 - [ ] Stack three: they make a snowman with a face, arms and a carrot.
 - [ ] Snowman button builds one; Clear removes them.
+- [ ] Hold Option and sweep the pointer through the ground drift: a snowball starts there.
+- [ ] A finished snowman wears a teal knitted hat and a red scarf.
 - [ ] Known: a ball on a window does not move when the window is dragged.
 
 ## 8. Plough, bury, frost (steps 8 to 10)
@@ -75,7 +79,12 @@ Turn each on from the Decorations row.
 - [ ] Plough: drives along the bottom, clears the drift, pushes a mound that grows.
 - [ ] Bury: snow rises to a whiteout, then a plough digs you out and the piles are gone.
 - [ ] During Bury, a click or Esc stops it at once, and focus goes back to the app you were in.
-- [ ] Frost: fern frost fades in, thicker at the edges; drag to scrape it; it thaws by itself after about 40 s.
+- [ ] Frost: fern frost fades in, thicker at the edges; drag to scrape it; double-click to thaw it at once;
+      otherwise it thaws by itself after about 40 s.
+- [ ] Plough: the red snowcat picture, beacon flashing on the cab roof.
+- [ ] Santa tile: a few seconds after turning it on, the sleigh flies across the top of the main screen and
+      drops a present that lands on a window (or the drift), rides along with that window and fades after
+      about 2.5 minutes. Then a flight every 3 to 6 minutes.
 - [ ] Frost and Bury: your keyboard still goes to your own app once the effect ends.
 
 ## 9. Settings (step 11), Cmd-, from the panel
@@ -85,6 +94,8 @@ Turn each on from the Decorations row.
       panel says why. It returns when the call ends. Note whether a plugged-in headset alone triggers it.
 - [ ] Apps: add an app; while it is in front the snow fades.
 - [ ] Displays: turn one display off; snow stops there only.
+- [ ] Folders: pick a style, Choose Folders…, pick a folder: Finder shows the Christmas icon. Restore puts
+      the standard icon back.
 - [ ] Screen recordings: record with Cmd-Shift-5. With the setting off, snow is not in the recording.
 
 ## 10. Weather (step 12)
