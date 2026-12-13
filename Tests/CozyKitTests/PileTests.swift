@@ -87,4 +87,18 @@ final class PileTests: XCTestCase {
         XCTAssertEqual(vertices[3].p.y, 100 + 4 + PileGeometry.feather)
         XCTAssertEqual(vertices[5].p.x, 16)
     }
+
+    func testMeltingMakesASoftHollow() {
+        var pile = SnowPile(width: 200, maxHeight: 80, cornerRadius: 0, seed: 3)
+        for _ in 0..<400 { pile.accumulate(dt: 0.1, rate: 2, visible: [0..<pile.heights.count]) }
+        let before = pile.heights
+        pile.melt(around: 50, radius: 10, amount: 1000)
+        XCTAssertEqual(pile.heights[50], 0)
+        XCTAssertEqual(pile.heights[30], before[30]) // outside the radius
+        XCTAssertLessThan(pile.heights[45], before[45])
+        XCTAssertGreaterThanOrEqual(pile.heights[58], 0)
+        // Edges are safe.
+        pile.melt(around: 0, radius: 5, amount: 1)
+        pile.melt(around: pile.heights.count + 10, radius: 5, amount: 1)
+    }
 }

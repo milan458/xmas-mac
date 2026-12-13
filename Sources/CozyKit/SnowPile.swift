@@ -112,6 +112,18 @@ public struct SnowPile {
         for i in heights.indices { heights[i] = max(0, heights[i] - amount) }
     }
 
+    /// Melt a hollow around `cell`: `amount` points at the centre, easing to nothing at `radius` cells.
+    public mutating func melt(around cell: Int, radius: Int, amount: Float) {
+        guard radius > 0, !heights.isEmpty else { return }
+        let lower = max(0, cell - radius), upper = min(heights.count - 1, cell + radius)
+        guard lower <= upper else { return }
+        for i in lower...upper {
+            let t = Float(abs(i - cell)) / Float(radius)
+            let falloff = 0.5 + 0.5 * cos(t * .pi)
+            heights[i] = max(0, heights[i] - amount * falloff)
+        }
+    }
+
     public mutating func clear() {
         for i in heights.indices { heights[i] = 0 }
     }

@@ -9,7 +9,7 @@ final class ScreenOverlay {
     private var occlusionObserver: NSObjectProtocol?
     private var config: OverlayConfig?
 
-    init?(screen: NSScreen, pipeline: SnowPipeline, settled: SettledSnow) {
+    init?(screen: NSScreen, pipeline: SnowPipeline, settled: SettledSnow, toys: ToySystem) {
         let window = OverlayWindow(screen: screen)
         let view = MTKView(frame: NSRect(origin: .zero, size: screen.frame.size), device: pipeline.device)
         view.colorPixelFormat = SnowPipeline.pixelFormat
@@ -21,6 +21,7 @@ final class ScreenOverlay {
 
         guard let renderer = SnowRenderer(pipeline: pipeline, viewSize: screen.frame.size) else { return nil }
         renderer.settled = settled
+        renderer.toys = toys
         renderer.screenFrame = screen.frame
         view.delegate = renderer
         window.contentView = view

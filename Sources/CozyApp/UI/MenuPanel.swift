@@ -59,6 +59,20 @@ struct MenuPanel: View {
             }
             .toggleStyle(.switch)
 
+            Divider()
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Decorations")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    ToyToggle(title: "Tree", systemImage: "tree", isOn: $settings.showTree)
+                    ToyToggle(title: "Gift", systemImage: "gift", isOn: $settings.showGift)
+                    ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
+                }
+            }
+            .disabled(!settings.snowEnabled)
+
             if let note = conditionsNote {
                 Label(note, systemImage: "leaf")
                     .font(.caption)
@@ -99,5 +113,26 @@ struct MenuPanel: View {
             notes.append("Reduce Motion: gentler snow")
         }
         return notes.isEmpty ? nil : notes.joined(separator: " · ")
+    }
+}
+
+/// A square button that stays highlighted while its decoration is out.
+struct ToyToggle: View {
+    let title: String
+    let systemImage: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.title3)
+                Text(title)
+                    .font(.caption)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .toggleStyle(.button)
+        .help(isOn ? "Put away the \(title.lowercased())" : "Put out the \(title.lowercased())")
     }
 }

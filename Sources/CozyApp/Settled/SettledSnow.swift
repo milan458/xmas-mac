@@ -349,6 +349,31 @@ final class SettledSnow {
         lastChunkStep = CACurrentMediaTime()
     }
 
+    // MARK: Toys
+
+    /// Height of the ground drift at a global x, or nil if no screen's bottom is there.
+    func groundHeight(atGlobalX x: Double) -> Double? {
+        guard let index = screens.firstIndex(where: { Double($0.minX) <= x && x < Double($0.maxX) }),
+              let pile = groundPiles[index] else { return nil }
+        let cell = Int((x - Double(screens[index].minX)) / Double(pile.cellWidth))
+        guard pile.heights.indices.contains(cell) else { return nil }
+        return Double(pile.heights[cell])
+    }
+
+    /// Melts the ground drift around a global x (a campfire). Returns true if anything changed.
+    @discardableResult
+    func meltGround(atGlobalX x: Double, halfWidth: Double, amount: Float) -> Bool {
+        guard let index = screens.firstIndex(where: { Double($0.minX) <= x && x < Double($0.maxX) }),
+              let pile = groundPiles[index] else { return false }
+        let cell = Int((x - Double(screens[index].minX)) / Double(pile.cellWidth))
+        let radius = max(1, Int(halfWidth / Double(pile.cellWidth)))
+        let lower = max(0, cell - radius), upper = min(pile.heights.count, cell + radius)
+        guard lower < upper, pile.heights[lower..<upper].contains(where: { $0 > 0 }) else { return false }
+        groundPiles[index]?.melt(around: cell, radius: radius, amount: amount)
+        publish()
+        return true
+    }
+
     private func touchesScreenTop(_ frame: CGRect) -> Bool {
         screens.contains { screen in
             frame.midX >= screen.minX && frame.midX <= screen.maxX && frame.maxY >= screen.maxY - 1

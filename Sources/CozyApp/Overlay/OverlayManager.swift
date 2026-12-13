@@ -9,6 +9,9 @@ struct OverlayConfig: Equatable {
     var behindWindows: Bool
     var pileOnWindows: Bool
     var showInScreenRecordings: Bool
+    var showTree: Bool
+    var showGift: Bool
+    var showCampfire: Bool
     var framesPerSecond: Int
     var speedMultiplier: Double
     var swayScale: Double
@@ -19,6 +22,9 @@ struct OverlayConfig: Equatable {
         behindWindows = settings.behindWindows
         pileOnWindows = settings.pileOnWindows
         showInScreenRecordings = settings.showInScreenRecordings
+        showTree = settings.showTree
+        showGift = settings.showGift
+        showCampfire = settings.showCampfire
 
         // Low Power Mode: fewer flakes. Low Power Mode or battery: 30 fps.
         intensity = conditions.lowPowerMode ? min(settings.intensity, 0.5) : settings.intensity
@@ -39,6 +45,7 @@ final class OverlayManager {
     private let pipeline: SnowPipeline
     private let tracker = WindowTracker()
     private let settled = SettledSnow()
+    private let toys: ToySystem
     private var trackerRunning = false
     private var overlays: [ScreenOverlay] = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
@@ -50,6 +57,7 @@ final class OverlayManager {
         self.settings = settings
         self.conditions = conditions
         self.pipeline = pipeline
+        self.toys = ToySystem(settled: settled, device: pipeline.device)
     }
 
     deinit {
@@ -61,7 +69,10 @@ final class OverlayManager {
     }
 
     func start() {
-        tracker.onSnapshot = { [weak self] snapshot in self?.settled.update(snapshot: snapshot) }
+        tracker.onSnapshot = { [weak self] snapshot in
+            self?.settled.update(snapshot: snapshot)
+            self?.toys.update(snapshot: snapshot)
+        }
         settled.start()
         rebuildOverlays()
 
@@ -94,8 +105,9 @@ final class OverlayManager {
 
     private func rebuildOverlays() {
         overlays.forEach { $0.tearDown() }
-        overlays = NSScreen.screens.compactMap { ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled) }
+        overlays = NSScreen.screens.compactMap { ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys) }
         settled.updateScreens()
+        toys.updateScreens()
         applyConfig()
     }
 
@@ -105,6 +117,9 @@ final class OverlayManager {
         settled.behindWindows = current.behindWindows
         settled.pileOnWindows = current.pileOnWindows
         settled.snowing = current.enabled
+        toys.showTree = current.showTree
+        toys.showGift = current.showGift
+        toys.showCampfire = current.showCampfire
 
         // Window positions are only needed while it snows.
         if current.enabled != trackerRunning {

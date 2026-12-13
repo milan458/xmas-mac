@@ -11,6 +11,9 @@ final class AppSettings: ObservableObject {
         static let behindWindows = "behindWindows"
         static let pileOnWindows = "pileOnWindows"
         static let showInScreenRecordings = "showInScreenRecordings"
+        static let showTree = "showTree"
+        static let showGift = "showGift"
+        static let showCampfire = "showCampfire"
     }
 
     private let defaults: UserDefaults
@@ -39,6 +42,17 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(showInScreenRecordings, forKey: Key.showInScreenRecordings) }
     }
 
+    // Toys. Off until the user picks them in the panel.
+    @Published var showTree: Bool {
+        didSet { defaults.set(showTree, forKey: Key.showTree) }
+    }
+    @Published var showGift: Bool {
+        didSet { defaults.set(showGift, forKey: Key.showGift) }
+    }
+    @Published var showCampfire: Bool {
+        didSet { defaults.set(showCampfire, forKey: Key.showCampfire) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaults.register(defaults: [
@@ -47,11 +61,17 @@ final class AppSettings: ObservableObject {
             Key.behindWindows: false,
             Key.pileOnWindows: true,
             Key.showInScreenRecordings: true,
+            Key.showTree: false,
+            Key.showGift: false,
+            Key.showCampfire: false,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
         behindWindows = defaults.bool(forKey: Key.behindWindows)
         pileOnWindows = defaults.bool(forKey: Key.pileOnWindows)
         showInScreenRecordings = defaults.bool(forKey: Key.showInScreenRecordings)
+        showTree = defaults.bool(forKey: Key.showTree)
+        showGift = defaults.bool(forKey: Key.showGift)
+        showCampfire = defaults.bool(forKey: Key.showCampfire)
     }
 }

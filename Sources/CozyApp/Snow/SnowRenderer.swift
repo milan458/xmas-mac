@@ -21,6 +21,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     var onFadedOut: (() -> Void)?
     /// Shared settled snow, and this screen's frame in global coordinates (to place it).
     var settled: SettledSnow?
+    /// Shared toys (tree, gift, campfire), drawn between the piles and the falling snow.
+    var toys: ToySystem?
     var screenFrame: CGRect = .zero
 
     private let pipeline: SnowPipeline
@@ -44,6 +46,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     private var scratchVertices: [PileVertex] = []
     private var chunkBuffers: [MTLBuffer?] = Array(repeating: nil, count: SnowRenderer.framesInFlight)
     private var scratchChunks: [SIMD4<Float>] = []
+    private let sprites = SpriteBatch()
+    private var spriteBuffers: [MTLBuffer?] = Array(repeating: nil, count: SnowRenderer.framesInFlight)
 
     private struct PileSlot {
         var buffer: MTLBuffer?
@@ -113,6 +117,9 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         if opacity > 0 {
             settled?.step(now: now)
             drawPiles(encoder: encoder)
+            toys?.step(now: now)
+            buildToySprites(now: now)
+            drawSprites(encoder: encoder, time: now)
             drawChunks(encoder: encoder)
         }
 
@@ -170,6 +177,64 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             }
             encoder.setVertexBytes(&offset, length: MemoryLayout<SIMD2<Float>>.stride, index: 2)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: draw.start, vertexCount: draw.count)
+        }
+    }
+
+    private func buildToySprites(now: CFTimeInterval) {
+        sprites.reset()
+        guard let toys, !toys.drawables.isEmpty else { return }
+        let library = pipeline.textures
+        var textures = ToySprites.Textures()
+        for toy in toys.drawables {
+            switch toy.kind {
+            case .tree: textures.tree = library.texture(named: "tree")
+            case .gift: textures.gift = library.texture(named: "gift")
+            case .campfire:
+                textures.logs = library.texture(named: "campfire_logs")
+                textures.flame = toys.flameTexture(hostTime: now)
+            }
+        }
+        let screen = screenFrame
+        for toy in toys.drawables {
+            var base = SIMD2(Float(toy.base.x - Double(screen.minX)), Float(toy.base.y - Double(screen.minY)))
+            let reach = Float(max(toy.size.x, toy.size.y)) * 2
+            guard base.x > -reach, base.x < Float(screen.width) + reach,
+                  base.y > -reach, base.y < Float(screen.height) + reach else { continue }
+            if toy.velocity != .zero {
+                let age = now - toy.timestamp
+                if age < SnowRenderer.maxExtrapolation {
+                    base += toy.velocity * Float(age + SnowRenderer.displayLead)
+                }
+            }
+            ToySprites.append(toy, base: base, time: now, bulbs: toys.bulbs, textures: textures, into: sprites)
+        }
+    }
+
+    /// Draws everything in `sprites`, one call per run of sprites sharing a texture.
+    private func drawSprites(encoder: MTLRenderCommandEncoder, time: CFTimeInterval) {
+        guard !sprites.isEmpty, let white = pipeline.textures.white else { return }
+        let stride = MemoryLayout<SpriteInstance>.stride
+        let length = sprites.instances.count * stride
+        if spriteBuffers[slotIndex] == nil || spriteBuffers[slotIndex]!.length < length {
+            spriteBuffers[slotIndex] = pipeline.device.makeBuffer(length: max(length * 2, 16 * 1024), options: .storageModeShared)
+            spriteBuffers[slotIndex]?.label = "Sprites"
+        }
+        guard let buffer = spriteBuffers[slotIndex] else { return }
+        sprites.instances.withUnsafeBytes { bytes in
+            buffer.contents().copyMemory(from: bytes.baseAddress!, byteCount: length)
+        }
+        var uniforms = SpriteUniforms(viewSize: SIMD2(Float(viewSize.width), Float(viewSize.height)),
+                                      time: Float(time.truncatingRemainder(dividingBy: 3600)),
+                                      opacity: Float(opacity))
+        encoder.setRenderPipelineState(pipeline.spriteState)
+        encoder.setVertexBuffer(buffer, offset: 0, index: 0)
+        encoder.setVertexBytes(&uniforms, length: MemoryLayout<SpriteUniforms>.stride, index: 1)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<SpriteUniforms>.stride, index: 1)
+        encoder.setFragmentSamplerState(pipeline.linearSampler, index: 0)
+        for run in sprites.runs {
+            encoder.setVertexBufferOffset(run.start * stride, index: 0)
+            encoder.setFragmentTexture(run.texture ?? white, index: 0)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: run.count)
         }
     }
 
