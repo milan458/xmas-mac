@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>SkyDrift landing page · four directions</title>
+<style>
+@font-face { font-family: "Geist"; src: url("shared/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --ink: #111418; --ink-2: #4a525c; --line: #e3e6ea; --bg: #f6f7f8; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16.5px/1.55 "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { width: min(1240px, calc(100vw - 40px)); margin: 0 auto; padding: 64px 0 80px; }
+h1 { margin: 0; font-size: clamp(32px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 650; }
+.intro { margin-top: 16px; max-width: 46em; color: var(--ink-2); font-size: 18px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 48px; }
+.dir { display: block; text-decoration: none; color: inherit; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 18px 40px -28px rgba(17, 20, 24, 0.35); transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s; }
+.dir:hover { transform: translateY(-4px); box-shadow: 0 0 0 1px #cfd4da, 0 28px 50px -28px rgba(17, 20, 24, 0.45); }
+.dir:focus-visible { outline: 3px solid #0a84ff; outline-offset: 3px; }
+.dir img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-bottom: 1px solid var(--line); }
+.body { padding: 20px 22px 24px; }
+.name { display: flex; align-items: baseline; gap: 10px; }
+.name b { font-size: 23px; letter-spacing: -0.02em; font-weight: 650; }
+.name span { margin-left: auto; font-size: 13.5px; color: var(--ink-2); white-space: nowrap; }
+.dir p { margin: 8px 0 0; color: var(--ink-2); }
+.dir ul { margin: 14px 0 0; padding: 0 0 0 18px; color: var(--ink-2); font-size: 15px; }
+.dir li + li { margin-top: 3px; }
+.notes { margin-top: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; border-top: 1px solid var(--line); padding-top: 32px; }
+.notes h2 { margin: 0 0 10px; font-size: 20px; letter-spacing: -0.01em; }
+.notes ul { margin: 0; padding-left: 18px; color: var(--ink-2); }
+.notes li + li { margin-top: 6px; }
+@media (max-width: 820px) { .grid, .notes { grid-template-columns: 1fr; } main { padding-top: 40px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>SkyDrift landing page: four directions</h1>
+  <p class="intro">Each one is a full page with every fold: hero, how the snow behaves, toys, seasons, privacy, pricing, questions and footer. Copy, prices and checkout links are the same across all four; only the world around them changes. Every hero has a live demo you can play with. Red "Recording slot" tags mark where real screen recordings of the app go.</p>
+
+  <div class="grid">
+    <a class="dir" href="globe/">
+      <img src="shared/img/thumbs/globe.webp" alt="Snow Globe direction: a glass snow globe holding a tiny snowy desktop on a brass plinth" width="1200" height="750">
+      <div class="body">
+        <p class="name"><b>A · Snow Globe</b><span>Spruce and brass · Gloock</span></p>
+        <p>The whole product as a keepsake: a tiny Mac desktop sealed in a snow globe. Shaking the globe is the same gesture as shaking a window in the app.</p>
+        <ul><li>Drag the globe to shake it; snow swirls and the piles slide off the tiny windows</li><li>A glass vitrine of toys, a frost pane to scrape, an advent box</li><li>Season plates swap the globe's scene and weather</li></ul>
+      </div>
+    </a>
+    <a class="dir" href="desktop/">
+      <img src="shared/img/thumbs/desktop.webp" alt="Desktop direction: the page is a macOS desktop with glass windows, a menu bar and a Dock" width="1200" height="750">
+      <div class="body">
+        <p class="name"><b>B · Desktop</b><span>Liquid Glass · Geist</span></p>
+        <p>The page is a Mac desktop running SkyDrift. The menu bar is the navigation, the app's panel is open, and the windows are real windows.</p>
+        <ul><li>Drag, shake and brush snow off the windows; a checklist ticks as you do</li><li>Campfire, Plough, Santa, Bury and Frost all run from the panel</li><li>Wallpaper changes as you scroll; season buttons change the weather</li></ul>
+      </div>
+    </a>
+    <a class="dir" href="pane/">
+      <img src="shared/img/thumbs/pane.webp" alt="Windowpane direction: a frosted white window frame with a patch wiped clear onto a snowy night" width="1200" height="750">
+      <div class="body">
+        <p class="name"><b>C · Windowpane</b><span>Frost white and ink · Bricolage Grotesque</span></p>
+        <p>You are indoors, looking out. The glass is frosted, snow falls outside and settles on the sash, and your pointer wipes the frost away.</p>
+        <ul><li>Wipe or tap the glass; frost slowly creeps back</li><li>Toys stand on a painted windowsill</li><li>Four frosted season panes, each wiped to reveal its scene</li></ul>
+      </div>
+    </a>
+    <a class="dir" href="forecast/">
+      <img src="shared/img/thumbs/forecast.webp" alt="Forecast direction: a weather-app page with a huge thin Snow headline over a night village" width="1200" height="750">
+      <div class="body">
+        <p class="name"><b>D · Forecast</b><span>Weather-app glass · Mona Sans</span></p>
+        <p>A weather app for your desktop. The sky moves through the year as you scroll, and the weather on screen follows: snow, blossom, butterflies, leaves.</p>
+        <ul><li>A strip of weather modes changes the sky and what falls</li><li>Glass cards collect snow as you read</li><li>Type a city to see what Live weather would show there</li></ul>
+      </div>
+    </a>
+  </div>
+
+  <div class="notes">
+    <div>
+      <h2>Shared by all four</h2>
+      <ul>
+        <li>One snow engine (<code>shared/snow.js</code>) with piles that settle, shake loose and brush off, plus rain, petals, butterflies and leaves</li>
+        <li>One frost effect (<code>shared/frost.js</code>), after the app's Frost toy</li>
+        <li>The app's own toy pictures, scenes and flame clip, resized for the web; fonts self-hosted</li>
+        <li>Reduced Motion respected; no trackers, no third-party requests except D's city check, which runs only when asked</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Still to decide</h2>
+      <ul>
+        <li>The refund window (the pages say 14 days)</li>
+        <li>Whether a $19.99 "regular price" strike-through is allowed where you sell</li>
+        <li>Real recordings for every Recording slot</li>
+        <li>Intel Macs, and the app icon</li>
+      </ul>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,110 @@
+// Forecast: the page's sky moves through the year as you scroll, and the weather on it follows.
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const T = '../shared/img/toys/';
+  const SPRITES = {
+    petals: [1, 2, 3, 4].map(i => T + `petal_${i}.webp`).concat([1, 2, 3].map(i => T + `blossom_${i}.webp`)),
+    butterflies: [1, 2, 3, 4, 5, 6].map(i => T + `butterfly_${i}.webp`),
+    leaves: [1, 2, 3, 4, 5, 6, 7, 8].map(i => T + `leaf_${i}.webp`),
+  };
+  const MELT = { snow: 0, rain: 0.8, petals: 1.6, butterflies: 1.6, leaves: 1.6, none: 0.4 };
+
+  const sky = SkyDriftSnow({ canvas: $('#weather'), density: 1, cap: 11, preSettle: 0.5 });
+  let kind = 'snow';
+  function setKind(k) {
+    if (k === kind) return;
+    kind = k;
+    if (k === 'none') sky.setDensity(0);
+    else { sky.setDensity(k === 'rain' ? 1.4 : 1); sky.setKind(k, SPRITES[k]); }
+    sky.melt(MELT[k]);
+  }
+
+  // Sky layers, made on first use so only the scenes you reach are downloaded.
+  const skyBox = $('.sky'), shade = $('.sky-shade'), layers = {};
+  let shown = null;
+  function setSky(name) {
+    if (name === shown) return;
+    if (!layers[name]) {
+      const d = document.createElement('div');
+      d.className = 'sky-layer';
+      d.style.backgroundImage = `url(../shared/img/scenes/${name}-${innerWidth > 820 ? 1920 : 960}.webp)`;
+      skyBox.insertBefore(d, shade); layers[name] = d;
+      d.getBoundingClientRect();
+    }
+    for (const k in layers) layers[k].classList.toggle('is-on', k === name);
+    shown = name;
+  }
+
+  // The hero's strip of weather modes.
+  const cond = $('#cond'), line = $('.cond-line'), hero = $('.hero');
+  const MODES = {
+    snow: { word: 'Snow', line: 'on your Mac, settling on every window.', sky: 'winter_village', kind: 'snow' },
+    rain: { word: 'Rain', line: 'on your Mac, melting what had settled.', sky: 'winter_lake', kind: 'rain' },
+    live: { word: 'Live', line: 'on your Mac, following the forecast outside.', sky: 'winter_valley', kind: 'snow' },
+    petals: { word: 'Blossom', line: 'on your Mac, when spring comes round.', sky: 'spring_cottage', kind: 'petals' },
+    butterflies: { word: 'Flutter', line: 'on your Mac, all summer long.', sky: 'summer_beach', kind: 'butterflies' },
+    leaves: { word: 'Leaves', line: 'on your Mac, falling all autumn.', sky: 'autumn_farm', kind: 'leaves' },
+  };
+  $$('.strip button').forEach(b => b.addEventListener('click', () => {
+    $$('.strip button').forEach(x => x.setAttribute('aria-checked', x === b));
+    const m = MODES[b.dataset.mode];
+    hero.dataset.sky = m.sky; hero.dataset.kind = m.kind;
+    setSky(m.sky); setKind(m.kind);
+    if (reduced) { cond.textContent = m.word; line.textContent = m.line; return; }
+    cond.classList.add('is-swap');
+    setTimeout(() => { cond.textContent = m.word; line.textContent = m.line; cond.classList.remove('is-swap'); }, 300);
+  }));
+  // Arrow keys move through the strip, as a radio group should.
+  $('.strip').addEventListener('keydown', e => {
+    const bs = $$('.strip button'), i = bs.indexOf(document.activeElement);
+    if (i < 0 || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+    e.preventDefault();
+    const n = bs[(i + (/Right|Down/.test(e.key) ? 1 : bs.length - 1)) % bs.length];
+    n.focus(); n.click();
+  });
+
+  // Whichever section holds the middle of the screen sets the sky and the weather.
+  let liveKind = null;
+  const io = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) {
+      const s = e.target;
+      setSky(s.dataset.sky);
+      setKind(s.id === 'live' && liveKind ? liveKind : s.dataset.kind);
+    }
+  }, { rootMargin: '-50% 0px -50% 0px' });
+  $$('main > section[data-sky]').forEach(s => io.observe(s));
+  setSky('winter_village');
+
+  // Live: look up a city's weather from the visitor's browser and say what SkyDrift would show.
+  // Mirrors the app's mapping (CozyKit/Weather.swift): snow and sleet fall as snow, rain as rain
+  // unless it is near freezing, anything else is calm.
+  const out = $('#liveText'), big = $('#liveBig');
+  function describe(code, temp) {
+    const snow = (code >= 71 && code <= 77) || code === 85 || code === 86;
+    const rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+    if (snow || (rain && temp <= 0.5)) return { kind: 'snow', words: 'snowing', app: 'SkyDrift would be snowing too, and the snow would settle.' };
+    if (rain) return { kind: 'rain', words: 'raining', app: 'SkyDrift would rain on your desktop and melt what had settled.' };
+    const calm = code === 0 ? 'clear' : code === 1 ? 'fair' : code === 2 ? 'partly cloudy' : code === 3 ? 'cloudy' : code === 45 || code === 48 ? 'foggy' : 'dry';
+    return { kind: 'none', words: calm, app: 'Nothing is falling, so SkyDrift would keep the sky still until it does.' };
+  }
+  $('#liveForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const q = $('#city').value.trim();
+    if (!q) return;
+    out.textContent = 'Looking at the sky…'; big.textContent = '--';
+    try {
+      const g = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=${encodeURIComponent(q)}`).then(r => { if (!r.ok) throw 0; return r.json(); });
+      const place = g.results && g.results[0];
+      if (!place) { out.textContent = `No place called “${q}” found. Try a bigger city nearby.`; return; }
+      const f = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${place.latitude.toFixed(2)}&longitude=${place.longitude.toFixed(2)}&current=temperature_2m,weather_code`).then(r => { if (!r.ok) throw 0; return r.json(); });
+      const t = f.current.temperature_2m, w = describe(f.current.weather_code, t);
+      big.textContent = `${Math.round(t)}°`.replace('-', '−');
+      out.textContent = `It's ${w.words} in ${place.name}${place.country ? ', ' + place.country : ''}. ${w.app}`;
+      liveKind = w.kind; setKind(w.kind);
+    } catch (_) {
+      out.textContent = "The weather service didn't answer. In the app, Live asks MET Norway first and Open-Meteo second.";
+    }
+  });
+})();
