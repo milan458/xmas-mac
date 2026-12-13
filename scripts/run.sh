@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./scripts/bundle.sh
-pkill -x CozyApp 2>/dev/null || true
-open build/CozyApp.app
+pkill -x SkyDrift 2>/dev/null || true
+open build/SkyDrift.app

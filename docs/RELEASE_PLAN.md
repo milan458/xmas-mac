@@ -1,9 +1,8 @@
 # Release plan: notarisation, payments, updates, What's New, website
 
 Written 13 Dec 2026, updated the same day with the owner's decisions. Nothing here is built yet except
-where it says so. "CozyApp" and `com.example.cozyapp` are still placeholders: the name, bundle id and
-domain come first, because the certificate, the Dodo brand, the update feed and the website all carry
-them.
+where it says so. The product is **SkyDrift**, bundle id `app.skydriftmac.skydrift`, website
+**skydriftmac.app** (domain on Cloudflare).
 
 ## 0. Decisions
 
@@ -14,15 +13,16 @@ Made by the owner:
 | Plans | **Personal**: 2 Macs, $9.99 (shown against $19.99). **Family Pack**: up to 6 Macs, $29.99. One-time, every 1.x update included. |
 | Trial | None (CozyMac has none either). Buy, then download and activate. |
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
+| Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
 | Intel Macs | Not decided; the build stays universal, which costs nothing so far. |
 
 Still open:
 
 | Decision | Why it blocks | Suggested |
 |---|---|---|
-| Product name, bundle id, domain | Signed into the app, the update feed URL and the website; changing them later breaks updates | Name first; bundle id `info.inertiaprojects.<name>` or `com.<domain>.<name>` |
 | Refund window | Website terms; Dodo's brand check wants a refund policy page | 14 days, no questions asked. CozyMac publishes none that we could find; having one builds trust at this price |
 | Apple Developer Program | No notarisation without it | Steps in section 1 |
+| Website host | The domain is on Cloudflare | Netlify (I can deploy it; one DNS record in Cloudflare) or Cloudflare Pages (all in one place; needs a Cloudflare API token as a GitHub secret) |
 
 **About the crossed-out $19.99.** In the EU (Omnibus Directive), the UK and under US FTC guidance, a
 struck-through "was" price must be a real earlier price. In the EU it must be the lowest price charged
@@ -92,7 +92,7 @@ Keep the `.p12` and `.p8` in a password manager, not on the desktop.
 2. `scripts/bundle.sh` with `SIGN_IDENTITY="Developer ID Application: …"`: it already signs with the
    hardened runtime and a timestamp, the screen saver first, then the app. Sparkle's framework gets
    signed inside-out too (section 3).
-3. `xcrun notarytool submit CozyApp.zip --wait`, then `xcrun stapler staple CozyApp.app`.
+3. `xcrun notarytool submit SkyDrift.zip --wait`, then `xcrun stapler staple SkyDrift.app`.
 4. Make the DMG (app plus an Applications link and a background), sign it, notarise it, staple it.
 5. Check with `spctl -a -vv` and `codesign --verify --deep --strict` before publishing.
 
@@ -107,20 +107,20 @@ entitlement, so this follows the same pattern.
 ### Owner, in the Dodo dashboard (test mode first, then the same in live mode)
 
 1. **Brand**: Settings > Brands > **Add brand**.
-   - Name: the product name.
+   - Name: SkyDrift.
    - Support email: business@inertiaprojects.info.
-   - Website: the product site (section 5).
-   - Statement descriptor: short, e.g. the product name in capitals.
+   - Website: https://skydriftmac.app
+   - Statement descriptor: SKYDRIFT.
 
    Brand verification in live mode needs the website live with privacy, terms and refund pages.
 2. **Product 1**: Products > **Create product**.
-   - Name "<Name> · 2 Macs", description "Snow and seasons on your Mac desktop. Pay once; every 1.x
+   - Name "SkyDrift · 2 Macs", description "Snow and seasons on your Mac desktop. Pay once; every 1.x
      update included. macOS 14 or later."
    - Brand: the new brand. Pricing: **one-time**, $9.99 USD. Tax category: digital products.
 3. Under the product's **Licence keys** (entitlement):
    - Enable it, fulfilment **automatic**, activation limit **2**, no expiry.
-   - Activation message: "Open <Name> from the menu bar, click Enter Licence Key, and paste this key."
-4. **Product 2**: the same, named "<Name> · Family Pack (6 Macs)", $29.99, activation limit **6**.
+   - Activation message: "Open SkyDrift from the menu bar, click Enter Licence Key, and paste this key."
+4. **Product 2**: the same, named "SkyDrift · Family Pack (6 Macs)", $29.99, activation limit **6**.
 5. **Checkout links**: on each product, copy its checkout/payment link. Add a redirect to the
    website's "Thanks" page, which has the download button. These go on the Buy buttons.
 6. **Test a purchase** in test mode with card 4242 4242 4242 4242, any future date and any CVC. Check
@@ -156,7 +156,7 @@ Sparkle is the standard for apps sold outside the App Store.
 - One EdDSA key pair (Sparkle's `generate_keys`): the public key goes in Info.plist (`SUPublicEDKey`),
   the private key in a GitHub secret. Every update is signed with it, so nobody can push a fake update
   even if the website were hacked.
-- Feed: `https://<domain>/appcast.xml` (`SUFeedURL`). Checks once a day in the background and installs
+- Feed: `https://skydriftmac.app/appcast.xml` (`SUFeedURL`). Checks once a day in the background and installs
   on quit, with "Check for Updates…" in the panel and in Settings.
 - Each release in the appcast carries its release notes, which Sparkle shows in its update window.
 - Every 1.x update is free (matches "pay once"). A future 2.0 could be a paid upgrade; the appcast can
@@ -205,8 +205,8 @@ both).
 
 ## 7. Order of work
 
-1. Owner: product name and domain; start the Apple enrolment (it can take days).
-2. Rename from the placeholder to the real name and bundle id (one commit).
+1. Owner: start the Apple enrolment (it can take days); choose the website host.
+2. ~~Rename from the placeholder to SkyDrift~~ (done).
 3. Dodo test-mode brand and products; the licence window in the app, tested end to end.
 4. Website on Netlify with the policy pages; then the Dodo live brand and products.
 5. Once Apple approves: secrets in GitHub, the release workflow, a notarised DMG checked on a clean Mac.

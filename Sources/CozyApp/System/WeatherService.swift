@@ -8,9 +8,8 @@ import Foundation
 final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = WeatherService()
 
-    /// MET Norway asks every client to identify itself with a contact: the support address the owner
-    /// chose. The product name is still the placeholder until the owner picks one.
-    static let userAgent = "CozyApp/0.1 business@inertiaprojects.info"
+    /// MET Norway asks every client to identify itself with a contact: the product and the support address.
+    static let userAgent = "SkyDrift/\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev") business@inertiaprojects.info"
     static let refreshInterval: TimeInterval = 30 * 60
 
     enum Status: Equatable {

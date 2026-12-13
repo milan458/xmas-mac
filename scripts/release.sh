@@ -7,14 +7,14 @@
 #                   xcrun notarytool store-credentials <profile> --apple-id <id> --team-id <TEAMID>
 # Optional: BUNDLE_ID, VERSION, BUILD_NUMBER (passed to bundle.sh).
 #
-# The product name, bundle id, licence checks and update feed (Sparkle) are still open
-# (docs/PLAN.md, section 9); this script only signs and notarises what bundle.sh builds.
+# Licence checks and the update feed (Sparkle) are still to come (docs/RELEASE_PLAN.md); this script
+# only signs and notarises what bundle.sh builds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 : "${SIGN_IDENTITY:?Set SIGN_IDENTITY to your Developer ID Application identity}"
 : "${NOTARY_PROFILE:?Set NOTARY_PROFILE to a notarytool keychain profile}"
-APP_NAME="CozyApp"
+APP_NAME="SkyDrift"
 APP="build/${APP_NAME}.app"
 DMG="build/${APP_NAME}.dmg"
 

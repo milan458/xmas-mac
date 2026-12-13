@@ -79,7 +79,7 @@ Where they go is in `ExtrasSystem.seasonDecor`.
 ### Fifth batch: screen saver scenes (984 credits)
 
 Twelve full scenes (Seedream, 2K 16:9, 82 credits each), saved as JPEG (quality 86) in `Assets/SaverScenes`
-as `<season>_<name>.jpg`. `scripts/bundle.sh` copies them into CozyApp.saver; the saver picks the ones whose
+as `<season>_<name>.jpg`. `scripts/bundle.sh` copies them into SkyDrift.saver; the saver picks the ones whose
 name starts with the season. Shared prefix: "Cinematic painterly matte painting, cosy storybook realism, wide
 16:9 landscape, no people, no text" (winter adds "no falling snow", since the snow is live).
 

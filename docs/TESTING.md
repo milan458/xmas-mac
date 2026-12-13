@@ -1,6 +1,6 @@
 # Test list
 
-Work through this on a real Mac with the latest CI build (the CozyApp artifact of the newest run on
+Work through this on a real Mac with the latest CI build (the SkyDrift artifact of the newest run on
 the branch). Tick each line, and for anything wrong note what you did, what you expected and what
 happened. A screen recording is the most useful report. Use **Copy Diagnostics** in the menu panel
 and paste the result with any report about piles, the Dock or displays.
@@ -8,7 +8,7 @@ and paste the result with any report about piles, the Dock or displays.
 To see the first launch again, quit the app and run:
 
 ```bash
-defaults delete com.example.cozyapp
+defaults delete app.skydriftmac.skydrift
 ```
 
 ## 1. First launch
@@ -172,13 +172,13 @@ Screen saver (packaged app only):
       remove it first in System Settings > Screen Saver, right-click > Delete). Pick it: a painted scene for the
       season by the calendar (in December one of six winter nights) slowly pushing in, with snow falling over it
       and a drift building at the bottom. Every four minutes the next scene fades in. Preview works too.
-- [ ] System Settings > Screen Saver > CozyApp > Options…: "Scenes" offers this season's scenes, All seasons, or
+- [ ] System Settings > Screen Saver > SkyDrift > Options…: "Scenes" offers this season's scenes, All seasons, or
       any one of the 12; "Next scene" every 1, 4, 10 or 30 minutes or Never. OK updates the preview at once. With
       All seasons, what falls changes with the scene (snow and drift, petals, fireflies, leaves).
 - [ ] Out of winter (change the Mac's date to test): spring scenes with petals falling, summer with fireflies,
       autumn with leaves; no drift.
 - [ ] After the screen saver ends, the Mac does not stay busy (Activity Monitor: legacyScreenSaver near 0% CPU).
-- [ ] If it shows black or an error: Console app, search "CozyApp saver" and send me what it says.
+- [ ] If it shows black or an error: Console app, search "SkyDrift saver" and send me what it says.
 
 ## 13. Release (step 13), only once you have a Developer ID
 

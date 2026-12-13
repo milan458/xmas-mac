@@ -65,7 +65,7 @@ final class SnowPipeline {
             return SnowPipeline(device: device, queue: queue, renderState: flakes, pileState: piles, chunkState: chunks,
                                 rainState: rain, spriteState: sprites, linearSampler: sampler)
         } catch {
-            NSLog("CozyApp: failed to build the snow pipeline: \(error)")
+            NSLog("SkyDrift: failed to build the snow pipeline: \(error)")
             return nil
         }
     }

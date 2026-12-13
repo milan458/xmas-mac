@@ -44,7 +44,7 @@ final class TextureLibrary {
               let texture = makeTexture(width: image.width, height: image.height, draw: { context, rect in
                   context.draw(image, in: rect)
               }) else {
-            NSLog("CozyApp: missing toy picture \(name).png")
+            NSLog("SkyDrift: missing toy picture \(name).png")
             missing.insert(name)
             return nil
         }

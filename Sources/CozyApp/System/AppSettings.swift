@@ -176,6 +176,16 @@ final class AppSettings: ObservableObject {
     }
 
     /// A guess from the time zone, used until the user says otherwise.
+    /// Builds made before the rename saved settings under the placeholder bundle id. Bring them across
+    /// once, so the owner's setup survives the rename.
+    private static func moveFromPlaceholderID(_ defaults: UserDefaults) {
+        let placeholder = "com.example.cozyapp"
+        guard defaults === UserDefaults.standard, let id = Bundle.main.bundleIdentifier, id != placeholder,
+              (defaults.persistentDomain(forName: id) ?? [:]).isEmpty,
+              let old = defaults.persistentDomain(forName: placeholder), !old.isEmpty else { return }
+        defaults.setPersistentDomain(old, forName: id)
+    }
+
     static var guessSouthernHemisphere: Bool {
         Season.guessSouthernHemisphere(timeZoneID: TimeZone.current.identifier)
     }
@@ -187,6 +197,7 @@ final class AppSettings: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        AppSettings.moveFromPlaceholderID(defaults)
         defaults.register(defaults: [
             Key.snowEnabled: true,
             Key.intensity: 0.6,

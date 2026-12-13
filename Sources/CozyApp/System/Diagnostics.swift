@@ -7,7 +7,7 @@ enum Diagnostics {
     static func report() -> String {
         var lines: [String] = []
         let info = Bundle.main.infoDictionary
-        lines.append("CozyApp \(info?["CFBundleShortVersionString"] as? String ?? "dev") (\(info?["CFBundleVersion"] as? String ?? "-"))")
+        lines.append("SkyDrift \(info?["CFBundleShortVersionString"] as? String ?? "dev") (\(info?["CFBundleVersion"] as? String ?? "-"))")
         lines.append("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         lines.append("Low Power Mode: \(ProcessInfo.processInfo.isLowPowerModeEnabled)")
         lines.append("")

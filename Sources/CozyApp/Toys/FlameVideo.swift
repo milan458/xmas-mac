@@ -17,7 +17,7 @@ final class FlameVideo {
 
     init?(device: MTLDevice) {
         guard let url = TextureLibrary.resourceURL("campfire_flame", ext: "mp4") else {
-            NSLog("CozyApp: flame clip missing, using the drawn flame")
+            NSLog("SkyDrift: flame clip missing, using the drawn flame")
             return nil
         }
         let item = AVPlayerItem(url: url)

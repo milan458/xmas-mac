@@ -17,9 +17,9 @@ jobs:
       - name: Bundle
         run: ./scripts/bundle.sh
       - name: Zip app
-        run: ditto -c -k --keepParent build/CozyApp.app build/CozyApp.zip
+        run: ditto -c -k --keepParent build/SkyDrift.app build/SkyDrift.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: CozyApp-${{ github.sha }}
-          path: build/CozyApp.zip
+          name: SkyDrift-${{ github.sha }}
+          path: build/SkyDrift.zip
           retention-days: 14

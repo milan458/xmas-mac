@@ -14,7 +14,7 @@ import ScreenSaver
 ///
 /// Built only from Core Animation layers, which run on the GPU by themselves, so it does not depend on
 /// the screen saver host calling `animateOneFrame`, or on Metal inside that host, which are the fragile
-/// parts on macOS 14 and later. Built as a dynamic library and wrapped in CozyApp.saver by
+/// parts on macOS 14 and later. Built as a dynamic library and wrapped in SkyDrift.saver by
 /// scripts/bundle.sh, which also copies the scenes (Assets/SaverScenes) and the particle pictures in.
 @objc(CozySaverView)
 final class CozySaverView: ScreenSaverView {
@@ -80,7 +80,7 @@ final class CozySaverView: ScreenSaverView {
     private static var bundle: Bundle { Bundle(for: CozySaverView.self) }
 
     private static var options: UserDefaults {
-        ScreenSaverDefaults(forModuleWithName: bundle.bundleIdentifier ?? "com.example.cozyapp.saver") ?? .standard
+        ScreenSaverDefaults(forModuleWithName: bundle.bundleIdentifier ?? "app.skydriftmac.skydrift.saver") ?? .standard
     }
 
     private static var calendarSeason: Season {
@@ -121,7 +121,7 @@ final class CozySaverView: ScreenSaverView {
 
     private func setUp() {
         loadOptions()
-        NSLog("CozyApp saver: starting (preview: \(isPreview), size: \(bounds.size), "
+        NSLog("SkyDrift saver: starting (preview: \(isPreview), size: \(bounds.size), "
               + "season: \(season.rawValue), scenes: \(sceneURLs.count), minutes: \(minutes))")
         animationTimeInterval = 1.0 / 2
         wantsLayer = true
@@ -359,7 +359,7 @@ final class CozySaverView: ScreenSaverView {
             kCGImageSourceCreateThumbnailWithTransform: true,
         ]
         let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-        if image == nil { NSLog("CozyApp saver: could not load \(url.lastPathComponent)") }
+        if image == nil { NSLog("SkyDrift saver: could not load \(url.lastPathComponent)") }
         return image
     }
 

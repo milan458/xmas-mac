@@ -55,7 +55,7 @@ final class SoundSystem {
             self.engine = engine
             self.source = node
         } catch {
-            NSLog("CozyApp: sound could not start: \(error)")
+            NSLog("SkyDrift: sound could not start: \(error)")
         }
     }
 

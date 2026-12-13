@@ -12,7 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // No setup screen and no permission prompt: snow starts falling straight away.
         FolderIcons.shared.start()
         guard let manager = OverlayManager(settings: .shared, conditions: .shared) else {
-            NSLog("CozyApp: Metal is unavailable, snow is disabled")
+            NSLog("SkyDrift: Metal is unavailable, snow is disabled")
             return
         }
         overlayManager = manager

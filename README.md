@@ -1,4 +1,4 @@
-# CozyApp (working name)
+# SkyDrift
 
 A Mac menu bar app that puts realistic snow and weather on a normal desktop. The full plan is in
 [docs/PLAN.md](docs/PLAN.md); research is in [docs/research](docs/research); v1 design assets and the
@@ -56,11 +56,11 @@ or, to run it as a real menu bar app bundle (no Dock icon):
 
 `swift test` runs the snow model tests, including a check that the Metal shader compiles.
 
-Without Xcode: each push builds a universal, ad-hoc signed `CozyApp.zip` in GitHub Actions (CI
+Without Xcode: each push builds a universal, ad-hoc signed `SkyDrift.zip` in GitHub Actions (CI
 workflow, artifacts section). After unzipping, clear the download quarantine once:
 
 ```bash
-xattr -dr com.apple.quarantine CozyApp.app
+xattr -dr com.apple.quarantine SkyDrift.app
 ```
 
 ## Layout
@@ -86,9 +86,8 @@ xattr -dr com.apple.quarantine CozyApp.app
   (step 5), window lights (step 6).
 - **Art still drawn in code,** each needing a finished picture (prompts in docs/assets.md): string-light
   bulb, plough (realistic or stylised first), snowman face and arms, frost texture.
-- **Name, icon, bundle id** (placeholders: CozyApp, `com.example.cozyapp`). The MET Norway User-Agent
-  also needs a real contact address or site once these exist (`WeatherService.userAgent`).
-- **Licence terms and updates:** trial or paid-only, licence checks, and whether to ship Sparkle.
+- **Icon.** Name (SkyDrift), bundle id (`app.skydriftmac.skydrift`) and site (skydriftmac.app) are decided.
+- **Licences, updates, website, notarisation:** planned in docs/RELEASE_PLAN.md.
 - **Intel support:** the build is universal for now.
 - **Full-screen apps:** snow or not (the plan says pause; your Spaces recording showed snow).
 - **Developer ID:** `scripts/release.sh` needs a Developer ID Application certificate and a notarytool

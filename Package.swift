@@ -1,13 +1,14 @@
 // swift-tools-version:5.10
 import PackageDescription
 
-// "CozyApp" is a placeholder name until the owner picks one (see docs/PLAN.md, section 1).
+// The product is SkyDrift (bundle id app.skydriftmac.skydrift, set in scripts/bundle.sh). The Swift
+// targets keep their internal names: CozyKit, CozyApp (the app) and CozySaver.
 let package = Package(
     name: "CozyApp",
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "CozyApp", targets: ["CozyApp"]),
-        // The screen saver; scripts/bundle.sh wraps it in CozyApp.saver inside the app.
+        // The screen saver; scripts/bundle.sh wraps it in SkyDrift.saver inside the app.
         .library(name: "CozySaver", type: .dynamic, targets: ["CozySaver"]),
     ],
     targets: [

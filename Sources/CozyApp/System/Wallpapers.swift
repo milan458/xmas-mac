@@ -4,7 +4,7 @@ import ImageIO
 
 /// The painted scenes (the same ones the screen saver shows) as desktop pictures.
 ///
-/// The scenes ship inside the screen saver, at CozyApp.saver/Contents/Resources/Scenes. A chosen one is
+/// The scenes ship inside the screen saver, at SkyDrift.saver/Contents/Resources/Scenes. A chosen one is
 /// copied to Application Support first, so the desktop keeps it when the app is moved or updated. The
 /// user's own desktop picture on each display is remembered the first time, and "Your own wallpaper"
 /// puts it back. macOS applies a desktop picture to the current Space of each display.
@@ -130,12 +130,12 @@ final class Wallpapers: ObservableObject {
 
     private static var folder: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("CozyApp/Wallpapers", isDirectory: true)
+        return base.appendingPathComponent("SkyDrift/Wallpapers", isDirectory: true)
     }
 
     private func sourceURL(for id: String) -> URL? {
         let url = Bundle.main.resourceURL?
-            .appendingPathComponent("CozyApp.saver/Contents/Resources/Scenes/\(id).jpg")
+            .appendingPathComponent("SkyDrift.saver/Contents/Resources/Scenes/\(id).jpg")
         return url.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
     }
 

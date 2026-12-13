@@ -6,7 +6,7 @@ struct CozyAppMain: App {
 
     var body: some Scene {
         // The menu bar icon is an SF Symbol, which macOS treats as a single-colour template image.
-        MenuBarExtra("CozyApp", systemImage: "snowflake") {
+        MenuBarExtra("SkyDrift", systemImage: "snowflake") {
             MenuPanel(settings: .shared, conditions: .shared)
         }
         .menuBarExtraStyle(.window)

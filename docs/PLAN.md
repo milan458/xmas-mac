@@ -1,6 +1,6 @@
 # Cozy desktop app: build plan for Claude Code
 
-Handoff written 13 Dec 2026. The product name is not decided ("Hearth" was a working name for an earlier illustrated direction that has been dropped). Use a placeholder such as `CozyApp` in code until the owner picks one.
+Handoff written 13 Dec 2026. The product name is **SkyDrift** (decided 13 Dec 2026; site skydriftmac.app, bundle id `app.skydriftmac.skydrift`). The Swift targets keep their internal names (CozyKit, CozyApp, CozySaver).
 
 ## 1. What we are building
 
