@@ -2,7 +2,7 @@
 // Deployed by Cloudflare's GitHub integration (Workers Builds) with `npx wrangler deploy` on every push.
 {
   "name": "skydrift",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2025-10-01",
   "assets": {
     "directory": "./site"
   }
