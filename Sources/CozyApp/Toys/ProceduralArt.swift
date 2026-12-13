@@ -33,7 +33,7 @@ enum ProceduralArt {
             context.setFillColor(CGColor(red: 0.13, green: 0.14, blue: 0.13, alpha: 1))
             context.fill(CGRect(x: 21, y: 68, width: 22, height: 26))
             context.setFillColor(CGColor(red: 0.3, green: 0.31, blue: 0.3, alpha: 1))
-            for y in stride(from: 72, to: 92, by: 6) { context.fill(CGRect(x: 21, y: y, width: 22, height: 1.5)) }
+            for y in stride(from: CGFloat(72), to: 92, by: 6) { context.fill(CGRect(x: 21, y: y, width: 22, height: 1.5)) }
         }
     }
 
