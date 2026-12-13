@@ -1,0 +1,337 @@
+import AppKit
+import CozyKit
+import Metal
+import QuartzCore
+
+/// The smaller seasonal touches, shared by every screen's renderer:
+/// - snow along the bottom of the notch (or the middle of the menu bar) with stockings hanging from
+///   it, and a puff of snow from it when the Mac wakes;
+/// - the advent surprise, sitting on a window top or in the drift;
+/// - Seasons mode: autumn leaves, spring petals, summer fireflies;
+/// - New Year fireworks;
+/// - the pointer: a quick move parts the falling snow, a resting pointer melts the drift under it.
+/// Runs on the main thread. Positions are global Cocoa coordinates unless noted.
+final class ExtrasSystem {
+    var showStockings = false
+    var advent: (file: String, title: String)?
+    var season: Season? {
+        didSet { if season != oldValue { falls.removeAll() } }
+    }
+    var intensity: Double = 0.6
+    var cursorPlay = true
+    /// Fireworks are launching (the first minutes of New Year, or a preview).
+    var fireworksOn = false
+    /// Whether flakes are falling at all (the pointer only parts snow that is there).
+    var snowing = true
+
+    private let settled: SettledSnow
+    private var screens: [NSScreen] = []
+    private var snapshot = WindowSnapshot.empty
+    private var lastStep: CFTimeInterval = 0
+    private let startTime = CACurrentMediaTime()
+
+    // Pointer.
+    private(set) var pointer = SIMD2<Double>.zero
+    private var pointerSpeed = 0.0
+    private(set) var pushStrength: Float = 0
+    private var restingSince: CFTimeInterval = 0
+    private var lastMelt: CFTimeInterval = 0
+
+    // Notch snow and the wake puff.
+    private struct Puff {
+        var position: SIMD2<Double>
+        var velocity: SIMD2<Double>
+        var age: Double
+        var size: Float
+    }
+    private var puffs: [Puff] = []
+    private var stockingsShownAt: CFTimeInterval?
+
+    // Advent.
+    private var adventHost: CGWindowID?
+    private var adventAlpha = 0.0
+
+    // Seasons, one per screen (index into `screens`).
+    private var falls: [Int: FlutterFall] = [:]
+    private var fireworks = Fireworks(seed: UInt64.random(in: 0...UInt64.max))
+
+    init(settled: SettledSnow) {
+        self.settled = settled
+    }
+
+    func updateScreens() {
+        screens = NSScreen.screens
+        falls.removeAll()
+    }
+
+    func update(snapshot: WindowSnapshot) {
+        self.snapshot = snapshot
+    }
+
+    var isActive: Bool {
+        showStockings || advent != nil || season != nil || fireworksOn || !fireworks.sparks.isEmpty || !puffs.isEmpty
+            || (cursorPlay && snowing)
+    }
+
+    // MARK: Notch
+
+    /// Where snow sits along the top of a screen: the bottom edge of the notch, or a short stretch
+    /// under the middle of the menu bar on screens without one. Global coordinates.
+    static func notchEdge(of screen: NSScreen) -> (minX: Double, maxX: Double, y: Double, isNotch: Bool) {
+        let frame = screen.frame
+        if screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
+            let minX = Double(frame.minX + left.width), maxX = Double(frame.maxX - right.width)
+            if maxX - minX > 40 {
+                return (minX, maxX, Double(frame.maxY - screen.safeAreaInsets.top), true)
+            }
+        }
+        let menuBar = max(22, Double(frame.maxY - screen.visibleFrame.maxY))
+        let width = 190.0
+        return (Double(frame.midX) - width / 2, Double(frame.midX) + width / 2, Double(frame.maxY) - min(menuBar, 40), false)
+    }
+
+    /// A puff of snow falls out of the notch (on wake and unlock).
+    func puffFromNotch() {
+        guard showStockings || snowing, let screen = screens.first else { return }
+        let edge = ExtrasSystem.notchEdge(of: screen)
+        for _ in 0..<34 {
+            let x = Double.random(in: edge.minX...edge.maxX)
+            puffs.append(Puff(position: SIMD2(x, edge.y - 2),
+                              velocity: SIMD2(Double.random(in: -40...40), Double.random(in: -60...20)),
+                              age: 0, size: Float.random(in: 2.5...6)))
+        }
+    }
+
+    // MARK: Step
+
+    /// Every screen's renderer calls this each frame; only the first call per frame does anything.
+    func step(now: CFTimeInterval) {
+        let dt = min(now - lastStep, 0.1)
+        guard dt > 0.004 else { return }
+        lastStep = now
+
+        stepPointer(dt: dt, now: now)
+
+        if !puffs.isEmpty {
+            for i in puffs.indices {
+                puffs[i].age += dt
+                puffs[i].velocity.y -= 260 * dt
+                puffs[i].velocity.x *= max(0, 1 - 0.8 * dt)
+                puffs[i].position += puffs[i].velocity * dt
+            }
+            puffs.removeAll { $0.age > 2.4 }
+        }
+        if showStockings {
+            if stockingsShownAt == nil { stockingsShownAt = now }
+        } else {
+            stockingsShownAt = nil
+        }
+
+        let adventTarget: Double = advent == nil ? 0 : 1
+        adventAlpha = adventTarget > adventAlpha ? min(1, adventAlpha + dt) : max(0, adventAlpha - dt * 2)
+
+        if let season, season != .winter, season != .summer {
+            for (index, screen) in screens.enumerated() {
+                var fall = falls[index] ?? ExtrasSystem.makeFall(for: season)
+                fall.step(dt: dt, width: Double(screen.frame.width), height: Double(screen.frame.height),
+                          wind: 18 * sin(now * 0.05), density: 0.25 + intensity * 0.75)
+                falls[index] = fall
+            }
+        }
+        if fireworksOn || !fireworks.sparks.isEmpty, let main = screens.first {
+            fireworks.step(dt: dt, width: Double(main.frame.width), height: Double(main.frame.height), launching: fireworksOn)
+        }
+    }
+
+    private static func makeFall(for season: Season) -> FlutterFall {
+        switch season {
+        case .autumn:
+            return FlutterFall(maxCount: 26, kinds: 8, sizes: 22...38, fallSpeed: 55, seed: UInt64.random(in: 0...UInt64.max))
+        default:
+            return FlutterFall(maxCount: 34, kinds: 7, sizes: 12...22, fallSpeed: 38, seed: UInt64.random(in: 0...UInt64.max))
+        }
+    }
+
+    private func stepPointer(dt: Double, now: CFTimeInterval) {
+        let mouse = NSEvent.mouseLocation
+        let current = SIMD2(Double(mouse.x), Double(mouse.y))
+        let moved = current - pointer
+        let instant = (moved.x * moved.x + moved.y * moved.y).squareRoot() / dt
+        pointerSpeed = pointerSpeed * 0.5 + instant * 0.5
+        pointer = current
+        guard cursorPlay else {
+            pushStrength = 0
+            return
+        }
+        let target = snowing ? CursorPush.strength(speed: pointerSpeed) : 0
+        pushStrength = max(target, pushStrength - Float(dt) * 2.2)
+
+        // A pointer resting in the drift melts a little dip under it.
+        if pointerSpeed > 25 { restingSince = now }
+        guard now - restingSince > 1.2, now - lastMelt > 0.2,
+              let depth = settled.groundHeight(atGlobalX: current.x), depth > 2,
+              let screen = screens.first(where: { $0.frame.minX <= mouse.x && mouse.x < $0.frame.maxX }),
+              current.y < Double(screen.frame.minY) + depth + 4 else { return }
+        let meltDt = min(now - lastMelt, 0.5)
+        lastMelt = now
+        _ = settled.meltGround(atGlobalX: current.x, halfWidth: 16, amount: Float(3.5 * meltDt))
+    }
+
+    /// The pointer for the flake shader on one screen: x, y (screen-local), radius, strength.
+    func cursorUniform(screen: CGRect) -> SIMD4<Float> {
+        guard cursorPlay, pushStrength > 0 else { return .zero }
+        return SIMD4(Float(pointer.x - Double(screen.minX)), Float(pointer.y - Double(screen.minY)), 80, pushStrength)
+    }
+
+    // MARK: Drawing
+
+    /// Adds this screen's sprites. `screen` is the screen's frame in global coordinates.
+    func appendSprites(into sprites: SpriteBatch, screen: CGRect, now: CFTimeInterval, textures: TextureLibrary) {
+        guard let index = screens.firstIndex(where: { $0.frame == screen }) else { return }
+        let nsScreen = screens[index]
+        func local(_ p: SIMD2<Double>) -> SIMD2<Float> {
+            SIMD2(Float(p.x - Double(screen.minX)), Float(p.y - Double(screen.minY)))
+        }
+
+        appendSeason(index: index, screen: screen, now: now, textures: textures, into: sprites)
+
+        if index == 0 {
+            appendAdvent(screen: screen, now: now, textures: textures, local: local, into: sprites)
+            for spark in fireworks.sparks {
+                let colour = Fireworks.palette[spark.hue % Fireworks.palette.count]
+                let b = Fireworks.brightness(spark)
+                sprites.add(SpriteInstance(center: local(spark.position), size: SIMD2(repeating: 10 + 8 * b), mode: .glow,
+                                           color: SIMD4(colour.x, colour.y, colour.z, b)))
+                sprites.add(SpriteInstance(center: local(spark.position), size: SIMD2(repeating: 2.4), mode: .disc,
+                                           color: SIMD4(1, 1, 0.95, b)))
+            }
+            for puff in puffs {
+                let alpha = Float(max(0, 1 - puff.age / 2.4))
+                sprites.add(SpriteInstance(center: local(puff.position), size: SIMD2(repeating: puff.size), mode: .disc,
+                                           color: SIMD4(1, 1, 1, 0.9 * alpha)))
+            }
+            if showStockings, let shownAt = stockingsShownAt {
+                appendNotch(nsScreen, now: now, since: now - shownAt, textures: textures, local: local, into: sprites)
+            }
+        }
+    }
+
+    private func appendNotch(_ screen: NSScreen, now: CFTimeInterval, since: Double, textures: TextureLibrary,
+                             local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
+        let edge = ExtrasSystem.notchEdge(of: screen)
+        let width = Float(edge.maxX - edge.minX)
+        // The snow builds up over the first minute, then stays.
+        let grow = Float(min(1, 0.35 + since / 60))
+        let rimHeight: Float = 9 * grow
+        let centre = local(SIMD2((edge.minX + edge.maxX) / 2, edge.y))
+        let wavyBottom = Float(SpriteInstance.WavyEdges.bottom.rawValue)
+
+        // Stockings hang from hooks just under the snow, swinging a little.
+        let files = ["stocking_red", "stocking_green", "stocking_stripe"]
+        let height: Float = edge.isNotch ? 52 : 46
+        for (i, file) in files.enumerated() {
+            guard let texture = textures.texture(named: file) else { continue }
+            let aspect = Float(texture.width) / Float(texture.height)
+            let size = SIMD2(height * aspect, height)
+            let fraction = Float(i + 1) / Float(files.count + 1)
+            let hook = SIMD2(centre.x - width / 2 + width * fraction, centre.y - 2)
+            let angle = Float(sin(now * (0.9 + Double(i) * 0.17) + Double(i) * 2.1)) * 0.06
+            // Rotate about the hook: the centre is half a stocking below it.
+            let offset = SIMD2(sin(angle) * size.y / 2, -cos(angle) * size.y / 2)
+            sprites.add(SpriteInstance(center: hook + offset, size: size, mode: .texture, rotation: angle), texture: texture)
+        }
+        sprites.add(SpriteInstance(center: SIMD2(centre.x, centre.y - rimHeight / 2 + 2), size: SIMD2(width + 10, rimHeight + 4),
+                                   mode: .snowSheet, color: SIMD4(1, 1, 1, 1), p2: 0.73, p3: wavyBottom))
+    }
+
+    private func appendAdvent(screen: CGRect, now: CFTimeInterval, textures: TextureLibrary,
+                              local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
+        guard adventAlpha > 0, let item = advent, let texture = textures.texture(named: "advent_\(item.file)") else { return }
+        let aspect = Float(texture.width) / Float(texture.height)
+        var h: Float = 60, w = h * aspect
+        if w > 84 { w = 84; h = w / aspect }
+
+        var base: SIMD2<Double>
+        var velocity = SIMD2<Float>.zero
+        let windows = snapshot.windows
+        if let host = adventHostWindow(in: windows, screen: screen) {
+            let frame = host.frame
+            base = SIMD2(Double(frame.maxX) - max(70, Double(frame.width) * 0.16), Double(frame.maxY) - 1)
+            velocity = SIMD2(Float(host.velocity.dx), Float(host.velocity.dy))
+        } else {
+            let x = Double(screen.minX) + Double(screen.width) * 0.62
+            base = SIMD2(x, Double(screen.minY) + (settled.groundHeight(atGlobalX: x) ?? 0) * 0.6)
+        }
+        var b = local(base)
+        if velocity != .zero {
+            let age = now - snapshot.timestamp
+            if age < 0.12 { b += velocity * Float(age + 1.0 / 60) }
+        }
+        let alpha = Float(adventAlpha)
+        let breathe = 1 + Float(sin(now * 1.7)) * 0.008
+        sprites.add(SpriteInstance(center: SIMD2(b.x, b.y + 2), size: SIMD2(w * 0.95, 7), mode: .shadow,
+                                   color: SIMD4(0, 0, 0, 0.35 * alpha)))
+        sprites.add(SpriteInstance(center: SIMD2(b.x, b.y + h * breathe / 2), size: SIMD2(w, h * breathe), mode: .texture,
+                                   color: SIMD4(1, 1, 1, alpha)), texture: texture)
+    }
+
+    /// The front window with room above it, kept while it stays usable so the picture does not jump.
+    private func adventHostWindow(in windows: [TrackedWindow], screen: CGRect) -> TrackedWindow? {
+        func usable(_ index: Int) -> Bool {
+            let window = windows[index]
+            let frame = window.frame
+            guard window.layer == 0, frame.width >= 300, frame.height >= 120,
+                  frame.midX >= screen.minX, frame.midX < screen.maxX,
+                  frame.maxY + 90 <= screen.maxY, frame.maxY > screen.minY + 60 else { return false }
+            let spot = CGPoint(x: frame.maxX - max(70, frame.width * 0.16), y: frame.maxY + 20)
+            return !windows[..<index].contains { $0.frame.contains(spot) }
+        }
+        if let id = adventHost, let index = windows.firstIndex(where: { $0.id == id }), usable(index) {
+            return windows[index]
+        }
+        let index = windows.indices.first(where: usable)
+        adventHost = index.map { windows[$0].id }
+        return index.map { windows[$0] }
+    }
+
+    private func appendSeason(index: Int, screen: CGRect, now: CFTimeInterval, textures: TextureLibrary,
+                              into sprites: SpriteBatch) {
+        guard let season else { return }
+        switch season {
+        case .winter:
+            return
+        case .summer:
+            // Fireflies, only on the main screen and only in the evening.
+            guard index == 0 else { return }
+            let hour = Calendar.current.component(.hour, from: Date())
+            guard hour >= 18 || hour < 5 else { return }
+            let w = Float(screen.width), h = Float(screen.height)
+            let t = now - startTime
+            for i in 0..<(6 + Int(intensity * 10)) {
+                let state = Fireflies.state(index: i, time: t + 1000)
+                guard state.glow > 0.02 else { continue }
+                let p = SIMD2(Float(state.position.x) * w, Float(state.position.y) * h)
+                let g = Float(state.glow)
+                sprites.add(SpriteInstance(center: p, size: SIMD2(repeating: 34), mode: .glow, color: SIMD4(0.75, 1, 0.35, 0.55 * g)))
+                sprites.add(SpriteInstance(center: p, size: SIMD2(repeating: 3.2), mode: .disc, color: SIMD4(0.95, 1, 0.7, g)))
+            }
+        case .autumn, .spring:
+            guard let fall = falls[index] else { return }
+            let names: [String] = season == .autumn
+                ? (1...8).map { "leaf_\($0)" }
+                : (1...4).map { "petal_\($0)" } + (1...3).map { "blossom_\($0)" }
+            for p in fall.particles {
+                guard let texture = textures.texture(named: names[p.kind % names.count]) else { continue }
+                let aspect = Float(texture.width) / Float(texture.height)
+                let side = Float(p.size)
+                let size = aspect >= 1 ? SIMD2(side, side / aspect) : SIMD2(side * aspect, side)
+                // Turning over in the air: squash one axis with the flutter.
+                let turn = p.restingFor == nil ? Float(0.55 + 0.45 * abs(cos(p.phase * 0.7))) : 1
+                let alpha = Float(FlutterFall.alpha(p))
+                sprites.add(SpriteInstance(center: SIMD2(Float(p.position.x), Float(p.position.y)),
+                                           size: SIMD2(size.x, size.y * turn), mode: .texture,
+                                           color: SIMD4(1, 1, 1, alpha), rotation: Float(p.angle)), texture: texture)
+            }
+        }
+    }
+}

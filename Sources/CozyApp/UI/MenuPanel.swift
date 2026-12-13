@@ -21,6 +21,12 @@ struct MenuPanel: View {
                     .toggleStyle(.switch)
                     .labelsHidden()
             }
+            if let countdown = holidayLine {
+                Text(countdown)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, -8)
+            }
 
             Picker("Weather", selection: $settings.weather) {
                 ForEach(AppSettings.Weather.allCases) { weather in
@@ -52,6 +58,11 @@ struct MenuPanel: View {
                     }
                 }
                 .onAppear { cityDraft = settings.weatherCity }
+            }
+            if settings.weather == .seasons {
+                Text(seasonStatus)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -108,6 +119,14 @@ struct MenuPanel: View {
                     ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
                     ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
                     ToyToggle(title: "Santa", systemImage: "moon.stars", isOn: $settings.showSanta)
+                }
+                HStack(spacing: 8) {
+                    ToyToggle(title: "Stockings", systemImage: "sparkles", isOn: $settings.showStockings)
+                        .help("Stockings hang from a snowy notch (or the middle of the menu bar).")
+                    ToyToggle(title: "Surprise", systemImage: "calendar", isOn: $settings.showAdvent)
+                        .help("A new little picture every day from 1 to 24 December.")
+                    ToyToggle(title: "Sound", systemImage: "speaker.wave.2", isOn: $settings.soundEnabled)
+                        .help("Quiet wind, fire crackle and sleigh bells. Volume is in Settings.")
                 }
                 HStack(spacing: 8) {
                     ActionButton(title: "Snowball", systemImage: "circle") { AppActions.shared.perform(.snowball) }
@@ -174,6 +193,30 @@ struct MenuPanel: View {
             let place = weather.place.map { " in \($0)" } ?? ""
             return "Now\(place): \(state.summary). Forecast from \(weather.source)."
         case .failed(let message): return "\(message). Showing snow. Type a city or retry."
+        }
+    }
+
+    /// "12 sleeps until Christmas · Today: a robin", in December (or always, if it is close).
+    private var holidayLine: String? {
+        guard settings.holidayExtras else { return nil }
+        let calendar = SeasonCalendar()
+        let now = Date()
+        let days = calendar.daysUntilChristmas(from: now)
+        guard days <= 40 else { return nil }
+        var line = calendar.countdownText(from: now)
+        if settings.showAdvent, let day = calendar.adventDay(now), let item = Advent.item(day: day) {
+            line += " · Today: \(item.title)"
+        }
+        return line
+    }
+
+    private var seasonStatus: String {
+        let month = Calendar.current.component(.month, from: Date())
+        switch Season.of(month: month, southernHemisphere: settings.southernHemisphere) {
+        case .winter: return "Winter: snow."
+        case .spring: return "Spring: blossom petals."
+        case .summer: return "Summer: fireflies in the evening."
+        case .autumn: return "Autumn: falling leaves."
         }
     }
 

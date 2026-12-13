@@ -27,6 +27,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     var toys: ToySystem?
     /// Bury and frost, drawn over everything.
     var effects: EffectsSystem?
+    /// Stockings, advent surprise, seasons, fireworks and the pointer.
+    var extras: ExtrasSystem?
     var screenFrame: CGRect = .zero
 
     private let pipeline: SnowPipeline
@@ -130,7 +132,9 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             settled?.step(now: now)
             drawPiles(encoder: encoder)
             toys?.step(now: now)
+            extras?.step(now: now)
             buildToySprites(now: now)
+            extras?.appendSprites(into: sprites, screen: screenFrame, now: now, textures: pipeline.textures)
             drawSprites(encoder: encoder, time: now)
             drawChunks(encoder: encoder)
         }
@@ -143,6 +147,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             encoder.setRenderPipelineState(raining ? pipeline.rainState : pipeline.renderState)
             encoder.setVertexBuffer(flakeBuffer, offset: 0, index: 0)
             encoder.setVertexBytes(&uniforms, length: MemoryLayout<SnowUniforms>.stride, index: 1)
+            var cursor = raining ? SIMD4<Float>.zero : (extras?.cursorUniform(screen: screenFrame) ?? .zero)
+            encoder.setVertexBytes(&cursor, length: MemoryLayout<SIMD4<Float>>.stride, index: 3)
             let stride = MemoryLayout<FlakeInstance>.stride
             for layer in field.layerRanges.indices {
                 let count = field.drawCount(layer: layer, intensity: tuning.intensity)

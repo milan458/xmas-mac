@@ -21,6 +21,14 @@ final class AppSettings: ObservableObject {
         static let weatherCity = "weatherCity"
         static let excludedApps = "excludedApps"
         static let disabledDisplays = "disabledDisplays"
+        static let showStockings = "showStockings"
+        static let showAdvent = "showAdvent"
+        static let soundEnabled = "soundEnabled"
+        static let soundVolume = "soundVolume"
+        static let autoPloughMinutes = "autoPloughMinutes"
+        static let cursorPlay = "cursorPlay"
+        static let holidayExtras = "holidayExtras"
+        static let southernHemisphere = "southernHemisphere"
     }
 
     private let defaults: UserDefaults
@@ -90,15 +98,65 @@ final class AppSettings: ObservableObject {
     }
 
     enum Weather: String, CaseIterable, Identifiable {
-        case snow, rain, live
+        case snow, rain, live, seasons
         var id: String { rawValue }
         var title: String {
             switch self {
             case .snow: return "Snow"
             case .rain: return "Rain"
             case .live: return "Live"
+            case .seasons: return "Seasons"
             }
         }
+    }
+
+    /// Stockings hanging from a snowy notch (or the middle of the menu bar without one).
+    @Published var showStockings: Bool {
+        didSet { defaults.set(showStockings, forKey: Key.showStockings) }
+    }
+
+    /// A small new picture each day from 1 to 24 December.
+    @Published var showAdvent: Bool {
+        didSet { defaults.set(showAdvent, forKey: Key.showAdvent) }
+    }
+
+    /// Quiet wind, fire crackle and sleigh bells. Off by default.
+    @Published var soundEnabled: Bool {
+        didSet { defaults.set(soundEnabled, forKey: Key.soundEnabled) }
+    }
+
+    @Published var soundVolume: Double {
+        didSet { defaults.set(soundVolume, forKey: Key.soundVolume) }
+    }
+
+    /// Send the plough along the bottom every so many minutes (0 = never).
+    @Published var autoPloughMinutes: Int {
+        didSet { defaults.set(autoPloughMinutes, forKey: Key.autoPloughMinutes) }
+    }
+
+    /// A quick pointer parts the falling snow; a resting one slowly melts the drift under it.
+    @Published var cursorPlay: Bool {
+        didSet { defaults.set(cursorPlay, forKey: Key.cursorPlay) }
+    }
+
+    /// Countdown, Santa all day on Christmas Day, fireworks at New Year.
+    @Published var holidayExtras: Bool {
+        didSet { defaults.set(holidayExtras, forKey: Key.holidayExtras) }
+    }
+
+    /// For Seasons: spring comes in September.
+    @Published var southernHemisphere: Bool {
+        didSet { defaults.set(southernHemisphere, forKey: Key.southernHemisphere) }
+    }
+
+    /// A guess from the time zone, used until the user says otherwise.
+    static var guessSouthernHemisphere: Bool {
+        let id = TimeZone.current.identifier
+        let south = ["Australia/", "Pacific/Auckland", "Pacific/Chatham", "America/Argentina", "America/Sao_Paulo",
+                     "America/Santiago", "America/Montevideo", "America/Asuncion", "America/La_Paz", "America/Lima",
+                     "Africa/Johannesburg", "Africa/Maputo", "Africa/Harare", "Africa/Windhoek", "Indian/Mauritius",
+                     "Antarctica/"]
+        return south.contains { id.hasPrefix($0) }
     }
 
     /// What falls: always snow, always rain, or the forecast where you are.
@@ -121,6 +179,14 @@ final class AppSettings: ObservableObject {
             Key.showLights: false,
             Key.fadeDuringCalls: true,
             Key.weather: Weather.snow.rawValue,
+            Key.showStockings: false,
+            Key.showAdvent: true,
+            Key.soundEnabled: false,
+            Key.soundVolume: 0.5,
+            Key.autoPloughMinutes: 15,
+            Key.cursorPlay: true,
+            Key.holidayExtras: true,
+            Key.southernHemisphere: AppSettings.guessSouthernHemisphere,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
@@ -137,5 +203,13 @@ final class AppSettings: ObservableObject {
         weatherCity = defaults.string(forKey: Key.weatherCity) ?? ""
         excludedApps = defaults.stringArray(forKey: Key.excludedApps) ?? []
         disabledDisplays = defaults.stringArray(forKey: Key.disabledDisplays) ?? []
+        showStockings = defaults.bool(forKey: Key.showStockings)
+        showAdvent = defaults.bool(forKey: Key.showAdvent)
+        soundEnabled = defaults.bool(forKey: Key.soundEnabled)
+        soundVolume = defaults.double(forKey: Key.soundVolume)
+        autoPloughMinutes = defaults.integer(forKey: Key.autoPloughMinutes)
+        cursorPlay = defaults.bool(forKey: Key.cursorPlay)
+        holidayExtras = defaults.bool(forKey: Key.holidayExtras)
+        southernHemisphere = defaults.bool(forKey: Key.southernHemisphere)
     }
 }

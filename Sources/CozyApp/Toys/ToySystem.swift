@@ -82,6 +82,14 @@ final class ToySystem {
         }
     }
 
+    /// Christmas Day: Santa comes round every minute or two instead of every few minutes.
+    var frequentSanta = false
+
+    /// Sends Santa across in a few seconds (Settings > Holidays preview).
+    func sendSantaSoon() {
+        if sleigh == nil { nextSleigh = CACurrentMediaTime() + 2 }
+    }
+
     var isActive: Bool {
         showTree || showGift || showCampfire || showLights || showSanta || !snowballs.isEmpty || plough != nil
             || sleigh != nil || !presents.isEmpty
@@ -351,7 +359,8 @@ final class ToySystem {
         }
         if run.x - ToySystem.sleighSize.x / 2 > run.screenMaxX + 20 {
             sleigh = nil
-            nextSleigh = now + Double.random(in: 180...360, using: &rng)
+            nextSleigh = now + (frequentSanta ? Double.random(in: 60...120, using: &rng)
+                                              : Double.random(in: 180...360, using: &rng))
             return
         }
         sleigh = run

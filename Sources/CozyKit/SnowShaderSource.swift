@@ -46,7 +46,8 @@ public enum SnowShaderSource {
                                 uint iid [[instance_id]],
                                 const device Flake *flakes [[buffer(0)]],
                                 constant SnowUniforms &u [[buffer(1)]],
-                                constant uint &layer [[buffer(2)]])
+                                constant uint &layer [[buffer(2)]],
+                                constant float4 &cursor [[buffer(3)]])
     {
         Flake f = flakes[iid];
         float w = u.viewSize.x + 2.0f * u.margin.x;
@@ -59,6 +60,16 @@ public enum SnowShaderSource {
         float x = fmod(f.a.x * w + u.windOffset[layer] * f.a.w + sway, w);
         if (x < 0.0f) { x += w; }
         x -= u.margin.x;
+
+        // A quick pointer parts the flakes around it (CursorPush.offset): x, y, radius, strength.
+        float2 d = float2(x, y) - cursor.xy;
+        float dist = length(d);
+        if (cursor.w > 0.0f && dist < cursor.z && dist > 0.001f) {
+            float t = 1.0f - dist / cursor.z;
+            float2 push = d / dist * (cursor.z * 0.55f * t * t * cursor.w);
+            x += push.x;
+            y += push.y;
+        }
 
         float2 corner = float2((vid & 1u) ? 1.0f : -1.0f, (vid & 2u) ? 1.0f : -1.0f);
         float2 p;

@@ -9,6 +9,10 @@ enum AppAction {
     case bury
     case frost
     case clearSnow
+    /// Settings > Holidays: see the New Year fireworks, the Christmas Day Santa or the wake puff now.
+    case previewNewYear
+    case previewChristmas
+    case previewNotchPuff
 }
 
 /// The panel calls `perform`; the overlay manager handles it and reports which actions are

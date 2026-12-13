@@ -16,6 +16,8 @@ struct SettingsView: View {
                 .tabItem { Label("Apps", systemImage: "app.badge.checkmark") }
             FolderIconSettings()
                 .tabItem { Label("Folders", systemImage: "folder") }
+            HolidaySettings(settings: settings)
+                .tabItem { Label("Holidays", systemImage: "star") }
         }
         .frame(width: 460)
         .onAppear { NSApp.activate() }
@@ -57,6 +59,32 @@ private struct GeneralSettings: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
+            }
+            Section {
+                Picker("Plough the bottom", selection: $settings.autoPloughMinutes) {
+                    Text("Never").tag(0)
+                    Text("Every 15 minutes").tag(15)
+                    Text("Every 30 minutes").tag(30)
+                    Text("Every hour").tag(60)
+                }
+                Toggle(isOn: $settings.cursorPlay) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Play with the pointer")
+                        Text("A quick pointer parts the falling snow; resting it on the drift melts a dip.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Section("Sound") {
+                Toggle("Sound", isOn: $settings.soundEnabled)
+                Slider(value: $settings.soundVolume, in: 0...1) {
+                    Text("Volume")
+                } minimumValueLabel: {
+                    Image(systemName: "speaker")
+                } maximumValueLabel: {
+                    Image(systemName: "speaker.wave.3")
+                }
+                .disabled(!settings.soundEnabled)
             }
         }
         .formStyle(.grouped)
@@ -287,5 +315,58 @@ private struct FolderIconSettings: View {
         } else {
             message = "Couldn't change \(failed.map(\.lastPathComponent).joined(separator: ", ")). Some system folders can't have their icon changed."
         }
+    }
+}
+
+private struct HolidaySettings: View {
+    @ObservedObject var settings: AppSettings
+    @State private var saverMessage: String?
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(isOn: $settings.holidayExtras) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Holiday extras")
+                        Text("Christmas countdown in the panel, Santa all day on Christmas Day, fireworks for the first minutes of New Year.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Toggle("Advent surprise (1 to 24 December)", isOn: $settings.showAdvent)
+                Toggle("Southern hemisphere (for Seasons)", isOn: $settings.southernHemisphere)
+            }
+            Section("Try it now") {
+                HStack {
+                    Button("New Year fireworks") { AppActions.shared.perform(.previewNewYear) }
+                    Button("Christmas Day Santa") { AppActions.shared.perform(.previewChristmas) }
+                    Button("Notch snow puff") { AppActions.shared.perform(.previewNotchPuff) }
+                }
+            }
+            Section {
+                HStack {
+                    Button("Install Screen Saver…", action: installSaver)
+                    Spacer()
+                }
+                if let saverMessage {
+                    Text(saverMessage).font(.caption).foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Screen saver")
+            } footer: {
+                Text("The same snow when your Mac is idle and before the lock screen. macOS asks to install it; then pick it in System Settings > Screen Saver.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(minHeight: 300)
+    }
+
+    private func installSaver() {
+        guard let url = Bundle.main.url(forResource: "CozySnow", withExtension: "saver") else {
+            saverMessage = "The screen saver is only in the packaged app (scripts/bundle.sh)."
+            return
+        }
+        NSWorkspace.shared.open(url)
+        saverMessage = "Follow the prompt to install it."
     }
 }

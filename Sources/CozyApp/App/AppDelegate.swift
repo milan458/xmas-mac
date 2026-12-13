@@ -10,12 +10,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // No setup screen and no permission prompt: snow starts falling straight away.
+        FolderIcons.shared.start()
         guard let manager = OverlayManager(settings: .shared, conditions: .shared) else {
             NSLog("CozyApp: Metal is unavailable, snow is disabled")
             return
         }
         overlayManager = manager
         manager.start()
-        FolderIcons.shared.start()
     }
 }

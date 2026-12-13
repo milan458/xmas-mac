@@ -25,9 +25,18 @@ struct OverlayConfig: Equatable {
     var gustScale: Double
     /// 0 calm to 1 blizzard: brings in strong gusts.
     var storm: Double
+    var showStockings: Bool
+    /// Seasons mode: the season being shown (nil in the other modes).
+    var season: Season?
+    var cursorPlay: Bool
+    /// Today's advent picture, 1 to 24 December.
+    var advent: String?
+    var christmasDay: Bool
+    var fireworks: Bool
 
     init(settings: AppSettings, conditions: SystemConditions, screensAsleep: Bool,
-         calls: CallMonitor = .shared, frontApp: FrontApp = .shared) {
+         calls: CallMonitor = .shared, frontApp: FrontApp = .shared,
+         now: Date = Date(), previewChristmas: Bool = false, previewFireworks: Bool = false) {
         if settings.fadeDuringCalls && calls.inCall {
             pausedReason = calls.cameraInUse ? "Camera in use" : "Microphone in use"
         } else if let front = frontApp.bundleID, settings.excludedApps.contains(front) {
@@ -38,9 +47,16 @@ struct OverlayConfig: Equatable {
         disabledDisplays = settings.disabledDisplays
         var userIntensity = settings.intensity
         var forecastStorm = 0.0
+        season = nil
         switch settings.weather {
         case .snow: precipitation = .snow
         case .rain: precipitation = .rain
+        case .seasons:
+            let month = Calendar.current.component(.month, from: now)
+            let current = Season.of(month: month, southernHemisphere: settings.southernHemisphere)
+            season = current
+            // Snow only in winter; the other seasons bring their own (ExtrasSystem).
+            precipitation = current == .winter ? .snow : .none
         case .live:
             if let live = WeatherService.shared.current {
                 precipitation = live.precipitation
@@ -58,7 +74,14 @@ struct OverlayConfig: Equatable {
         showInScreenRecordings = settings.showInScreenRecordings
         showTree = settings.showTree
         showGift = settings.showGift
-        showSanta = settings.showSanta
+        let calendar = SeasonCalendar()
+        christmasDay = previewChristmas || (settings.holidayExtras && calendar.isChristmasDay(now))
+        fireworks = previewFireworks || (settings.holidayExtras && calendar.secondsIntoNewYear(now) != nil)
+        // On Christmas Day Santa comes whether or not he is switched on.
+        showSanta = settings.showSanta || christmasDay
+        showStockings = settings.showStockings
+        cursorPlay = settings.cursorPlay
+        advent = settings.showAdvent ? calendar.adventDay(now).flatMap { Advent.item(day: $0)?.file } : nil
         showCampfire = settings.showCampfire
         showLights = settings.showLights
 
@@ -83,6 +106,12 @@ final class OverlayManager {
     private let settled = SettledSnow()
     private let toys: ToySystem
     private let effects = EffectsSystem()
+    private let extras: ExtrasSystem
+    private var minuteTimer: Timer?
+    private var soundTimer: Timer?
+    private var lastAutoPlough = CACurrentMediaTime()
+    private var previewChristmasUntil: Date?
+    private var previewFireworksUntil: Date?
     private var appBeforeEffect: NSRunningApplication?
     private var trackerRunning = false
     private var overlays: [ScreenOverlay] = []
@@ -99,6 +128,7 @@ final class OverlayManager {
         self.conditions = conditions
         self.pipeline = pipeline
         self.toys = ToySystem(settled: settled, device: pipeline.device)
+        self.extras = ExtrasSystem(settled: settled)
     }
 
     deinit {
@@ -106,20 +136,31 @@ final class OverlayManager {
     }
 
     private var config: OverlayConfig {
-        OverlayConfig(settings: settings, conditions: conditions,
-                      screensAsleep: screensAsleep || screenLocked || sessionInactive)
+        let now = Date()
+        return OverlayConfig(settings: settings, conditions: conditions,
+                             screensAsleep: screensAsleep || screenLocked || sessionInactive, now: now,
+                             previewChristmas: (previewChristmasUntil ?? .distantPast) > now,
+                             previewFireworks: (previewFireworksUntil ?? .distantPast) > now)
     }
 
     func start() {
         tracker.onSnapshot = { [weak self] snapshot in
             self?.settled.update(snapshot: snapshot)
             self?.toys.update(snapshot: snapshot)
+            self?.extras.update(snapshot: snapshot)
         }
         settled.start()
         rebuildOverlays()
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
         scheduleFirstRunPlough()
+        // Once a minute: the auto plough, and anything that depends on the date (advent, seasons,
+        // Christmas Day, New Year).
+        minuteTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            self?.autoPloughIfDue()
+            self?.applyConfig()
+        }
+        minuteTimer?.tolerance = 5
         effects.onInteractiveChange = { [weak self] interactive in
             guard let self else { return }
             // Hand focus back to whatever the user was in once the effect is over.
@@ -151,6 +192,7 @@ final class OverlayManager {
         observe(workspace, NSWorkspace.screensDidWakeNotification) { [weak self] in
             self?.screensAsleep = false
             self?.applyConfig()
+            self?.puffSoon()
         }
         observe(workspace, NSWorkspace.sessionDidResignActiveNotification) { [weak self] in
             self?.sessionInactive = true
@@ -169,6 +211,7 @@ final class OverlayManager {
         observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) { [weak self] in
             self?.screenLocked = false
             self?.applyConfig()
+            self?.puffSoon()
         }
 
         // objectWillChange fires before the new value is stored; hopping to the next run loop pass
@@ -194,6 +237,29 @@ final class OverlayManager {
         }
     }
 
+    /// A puff of snow from the notch once the overlay is back after wake or unlock.
+    private func puffSoon() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self, self.config.enabled, self.settings.showStockings else { return }
+            self.extras.puffFromNotch()
+        }
+    }
+
+    /// Settings > General: the plough clears the bottom every so many minutes, if there is snow to clear.
+    private func autoPloughIfDue() {
+        let minutes = settings.autoPloughMinutes
+        let now = CACurrentMediaTime()
+        guard minutes > 0, config.enabled, toys.plough == nil, effects.effect == nil,
+              now - lastAutoPlough >= Double(minutes) * 60 - 5,
+              let screen = NSScreen.screens.first else { return }
+        let frame = screen.frame
+        let deepest = (1...9).compactMap { settled.groundHeight(atGlobalX: Double(frame.minX + frame.width * CGFloat($0) / 10)) }.max() ?? 0
+        guard deepest > 10 else { return }
+        lastAutoPlough = now
+        toys.startPlough()
+        refreshRunning()
+    }
+
     private func perform(_ action: AppAction) {
         // Every action needs the overlay on screen.
         if !settings.snowEnabled { settings.snowEnabled = true }
@@ -202,16 +268,56 @@ final class OverlayManager {
         case .snowman: toys.buildSnowman()
         case .clearSnowballs: toys.clearSnowballs()
         case .clearSnow: settled.clearAll()
-        case .plough: toys.startPlough()
+        case .plough:
+            toys.startPlough()
+            lastAutoPlough = CACurrentMediaTime()
         case .bury:
             // Pressing Bury again while buried digs straight out.
             if case .bury? = effects.effect { effects.cancel() } else { effects.startBury() }
         case .frost: effects.startFrost()
+        case .previewNewYear:
+            previewFireworksUntil = Date().addingTimeInterval(25)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 26) { [weak self] in self?.applyConfig() }
+        case .previewChristmas:
+            previewChristmasUntil = Date().addingTimeInterval(10 * 60)
+            applyConfig()
+            toys.sendSantaSoon()
+        case .previewNotchPuff:
+            extras.puffFromNotch()
         }
         refreshRunning()
     }
 
     /// Which lasting actions are under way, for the panel's buttons.
+    /// Sound follows what is on screen; a quarter-second timer runs only while sound is on.
+    private func updateSound() {
+        let on = settings.soundEnabled && config.enabled
+        if on && soundTimer == nil {
+            soundTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.feedSound() }
+        } else if !on {
+            soundTimer?.invalidate()
+            soundTimer = nil
+        }
+        feedSound()
+    }
+
+    private let soundWind = WindModel()
+
+    private func feedSound() {
+        let current = config
+        let on = settings.soundEnabled && current.enabled
+        SoundSystem.shared.volume = Float(settings.soundVolume)
+        let snowing = current.precipitation == .snow
+        let falling = current.precipitation != .none
+        let burst = soundWind.burst(at: CACurrentMediaTime(), storm: current.storm)
+        SoundSystem.shared.update(enabled: on,
+                                  wind: falling ? Float(0.03 + 0.05 * current.intensity + 0.12 * current.storm) * (snowing ? 1 : 0.5) : 0,
+                                  gust: Float(current.storm * burst),
+                                  rain: current.precipitation == .rain ? Float(0.4 + 0.6 * current.intensity) : 0,
+                                  fire: current.showCampfire ? 0.7 : 0,
+                                  bells: toys.sleigh != nil ? 0.8 : 0)
+    }
+
     private func refreshRunning() {
         var running: Set<AppAction> = []
         if toys.plough != nil { running.insert(.plough) }
@@ -233,9 +339,12 @@ final class OverlayManager {
 
     private func rebuildOverlays() {
         overlays.forEach { $0.tearDown() }
-        overlays = NSScreen.screens.compactMap { ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys, effects: effects) }
+        overlays = NSScreen.screens.compactMap {
+            ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys, effects: effects, extras: extras)
+        }
         settled.updateScreens()
         toys.updateScreens()
+        extras.updateScreens()
         applyConfig()
     }
 
@@ -251,6 +360,15 @@ final class OverlayManager {
         toys.showTree = current.showTree
         toys.showGift = current.showGift
         toys.showSanta = current.showSanta && current.enabled
+        toys.frequentSanta = current.christmasDay
+        extras.showStockings = current.showStockings
+        extras.season = current.season
+        extras.intensity = current.intensity
+        extras.cursorPlay = current.cursorPlay
+        extras.snowing = current.enabled && current.precipitation == .snow
+        extras.fireworksOn = current.fireworks && current.enabled
+        extras.advent = current.advent.flatMap { file in Advent.items.first { $0.file == file } }
+        updateSound()
         toys.showCampfire = current.showCampfire
         toys.showLights = current.showLights
         toys.behindWindows = current.behindWindows
