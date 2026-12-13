@@ -70,3 +70,25 @@ final class EffectTests: XCTestCase {
     }
     #endif
 }
+
+final class LightStringTests: XCTestCase {
+    func testLightsHangAlongTheTopEdge() {
+        let lights = LightString.make(width: 800, seed: 7)
+        XCTAssertEqual(lights.wire.first?.x ?? 0, LightString.hookInset, accuracy: 1e-3)
+        XCTAssertEqual(lights.wire.last?.x ?? 0, 800 - LightString.hookInset, accuracy: 1e-3)
+        XCTAssertTrue(lights.wire.allSatisfy { $0.y <= -LightString.wireDrop + 1e-4 && $0.y >= -LightString.wireDrop - LightString.sag - 1e-4 })
+        // About one bulb per spacing of wire, never two the same colour in a row.
+        XCTAssertGreaterThan(lights.bulbs.count, 28)
+        XCTAssertLessThan(lights.bulbs.count, 36)
+        for i in 1..<lights.bulbs.count { XCTAssertNotEqual(lights.bulbs[i].colour, lights.bulbs[i - 1].colour) }
+        XCTAssertEqual(lights, LightString.make(width: 800, seed: 7))
+        XCTAssertTrue(LightString.make(width: 30, seed: 1).bulbs.isEmpty)
+    }
+
+    func testLineSprite() {
+        let line = SpriteInstance.line(from: SIMD2(0, 0), to: SIMD2(10, 0), width: 2, color: SIMD4(1, 1, 1, 1))
+        XCTAssertEqual(line.center, SIMD2(5, 0))
+        XCTAssertEqual(line.rect.z, 5.5, accuracy: 1e-5)
+        XCTAssertEqual(line.params.x, SpriteInstance.Mode.line.rawValue)
+    }
+}

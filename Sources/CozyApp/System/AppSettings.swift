@@ -14,6 +14,7 @@ final class AppSettings: ObservableObject {
         static let showTree = "showTree"
         static let showGift = "showGift"
         static let showCampfire = "showCampfire"
+        static let showLights = "showLights"
     }
 
     private let defaults: UserDefaults
@@ -53,6 +54,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(showCampfire, forKey: Key.showCampfire) }
     }
 
+    @Published var showLights: Bool {
+        didSet { defaults.set(showLights, forKey: Key.showLights) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaults.register(defaults: [
@@ -64,6 +69,7 @@ final class AppSettings: ObservableObject {
             Key.showTree: false,
             Key.showGift: false,
             Key.showCampfire: false,
+            Key.showLights: false,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
@@ -73,5 +79,6 @@ final class AppSettings: ObservableObject {
         showTree = defaults.bool(forKey: Key.showTree)
         showGift = defaults.bool(forKey: Key.showGift)
         showCampfire = defaults.bool(forKey: Key.showCampfire)
+        showLights = defaults.bool(forKey: Key.showLights)
     }
 }

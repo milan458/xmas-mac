@@ -69,6 +69,7 @@ struct MenuPanel: View {
                     ToyToggle(title: "Tree", systemImage: "tree", isOn: $settings.showTree)
                     ToyToggle(title: "Gift", systemImage: "gift", isOn: $settings.showGift)
                     ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
+                    ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
                 }
             }
             .disabled(!settings.snowEnabled)

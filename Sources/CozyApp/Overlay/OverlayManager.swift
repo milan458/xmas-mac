@@ -12,6 +12,7 @@ struct OverlayConfig: Equatable {
     var showTree: Bool
     var showGift: Bool
     var showCampfire: Bool
+    var showLights: Bool
     var framesPerSecond: Int
     var speedMultiplier: Double
     var swayScale: Double
@@ -25,6 +26,7 @@ struct OverlayConfig: Equatable {
         showTree = settings.showTree
         showGift = settings.showGift
         showCampfire = settings.showCampfire
+        showLights = settings.showLights
 
         // Low Power Mode: fewer flakes. Low Power Mode or battery: 30 fps.
         intensity = conditions.lowPowerMode ? min(settings.intensity, 0.5) : settings.intensity
@@ -120,6 +122,8 @@ final class OverlayManager {
         toys.showTree = current.showTree
         toys.showGift = current.showGift
         toys.showCampfire = current.showCampfire
+        toys.showLights = current.showLights
+        toys.behindWindows = current.behindWindows
 
         // Window positions are only needed while it snows.
         if current.enabled != trackerRunning {

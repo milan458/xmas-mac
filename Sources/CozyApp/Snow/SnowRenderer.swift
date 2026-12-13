@@ -182,7 +182,20 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
 
     private func buildToySprites(now: CFTimeInterval) {
         sprites.reset()
-        guard let toys, !toys.drawables.isEmpty else { return }
+        guard let toys else { return }
+        let screen = screenFrame
+        if !toys.lights.isEmpty, let bulb = ProceduralArt.bulb(pipeline.textures) {
+            for string in toys.lights {
+                var origin = SIMD2(Float(string.origin.x - Double(screen.minX)), Float(string.origin.y - Double(screen.minY)))
+                guard origin.y > -20, origin.y < Float(screen.height) + 20 else { continue }
+                if string.velocity != .zero {
+                    let age = now - string.timestamp
+                    if age < SnowRenderer.maxExtrapolation { origin += string.velocity * Float(age + SnowRenderer.displayLead) }
+                }
+                ToySprites.appendLights(string, origin: origin, time: now, bulb: bulb, into: sprites)
+            }
+        }
+        guard !toys.drawables.isEmpty else { return }
         let library = pipeline.textures
         var textures = ToySprites.Textures()
         for toy in toys.drawables {
@@ -194,7 +207,6 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 textures.flame = toys.flameTexture(hostTime: now)
             }
         }
-        let screen = screenFrame
         for toy in toys.drawables {
             var base = SIMD2(Float(toy.base.x - Double(screen.minX)), Float(toy.base.y - Double(screen.minY)))
             let reach = Float(max(toy.size.x, toy.size.y)) * 2

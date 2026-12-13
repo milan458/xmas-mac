@@ -173,6 +173,10 @@ public enum SpriteShaderSource {
             col = mix(col, float3(0.70f, 0.78f, 0.90f), shade * 0.55f);
             return float4(col, 1.0f) * coverage * opacity;
         }
+        if (mode == 9) { // line: soft along its width, square at the ends
+            float a = (1.0f - smoothstep(max(0.0f, 1.0f - 1.0f / max(in.halfSize.y, 0.5f)), 1.0f, abs(q.y))) * opacity;
+            return float4(in.color.rgb * a, a);
+        }
         if (mode == 8) { // solid disc
             float d = length(q);
             float a = (1.0f - smoothstep(0.8f, 1.0f, d)) * opacity;

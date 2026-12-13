@@ -20,6 +20,18 @@ struct ToyDrawable {
     var timestamp: CFTimeInterval
 }
 
+/// String lights along one window's top edge, in global Cocoa coordinates.
+struct LightsDrawable {
+    /// The window's top-left corner.
+    var origin: SIMD2<Double>
+    var velocity: SIMD2<Float>
+    var timestamp: CFTimeInterval
+    var lights: LightString
+    /// Parts hidden by windows in front are not drawn.
+    var bulbVisible: [Bool]
+    var segmentVisible: [Bool]
+}
+
 /// Places the finished pictures (docs/assets.md): the tree and gift stand on a window's top edge
 /// (or on the ground if no window has room), the campfire on the ground of the main screen, where
 /// it melts a hollow in the drift. Runs on the main thread; renderers call `step(now:)` and read
@@ -57,7 +69,15 @@ final class ToySystem {
         }
     }
 
-    var isActive: Bool { showTree || showGift || showCampfire }
+    var showLights = false { didSet { if showLights != oldValue { layout() } } }
+    /// Lights hang in front of windows, so they are skipped while snow is drawn behind windows.
+    var behindWindows = false { didSet { if behindWindows != oldValue { layout() } } }
+
+    var isActive: Bool { showTree || showGift || showCampfire || showLights }
+
+    private(set) var lights: [LightsDrawable] = []
+    private var lightCache: [CGWindowID: (width: CGFloat, lights: LightString)] = [:]
+    private static let maxLitWindows = 8
 
     private(set) var drawables: [ToyDrawable] = []
     let bulbs: [Bulb]
@@ -201,6 +221,45 @@ final class ToySystem {
                                               visible: true, velocity: .zero, onGround: true)
         }
         self.placements = placements
+        layoutLights(windows: windows)
+    }
+
+    private func layoutLights(windows: [TrackedWindow]) {
+        guard showLights && !behindWindows else {
+            lights = []
+            lightCache.removeAll()
+            return
+        }
+        var output: [LightsDrawable] = []
+        var cache: [CGWindowID: (width: CGFloat, lights: LightString)] = [:]
+        for (index, window) in windows.enumerated() where window.layer == 0 {
+            guard output.count < ToySystem.maxLitWindows else { break }
+            let frame = window.frame
+            guard frame.width >= 200, frame.height >= 80,
+                  let screen = screens.first(where: { $0.minX <= frame.midX && frame.midX < $0.maxX }),
+                  frame.maxY < screen.maxY - 2, frame.maxY > screen.minY + 40 else { continue }
+            let string: LightString
+            if let cached = lightCache[window.id], cached.width == frame.width {
+                string = cached.lights
+            } else {
+                string = LightString.make(width: Float(frame.width), seed: UInt64(window.id) &* 0x51_7CC1)
+            }
+            cache[window.id] = (frame.width, string)
+            let origin = SIMD2(Double(frame.minX), Double(frame.maxY))
+            let front = windows[..<index].map(\.frame)
+            func visible(_ p: SIMD2<Float>) -> Bool {
+                let point = CGPoint(x: origin.x + Double(p.x), y: origin.y + Double(p.y))
+                return !front.contains { $0.contains(point) }
+            }
+            let bulbVisible = string.bulbs.map { visible($0.position) }
+            let segmentVisible = string.wire.indices.dropFirst().map { visible((string.wire[$0 - 1] + string.wire[$0]) / 2) }
+            output.append(LightsDrawable(origin: origin,
+                                         velocity: SIMD2(Float(window.velocity.dx), Float(window.velocity.dy)),
+                                         timestamp: snapshot.timestamp, lights: string,
+                                         bulbVisible: bulbVisible, segmentVisible: segmentVisible))
+        }
+        lightCache = cache
+        lights = output
     }
 
     /// The window the tree and gift stand on: the one they are on already if it is still usable,

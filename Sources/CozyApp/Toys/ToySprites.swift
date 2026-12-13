@@ -68,6 +68,33 @@ enum ToySprites {
         }
     }
 
+    static func appendLights(_ string: LightsDrawable, origin: SIMD2<Float>, time: Double, bulb: MTLTexture?,
+                             into batch: SpriteBatch) {
+        let wire = string.lights.wire
+        let wireColour = SIMD4<Float>(0.09, 0.1, 0.09, 0.95)
+        for i in 1..<max(1, wire.count) where string.segmentVisible[i - 1] {
+            batch.add(.line(from: origin + wire[i - 1], to: origin + wire[i], width: 1.3, color: wireColour))
+        }
+        // Glows first, so a neighbour's glow never washes over a bulb.
+        for (i, b) in string.lights.bulbs.enumerated() where string.bulbVisible[i] {
+            let level = Twinkle.level(time: time, seed: b.seed)
+            let c = LightString.palette[b.colour]
+            batch.add(SpriteInstance(center: origin + b.position - SIMD2(0, 6), size: SIMD2(repeating: 30), mode: .glow,
+                                     color: SIMD4(c.x, c.y, c.z, 0.85 * level)))
+        }
+        for (i, b) in string.lights.bulbs.enumerated() where string.bulbVisible[i] {
+            let level = Twinkle.level(time: time, seed: b.seed)
+            let c = LightString.palette[b.colour]
+            let brightness = 0.45 + 0.65 * level
+            let tint = SIMD4(min(1, c.x * brightness + 0.15 * level), min(1, c.y * brightness + 0.15 * level),
+                             min(1, c.z * brightness + 0.15 * level), 1)
+            // The bulb hangs from its socket at `position`; turn it about that point.
+            let hang = SIMD2<Float>(sin(b.tilt) * 6, -cos(b.tilt) * 6)
+            batch.add(SpriteInstance(center: origin + b.position + hang, size: SIMD2(8, 12), mode: .texture,
+                                     color: tint, rotation: b.tilt), texture: bulb)
+        }
+    }
+
     private static func shadow(at base: SIMD2<Float>, width: Float, height: Float, alpha: Float, into batch: SpriteBatch) {
         batch.add(SpriteInstance(center: SIMD2(base.x, base.y + height * 0.15), size: SIMD2(width, height),
                                  mode: .shadow, color: SIMD4(0, 0, 0, alpha)))

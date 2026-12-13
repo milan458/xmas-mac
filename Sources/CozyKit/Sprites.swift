@@ -21,6 +21,8 @@ public struct SpriteInstance: Equatable {
         case snowSheet = 7
         /// Solid soft disc in `color`.
         case disc = 8
+        /// A wire or thin bar, soft along its width (rotate with the rotation parameter).
+        case line = 9
     }
 
     public struct WavyEdges: OptionSet, Sendable {
@@ -58,6 +60,16 @@ public struct SpriteInstance: Equatable {
     /// Mirror the texture horizontally.
     public mutating func flipX() {
         uv = SIMD4(uv.z, uv.y, uv.x, uv.w)
+    }
+}
+
+public extension SpriteInstance {
+    /// A line from `a` to `b`, `width` points thick.
+    static func line(from a: SIMD2<Float>, to b: SIMD2<Float>, width: Float, color: SIMD4<Float>) -> SpriteInstance {
+        let d = b - a
+        let length = (d.x * d.x + d.y * d.y).squareRoot()
+        return SpriteInstance(center: (a + b) / 2, size: SIMD2(length + width * 0.5, width), mode: .line,
+                              color: color, rotation: atan2(d.y, d.x))
     }
 }
 
