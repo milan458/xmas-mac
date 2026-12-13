@@ -34,6 +34,10 @@ if [[ "$SIGN_IDENTITY" != "-" ]]; then TIMESTAMP=(--timestamp); fi
 SAVER="$APP/Contents/Resources/CozyApp.saver"
 mkdir -p "$SAVER/Contents/MacOS"
 cp "$BIN_DIR/libCozySaver.dylib" "$SAVER/Contents/MacOS/CozySaver"
+# Painted scenes (Assets/SaverScenes, <season>_<name>.jpg) and the petals and leaves that fall over them.
+mkdir -p "$SAVER/Contents/Resources/Scenes" "$SAVER/Contents/Resources/Particles"
+cp Assets/SaverScenes/*.jpg "$SAVER/Contents/Resources/Scenes/"
+cp Sources/CozyApp/Resources/Toys/{leaf,petal,blossom}_*.png "$SAVER/Contents/Resources/Particles/"
 sed -e "s/__BUNDLE_ID__/${BUNDLE_ID}.saver/g" \
     -e "s/__VERSION__/${VERSION}/g" \
     -e "s/__BUILD__/${BUILD_NUMBER}/g" \

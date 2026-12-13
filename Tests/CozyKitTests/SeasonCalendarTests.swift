@@ -12,6 +12,13 @@ final class SeasonCalendarTests: XCTestCase {
         calendar.calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
     }
 
+    func testHemisphereGuess() {
+        XCTAssertTrue(Season.guessSouthernHemisphere(timeZoneID: "Australia/Sydney"))
+        XCTAssertTrue(Season.guessSouthernHemisphere(timeZoneID: "America/Argentina/Buenos_Aires"))
+        XCTAssertFalse(Season.guessSouthernHemisphere(timeZoneID: "Asia/Kolkata"))
+        XCTAssertFalse(Season.guessSouthernHemisphere(timeZoneID: "Europe/London"))
+    }
+
     func testChristmasCountdown() {
         XCTAssertEqual(calendar.daysUntilChristmas(from: date(2026, 12, 13)), 12)
         XCTAssertEqual(calendar.daysUntilChristmas(from: date(2026, 12, 24, 23, 59)), 1)

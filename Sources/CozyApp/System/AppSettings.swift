@@ -171,12 +171,7 @@ final class AppSettings: ObservableObject {
 
     /// A guess from the time zone, used until the user says otherwise.
     static var guessSouthernHemisphere: Bool {
-        let id = TimeZone.current.identifier
-        let south = ["Australia/", "Pacific/Auckland", "Pacific/Chatham", "America/Argentina", "America/Sao_Paulo",
-                     "America/Santiago", "America/Montevideo", "America/Asuncion", "America/La_Paz", "America/Lima",
-                     "Africa/Johannesburg", "Africa/Maputo", "Africa/Harare", "Africa/Windhoek", "Indian/Mauritius",
-                     "Antarctica/"]
-        return south.contains { id.hasPrefix($0) }
+        Season.guessSouthernHemisphere(timeZoneID: TimeZone.current.identifier)
     }
 
     /// What falls: always snow, always rain, or the forecast where you are.

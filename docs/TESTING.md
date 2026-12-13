@@ -161,8 +161,12 @@ Pointer, plough and sound:
       bells while Santa flies. Volume in Settings > General. Sound off: silence, and no microphone prompt ever.
 
 Screen saver (packaged app only):
-- [ ] Settings > Holidays > "Install Screen Saver…": macOS offers to install it. Pick it in System Settings >
-      Screen Saver: snow over a night sky with a drift building at the bottom. Preview works too.
+- [ ] Settings > Holidays > "Install Screen Saver…": macOS offers to install it (if an older copy is installed,
+      remove it first in System Settings > Screen Saver, right-click > Delete). Pick it: a painted scene for the
+      season by the calendar (in December one of six winter nights) slowly pushing in, with snow falling over it
+      and a drift building at the bottom. Every four minutes the next scene fades in. Preview works too.
+- [ ] Out of winter (change the Mac's date to test): spring scenes with petals falling, summer with fireflies,
+      autumn with leaves; no drift.
 - [ ] After the screen saver ends, the Mac does not stay busy (Activity Monitor: legacyScreenSaver near 0% CPU).
 - [ ] If it shows black or an error: Console app, search "CozyApp saver" and send me what it says.
 

@@ -7,7 +7,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "CozyApp", targets: ["CozyApp"]),
-        // The screen saver; scripts/bundle.sh wraps it in CozySnow.saver inside the app.
+        // The screen saver; scripts/bundle.sh wraps it in CozyApp.saver inside the app.
         .library(name: "CozySaver", type: .dynamic, targets: ["CozySaver"]),
     ],
     targets: [

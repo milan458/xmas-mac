@@ -76,6 +76,28 @@ and went through birefnet background removal (15 credits). Split with the same s
 
 Where they go is in `ExtrasSystem.seasonDecor`.
 
+### Fifth batch: screen saver scenes (984 credits)
+
+Twelve full scenes (Seedream, 2K 16:9, 82 credits each), saved as JPEG (quality 86) in `Assets/SaverScenes`
+as `<season>_<name>.jpg`. `scripts/bundle.sh` copies them into CozyApp.saver; the saver picks the ones whose
+name starts with the season. Shared prefix: "Cinematic painterly matte painting, cosy storybook realism, wide
+16:9 landscape, no people, no text" (winter adds "no falling snow", since the snow is live).
+
+| File | Scene |
+|---|---|
+| `winter_village` | snowy village at night, warm windows, church steeple, moon and stars |
+| `winter_cabin` | log cabin among snowy pines under green and violet northern lights |
+| `winter_lake` | frozen mountain lake under a full moon, one distant cabin light |
+| `winter_square` | old-town square with a big lit Christmas tree and street lamps |
+| `winter_valley` | mountain valley at dusk, alpenglow, frozen river, small farmhouse |
+| `winter_lanterns` | forest path at night lit by hanging lanterns |
+| `spring_cottage` | stone cottage by a cherry orchard, tulips and daisies, twilight |
+| `spring_lake` | misty lake at dawn framed by cherry blossom, wooden jetty |
+| `summer_meadow` | meadow by a lake at late dusk, oak tree, crescent moon |
+| `summer_beach` | sandy beach at sunset with dunes and beach huts |
+| `autumn_lane` | country lane under red and gold trees at golden hour |
+| `autumn_farm` | farmhouse with pumpkins under a harvest moon |
+
 ## Still drawn in code
 
 | Piece | Where in code | Suggested prompt (after the shared prefix) |

@@ -21,6 +21,15 @@ public enum Season: String, CaseIterable, Sendable {
         case .autumn: return .spring
         }
     }
+
+    /// A guess at the hemisphere from a time zone identifier such as "Australia/Sydney".
+    public static func guessSouthernHemisphere(timeZoneID: String) -> Bool {
+        let south = ["Australia/", "Pacific/Auckland", "Pacific/Chatham", "America/Argentina", "America/Sao_Paulo",
+                     "America/Santiago", "America/Montevideo", "America/Asuncion", "America/La_Paz", "America/Lima",
+                     "Africa/Johannesburg", "Africa/Maputo", "Africa/Harare", "Africa/Windhoek", "Indian/Mauritius",
+                     "Antarctica/"]
+        return south.contains { timeZoneID.hasPrefix($0) }
+    }
 }
 
 /// Dates the app cares about: the Christmas countdown, the advent surprise, New Year, and the day
