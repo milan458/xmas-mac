@@ -29,7 +29,7 @@ final class ScreenOverlay {
         view.onDrag = { [weak renderer] from, to in renderer?.scrape(from: from, to: to) }
         view.onClick = { [weak effects] in
             // A click stops the bury; during frost a click is a scrape.
-            if case .bury? = effects?.effect { effects?.cancel() }
+            if case .bury(let start)? = effects?.effect, CACurrentMediaTime() - start > 1 { effects?.cancel() }
         }
         view.onEscape = { [weak effects] in effects?.cancel() }
         view.onDoubleClick = { [weak effects] in

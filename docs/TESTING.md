@@ -79,6 +79,8 @@ Turn each on from the Decorations row.
 - [ ] Plough: drives along the bottom, clears the drift, pushes a mound that grows.
 - [ ] Bury: snow rises to a whiteout, then a plough digs you out and the piles are gone.
 - [ ] During Bury, a click or Esc stops it at once, and focus goes back to the app you were in.
+- [ ] Pressing Bury or Frost closes the menu panel first. A click in the first second of Bury does
+      not stop it; a click after that does.
 - [ ] Frost: fern frost fades in, thicker at the edges; drag to scrape it; double-click to thaw it at once;
       otherwise it thaws by itself after about 40 s.
 - [ ] Plough: the red snowcat picture, beacon flashing on the cab roof.

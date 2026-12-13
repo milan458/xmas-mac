@@ -122,10 +122,10 @@ struct MenuPanel: View {
                                  isOn: actions.running.contains(.plough)) { AppActions.shared.perform(.plough) }
                         .help("Clears the snow along the bottom of the screen.")
                     ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward",
-                                 isOn: actions.running.contains(.bury)) { AppActions.shared.perform(.bury) }
+                                 isOn: actions.running.contains(.bury)) { performClosingPanel(.bury) }
                         .help(actions.running.contains(.bury) ? "Dig out now." : "Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
                     ActionButton(title: "Frost", systemImage: "snowflake.circle",
-                                 isOn: actions.running.contains(.frost)) { AppActions.shared.perform(.frost) }
+                                 isOn: actions.running.contains(.frost)) { performClosingPanel(.frost) }
                         .help(actions.running.contains(.frost) ? "Thaw now." : "Frost covers the screen. Drag to scrape it off; it thaws by itself.")
                 }
             }
@@ -153,6 +153,16 @@ struct MenuPanel: View {
         }
         .padding(14)
         .frame(width: 320)
+    }
+
+    /// Bury and frost take over the screen and stop at a click, so the panel gets out of the way
+    /// first; otherwise the click that closes the panel would land on the snow and stop it.
+    private func performClosingPanel(_ action: AppAction) {
+        let mouse = NSEvent.mouseLocation
+        let panel = NSApp.windows.first { $0.isVisible && String(describing: type(of: $0)).contains("MenuBarExtra") }
+            ?? NSApp.keyWindow.flatMap { !($0 is OverlayWindow) && $0.frame.contains(mouse) ? $0 : nil }
+        panel?.close()
+        DispatchQueue.main.async { AppActions.shared.perform(action) }
     }
 
     private var liveStatus: String {
