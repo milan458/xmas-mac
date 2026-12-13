@@ -177,22 +177,25 @@ One source, three places. `Sources/CozyApp/Resources/WhatsNew.json` lists each v
 The site's source lives in this GitHub repo under `site/` (static HTML, no build step). Cloudflare
 serves everything:
 
-- **Cloudflare Pages**, connected to the GitHub repo: every push to the production branch publishes
-  the site. No token is needed: Cloudflare's GitHub app does it.
-- **Cloudflare R2** for the DMG downloads, at `download.skydriftmac.app`. Pages caps a single file at
-  25 MB and the DMG is close to that; R2 has no such cap and no download fees.
+- **Cloudflare Workers (static assets)**, connected to the GitHub repo: every push publishes the site
+  (`wrangler.jsonc` points it at `site/`). No token is needed: Cloudflare's GitHub app does it.
+- **Cloudflare R2** for the DMG downloads, at `download.skydriftmac.app`. Cloudflare caps a single
+  site file at 25 MB and the DMG is close to that; R2 has no such cap and no download fees.
 - `appcast.xml` (the update feed) lives in the site, so it is published with it.
 
 ### Owner: one-time Cloudflare setup
 
-1. **Pages**: Cloudflare dashboard > Workers & Pages > **Create** > Pages > **Connect to Git**.
-   Authorise the Cloudflare GitHub app for `milan458/xmas-mac` only. Then set:
+Cloudflare now sets new Git-connected sites up as **Workers** with static assets (the newer form of
+Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
+
+1. **Site**: Workers & Pages > Create > **Import a repository** > `milan458/xmas-mac`. Set:
    - Project name: `skydrift`
-   - Production branch: `main`. The site goes live when the work is merged there; other branches get
-     preview links.
-   - Framework preset: None. Build command: empty. Build output directory: `site`.
-2. **Domain**: in the Pages project > Custom domains, add `skydriftmac.app` and `www.skydriftmac.app`.
-   The domain is already in your Cloudflare account, so the DNS records are made for you.
+   - Build command: empty. Deploy command: `npx wrangler deploy` (the default).
+   - It builds the repo's default branch (today `claude/festive-bardeen-4ieasa`, the only branch), on
+     every push.
+2. **Domain**: in the Worker > Settings > Domains & Routes > Add > Custom domain: `skydriftmac.app`,
+   then again for `www.skydriftmac.app`. The domain is in the same Cloudflare account, so DNS is made
+   for you.
 3. **R2**: R2 > **Create bucket** `skydrift-downloads`. In its Settings > Custom Domains, add
    `download.skydriftmac.app`.
 4. **R2 token for CI**: R2 > **Manage API tokens** > Create API token, permission **Object Read &
@@ -223,8 +226,7 @@ serves everything:
    WhatsNew.json.
 5. Upload the DMG to R2 (`download.skydriftmac.app/SkyDrift-1.2.0.dmg`, plus `SkyDrift.dmg` for
    the latest).
-6. Commit the new `site/appcast.xml` and changelog to the production branch; Cloudflare Pages
-   publishes them.
+6. Commit the new `site/appcast.xml` and changelog; Cloudflare publishes them.
 7. Tag a GitHub release with the notes, for the record.
 
 Version numbers: `VERSION` from the tag; `BUILD_NUMBER` from the CI run number (bundle.sh already takes
@@ -235,7 +237,7 @@ both).
 1. Owner: start the Apple enrolment (it can take days); the Cloudflare setup in section 5.
 2. ~~Rename from the placeholder to SkyDrift~~ (done).
 3. ~~Dodo test-mode brand and products~~ (done); the licence window in the app, tested end to end.
-4. Website in `site/` on Cloudflare Pages with the policy pages; then the Dodo live brand and products.
+4. Website in `site/` on Cloudflare with the policy pages; then the Dodo live brand and products.
 5. Once Apple approves: secrets in GitHub, the release workflow, a notarised DMG checked on a clean Mac.
 6. Sparkle and the appcast; ship 1.0.1 to yourself to test an update end to end.
 7. What's New sheet and the changelog.

@@ -1,0 +1,9 @@
+// Cloudflare Workers static site for skydriftmac.app: serves the files in site/ as they are.
+// Deployed by Cloudflare's GitHub integration (Workers Builds) with `npx wrangler deploy` on every push.
+{
+  "name": "skydrift",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site"
+  }
+}
