@@ -50,5 +50,8 @@ FIRST VIEWPORT: a giant temperature-style headline, the condition line, an hourl
 FORM: interface world, list position 4, seed:ce2a09f1c2eaa109.
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
 
+## Decision
+Owner chose D. Forecast on 13 Dec 2026. It is now the home page, site/index.html with site/assets/; A, B and C were removed (git history, commit 46249c3).
+
 ## Open decisions
 Refund window (14 days suggested), regular-price strike-through legality, Intel support, app icon, real recordings for each marked slot.

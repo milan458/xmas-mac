@@ -68,7 +68,7 @@ visitors play with fake windows in the browser.
 
 - Finished art: `Sources/CozyApp/Resources/Toys/` (tree, gift, campfire logs, flame clip mp4, plough,
   sleigh, bulb, folder designs, advent objects, season objects, leaves, petals, butterflies, stockings,
-  hat, scarf), `Assets/SaverScenes/` (12 painted season scenes), `design/assets/`, `site/hero.jpg`.
+  hat, scarf), `Assets/SaverScenes/` (12 painted season scenes), `design/assets/`.
 - No screen recordings yet, no testimonials, no user counts, no press, no performance numbers.
   Do not invent any of these; leave marked slots for recordings.
 

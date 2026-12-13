@@ -1,114 +1,136 @@
 ---
-name: SkyDrift landing page (four directions, pre-selection)
-description: Snow that settles on your Mac. Four full landing-page worlds under site/directions/, one to be chosen.
+name: SkyDrift website (Forecast)
+description: A weather app for your desktop. The page's sky moves through the year as you scroll, and the weather on it follows.
 colors:
-  globe-spruce: "#0c2721"
-  globe-brass: "#d9b762"
-  globe-snow: "#f4f9f6"
-  desktop-ink: "#f4f7fb"
-  desktop-dark-ink: "#101826"
-  desktop-blue: "#0071e3"
-  pane-frost: "#edf3f7"
-  pane-paint: "#f8fafc"
-  pane-ink: "#0d1a2a"
-  forecast-night: "#0b1530"
-  forecast-white: "#ffffff"
+  night: "#0b1530"
+  white: "#ffffff"
+  ink-2: "rgba(255, 255, 255, 0.82)"
+  ink-3: "rgba(255, 255, 255, 0.64)"
+  line: "rgba(255, 255, 255, 0.16)"
   recording-red: "#c4282f"
 typography:
-  globe-display:
-    fontFamily: "Gloock, Iowan Old Style, Georgia, serif"
-    fontWeight: 400
-  globe-text:
-    fontFamily: "Hanken Grotesk, -apple-system, system-ui, sans-serif"
-  desktop-text:
-    fontFamily: "Geist, -apple-system, system-ui, sans-serif"
-  pane-display:
-    fontFamily: "Bricolage Grotesque, -apple-system, system-ui, sans-serif"
-    fontWeight: 790
-    lineHeight: 0.92
-    letterSpacing: "-0.04em"
-    fontVariation: "'wdth' 76"
-  forecast-display:
-    fontFamily: "Mona Sans, -apple-system, system-ui, sans-serif"
+  display:
+    fontFamily: "Mona Sans, -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontSize: "clamp(110px, 17vw, 260px)"
     fontWeight: 200
     lineHeight: 0.86
     letterSpacing: "-0.045em"
     fontVariation: "'wdth' 125"
+  headline:
+    fontFamily: "Mona Sans, -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontSize: "clamp(44px, 6vw, 92px)"
+    fontWeight: 300
+    lineHeight: 0.98
+    letterSpacing: "-0.035em"
+    fontVariation: "'wdth' 118"
+  numeral:
+    fontFamily: "Mona Sans, -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontSize: "104px"
+    fontWeight: 200
+    lineHeight: 0.9
+    letterSpacing: "-0.05em"
+    fontVariation: "'wdth' 125"
+  title:
+    fontFamily: "Mona Sans, -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontSize: "21px"
+    fontWeight: 600
+    lineHeight: 1.2
+  body:
+    fontFamily: "Mona Sans, -apple-system, BlinkMacSystemFont, system-ui, sans-serif"
+    fontSize: "17.5px"
+    fontWeight: 400
+    lineHeight: 1.55
 rounded:
-  desktop-window: "22px"
-  forecast-card: "28px"
+  card: "28px"
+  card-phone: "24px"
+  control: "18px"
   pill: "999px"
+spacing:
+  wrap: "min(1200px, calc(100vw - 48px))"
+  card-pad: "22px"
+  grid-gap: "18px"
 components:
-  desktop-button-primary:
-    backgroundColor: "{colors.desktop-blue}"
-    textColor: "{colors.desktop-ink}"
+  button-primary:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.night}"
     rounded: "{rounded.pill}"
-  pane-button-primary:
-    backgroundColor: "{colors.pane-ink}"
-    textColor: "{colors.pane-paint}"
+    padding: "16px 24px"
+  button-ghost:
+    backgroundColor: "rgba(255, 255, 255, 0.14)"
+    textColor: "{colors.white}"
     rounded: "{rounded.pill}"
-  forecast-button-primary:
-    backgroundColor: "{colors.forecast-white}"
-    textColor: "{colors.forecast-night}"
-    rounded: "{rounded.pill}"
+    padding: "16px 24px"
+  card:
+    backgroundColor: "rgba(255, 255, 255, 0.11)"
+    textColor: "{colors.white}"
+    rounded: "{rounded.card}"
+    padding: "{spacing.card-pad}"
   recording-tag:
     backgroundColor: "{colors.recording-red}"
-    textColor: "{colors.forecast-white}"
+    textColor: "{colors.white}"
 ---
 
-# SkyDrift landing page
+# SkyDrift website
 
-Four competing directions live under `site/directions/` (index at `site/directions/index.html`). The owner picks one;
-then this file is cut down to that direction's tokens and the others are deleted. The live coming-soon page,
-`site/index.html`, is separate and untouched.
+The home page is `site/index.html`, with everything it loads in `site/assets/` (`site.css`, `site.js`,
+`snow.js`, one font, scenes, toys and the flame clip). Chosen by the owner on 13 Dec 2026 from four
+directions; the other three (Snow Globe, Desktop, Windowpane) are in git history at commit 46249c3.
 
 ## Overview
 
-Every direction sells the same product with the same copy, prices and checkout links (PRODUCT.md), and every hero
-carries a live demo built on two shared scripts:
+A weather app for your desktop. Full-bleed painted skies (the app's own screen-saver scenes) crossfade as
+each section takes the middle of the screen: winter night, a lantern-lit square, spring dawn, summer dusk,
+autumn gold, then back to a winter lake for privacy, pricing and questions. Weather from the app's own
+engine falls over everything and matches the sky: snow, rain, petals, butterflies or leaves. Content sits
+in weather-widget glass cards, and the glass cards are ledges: snow settles on their top edges.
 
-- `shared/snow.js`: Canvas 2D snow whose piles settle on any `[data-ledge]` element, ride along with it, break
-  into clumps when it is shaken, and brush off under the pointer. Also rain, petals, butterflies and leaves.
-- `shared/frost.js`: fern frost after the app's Frost toy, scraped by the pointer, regrowing or thawing.
-
-| | World | Material | Type |
-|---|---|---|---|
-| A Snow Globe (`globe/`) | A keepsake globe holding a tiny desktop, in a spruce-velvet cabinet | Glass dome, brass plaques | Gloock + Hanken Grotesk |
-| B Desktop (`desktop/`) | The page is a Mac desktop running SkyDrift | Liquid Glass windows, menu bar, Dock | Geist |
-| C Windowpane (`pane/`) | Indoors, looking out through frosted glass | White-painted sash, frost | Bricolage Grotesque, condensed |
-| D Forecast (`forecast/`) | A weather app whose sky moves through the year | Weather-widget glass cards | Mona Sans, wide and light |
+The hero reads like the current-conditions screen of a weather app: a place line ("Your desktop"), one
+huge thin word for the condition, the condition line, and a strip of the app's weather modes, which
+change the sky and what falls.
 
 ## Colors
 
-Each direction keeps to its own palette (frontmatter, prefixed by direction). The only shared colour is
-`recording-red`, used solely on "Recording slot" tags, darkened so white text passes 4.5:1.
+Colour comes from the scenes; the interface is white on night. `night` is the ground behind the sky
+layers and the text on white buttons. Secondary text uses `ink-2` and `ink-3`, never below `ink-3` for
+anything a visitor needs to read. A shade over the sky (darker at the top, bottom and left) keeps white
+text readable on every scene. `recording-red` is used only on "Recording slot" tags.
 
 ## Typography
 
-One family per direction (A pairs a display serif with a sans). Display sizes use `clamp()`; body text stays
-16 to 18.5 px with 1.5 to 1.55 line height. Numerals in D are wide and light (`wdth` 125, weight 200).
+Mona Sans only, self-hosted as one variable file (weight 200 to 900, width 75 to 125%). Display, headlines
+and numerals are wide and light; titles and body stay at normal width. Numerals are tabular. Big numbers
+state real product facts only (24 Advent days, 6 folders, 0 screen recording, 30 fps on battery, prices).
+
+## Layout
+
+Content width `wrap`; sections start 22vh apart (14vh on phones). Season sections are one screen tall with
+a single card to one side, so the scene shows. Card grids: four, three or two columns, one column at
+820 px and below. The hero is a two-column grid (copy, buy card) over the full-width mode strip.
 
 ## Elevation & Depth
 
-Glass is the product's own material (macOS Liquid Glass), not decoration: blur 22 to 26 px with saturation 160 to
-180%, a 1 px inner highlight on top, and a soft offset shadow below. It sits only on photographic scenes, never on
-flat colour. C has no glass in its frame: the depth there comes from the painted bevel and the frost.
+Glass is Apple's Liquid Glass: `backdrop-filter: blur(26px) saturate(170%)`, a faint night underlay,
+a 1 px inner highlight on top, a hairline rim, and a soft 60 px shadow below. Glass only ever sits on a
+photographic sky. The weather canvas is fixed above the content (`z-index: 2`, no pointer events).
 
 ## Components
 
-- Buy buttons: pill, solid, one per fold at most; checkout links go to Dodo (`dodo.pe/skydrift-2-macs`,
-  `dodo.pe/skydrift-family`).
-- Recording slots: a real scene image with a red tag naming the clip to record. Replace each with a muted,
-  looping, captioned screen recording of the app.
-- Toys: always the app's finished assets from `shared/img/toys/`; the flame is `shared/media/flame-alpha.webm`
-  (VP9 with alpha) with `flame.mp4` as fallback (screen-blended, marked `.is-mp4`).
+- Mode strip: a radio group; arrow keys move through it. Each mode swaps the hero's sky, the falling
+  weather and the condition word.
+- Glass card: optional card head (16 px icon and a sentence-case label over a hairline), title, body.
+- Number card: one large numeral, a title, a line of text and optionally a row of four toy pictures.
+- Buy: white pill buttons to Dodo (`dodo.pe/skydrift-2-macs`, `dodo.pe/skydrift-family`).
+- Live check: a form that asks Open-Meteo (geocoding, then current weather) from the visitor's browser,
+  only on submit, and maps the answer the way `CozyKit/Weather.swift` does.
+- Recording slot: a scene image with a red tag naming the clip to record.
 
 ## Do's and Don'ts
 
-- Do keep every claim checkable against PRODUCT.md. No invented reviews, user counts, press or performance numbers.
-- Do let the demos honour Reduced Motion (fewer flakes, no auto animation) and keep text readable without scripts.
-- Don't draw a toy or object in CSS or SVG; use the shipped asset.
-- Don't add a permission, tracker or third-party request. The one exception is D's city check, which sends the
-  typed city to Open-Meteo only when the visitor presses the button.
-- Image provenance: scenes and toys are the app's own assets (`Assets/SaverScenes`, `Sources/CozyApp/Resources/Toys`),
-  resized to WebP; `shared/img/thumbs/` are screenshots of these pages. Nothing was generated for the site.
+- Do keep every claim checkable against PRODUCT.md. No invented reviews, counts, press or benchmarks.
+- Do honour Reduced Motion (the engine thins the weather; transitions are cut) and keep the copy
+  readable if scripts fail.
+- Don't draw toys in CSS or SVG; use the app's finished assets. Icons are simple stroked SVGs.
+- Don't add trackers or third-party requests beyond the on-demand Open-Meteo check.
+- Image provenance: scenes and toys are the app's own assets (`Assets/SaverScenes`,
+  `Sources/CozyApp/Resources/Toys`), resized to WebP; `assets/img/og.jpg` is a screenshot of this page.
+  Nothing was generated for the site.

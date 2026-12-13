@@ -3,7 +3,7 @@
   'use strict';
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const T = '../shared/img/toys/';
+  const T = 'assets/img/toys/';
   const SPRITES = {
     petals: [1, 2, 3, 4].map(i => T + `petal_${i}.webp`).concat([1, 2, 3].map(i => T + `blossom_${i}.webp`)),
     butterflies: [1, 2, 3, 4, 5, 6].map(i => T + `butterfly_${i}.webp`),
@@ -29,7 +29,7 @@
     if (!layers[name]) {
       const d = document.createElement('div');
       d.className = 'sky-layer';
-      d.style.backgroundImage = `url(../shared/img/scenes/${name}-${innerWidth > 820 ? 1920 : 960}.webp)`;
+      d.style.backgroundImage = `url(assets/img/scenes/${name}-${innerWidth > 820 ? 1920 : 960}.webp)`;
       skyBox.insertBefore(d, shade); layers[name] = d;
       d.getBoundingClientRect();
     }
