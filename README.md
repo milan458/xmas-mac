@@ -6,18 +6,28 @@ reference mock are in [design](design).
 
 ## Status
 
-Build order step 1 of 13 (docs/PLAN.md, section 7): **overlay and falling snow**.
+Build order steps 1 to 3 of 13 (docs/PLAN.md, section 7) are in; the owner has not yet signed off on
+the look after step 2.
 
-- A transparent, click-through overlay window on every screen, on every Space.
-- Three depth layers of fine, plain white flakes with slow sway and gusting wind, drawn with Metal.
-  The whole field is one static buffer; each frame the CPU advances a few offsets and uploads 64
-  bytes, so the cost does not grow with the flake count.
-- Menu bar panel: on/off, snowfall amount, snow behind windows, show in screen recordings (on by default).
-- Courtesy: pauses when the screen is hidden (full-screen app, display asleep); Low Power Mode
-  draws fewer flakes at 30 fps; battery runs at 30 fps; Reduce Motion slows and steadies the fall.
-- No permission prompts. Snow fades in about a second after launch, with no setup screen.
+- **Falling snow (step 1):** a transparent, click-through overlay on every screen and Space; three
+  depth layers of fine white flakes with sway and gusting wind, drawn with Metal. The CPU uploads 64
+  bytes a frame however many flakes there are.
+- **Settled snow (step 2):** a thin, uneven strip builds up on window tops (only where no window in
+  front covers the edge), on the Dock when its width can be read without permission, and along the
+  bottom of each screen, where it keeps growing into a drift up to 80 pt deep. Window positions come
+  from `CGWindowListCopyWindowInfo` (no permission), polled 10 times a second and 60 times a second
+  while the mouse drags; piles are moved along each window's velocity between polls.
+- **Shake and drag (step 3):** a shake or a very fast move turns a window's snow into lit clumps that
+  fall and land on the next window top or the drift below, adding to it. Brisk drags shed crumbs;
+  slow drags carry the snow.
+- **Panel:** on/off, snowfall amount, pile on windows, snow behind windows, show in screen recordings
+  (on by default), Copy Diagnostics.
+- **Courtesy:** pauses when the screen is hidden or asleep; Low Power Mode draws fewer flakes at
+  30 fps; battery runs at 30 fps; Reduce Motion slows and steadies the fall. No permission prompts.
 
-Not yet: snow settling on windows (step 2), shake and drag (step 3), toys, licensing, signing.
+Open: whether full-screen apps should get snow (the plan says pause; the owner's Spaces show snow),
+and whether the Dock pile works without Accessibility (use Copy Diagnostics). Next: toys (step 4),
+or the plough (step 8) brought forward to clear the drift.
 
 ## Run it
 
