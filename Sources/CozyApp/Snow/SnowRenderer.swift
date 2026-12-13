@@ -23,6 +23,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     var settled: SettledSnow?
     /// Shared toys (tree, gift, campfire), drawn between the piles and the falling snow.
     var toys: ToySystem?
+    /// Bury and frost, drawn over everything.
+    var effects: EffectsSystem?
     var screenFrame: CGRect = .zero
 
     private let pipeline: SnowPipeline
@@ -48,6 +50,11 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     private var scratchChunks: [SIMD4<Float>] = []
     private let sprites = SpriteBatch()
     private var spriteBuffers: [MTLBuffer?] = Array(repeating: nil, count: SnowRenderer.framesInFlight)
+    private var effectBuffers: [MTLBuffer?] = Array(repeating: nil, count: SnowRenderer.framesInFlight)
+    private let effectSprites = SpriteBatch()
+    private var frostMask: FrostMask?
+    private var frostTexture: MTLTexture?
+    private var frostSession = -1
 
     private struct PileSlot {
         var buffer: MTLBuffer?
@@ -140,6 +147,11 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: count)
             }
         }
+        if opacity > 0, let effects, effects.isActive {
+            effects.step(now: now)
+            buildEffectSprites(effects: effects, now: now)
+            drawBatch(effectSprites, buffers: &effectBuffers, encoder: encoder, time: now)
+        }
         encoder.endEncoding()
         commands.present(drawable)
         commands.commit()
@@ -195,6 +207,42 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 ToySprites.appendLights(string, origin: origin, time: now, bulb: bulb, into: sprites)
             }
         }
+        if !toys.snowballs.isEmpty {
+            let snowmen = toys.snowballs.snowmen
+            var parts: [Int: ToySprites.SnowmanPart] = [:]
+            for stack in snowmen {
+                parts[stack[0]] = .bottom
+                parts[stack[1]] = .middle
+                parts[stack[2]] = .head
+            }
+            let carrot = snowmen.isEmpty ? nil : ProceduralArt.carrot(pipeline.textures)
+            for ball in toys.snowballs.balls {
+                let centre = SIMD2(Float(ball.position.x - Double(screen.minX)), Float(ball.position.y - Double(screen.minY)))
+                let r = Float(ball.radius) * 3
+                guard centre.x > -r, centre.x < Float(screen.width) + r, centre.y > -r, centre.y < Float(screen.height) + r else { continue }
+                var onSurface = false
+                if case .surface? = ball.support { onSurface = true }
+                ToySprites.appendSnowball(ball, centre: centre, part: parts[ball.id] ?? .none, onSurface: onSurface,
+                                          carrot: carrot, into: sprites)
+            }
+        }
+        if let run = toys.plough, let art = ProceduralArt.plough(pipeline.textures) {
+            let size = SIMD2(Float(ToySystem.ploughSize.x), Float(ToySystem.ploughSize.y))
+            let x = Float(run.x - Double(screen.minX)), y = Float(run.baseY - Double(screen.minY))
+            let bounce = Float(sin(now * 19) * 0.6)
+            let blade = x + size.x / 2 * Float(run.direction)
+            // The mound of snow ahead of the blade: the top half of a snow ball, sunk into the ground.
+            let mw = Float(toys.moundWidth(run.mound)), mh = Float(toys.moundHeight(run.mound))
+            sprites.add(SpriteInstance(center: SIMD2(x, y + 3), size: SIMD2(size.x * 0.95, 12), mode: .shadow,
+                                       color: SIMD4(0, 0, 0, 0.45)))
+            sprites.add(SpriteInstance(center: SIMD2(x, y + size.y / 2 + bounce), size: size, mode: .texture), texture: art)
+            sprites.add(SpriteInstance(center: SIMD2(blade + mw * 0.32 * Float(run.direction), y), size: SIMD2(mw, mh * 2),
+                                       mode: .snowBall, p2: Float(run.x / 40), p3: 0.42))
+            // Amber beacon on the cab roof.
+            let flash = Float(max(0, sin(now * 6)))
+            sprites.add(SpriteInstance(center: SIMD2(x - size.x * 0.14, y + size.y * 0.91 + bounce), size: SIMD2(repeating: 46),
+                                       mode: .glow, color: SIMD4(1, 0.62, 0.1, 0.9 * flash)))
+        }
         guard !toys.drawables.isEmpty else { return }
         let library = pipeline.textures
         var textures = ToySprites.Textures()
@@ -222,16 +270,21 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         }
     }
 
-    /// Draws everything in `sprites`, one call per run of sprites sharing a texture.
     private func drawSprites(encoder: MTLRenderCommandEncoder, time: CFTimeInterval) {
+        drawBatch(sprites, buffers: &spriteBuffers, encoder: encoder, time: time)
+    }
+
+    /// Draws everything in a batch, one call per run of sprites sharing a texture.
+    private func drawBatch(_ sprites: SpriteBatch, buffers: inout [MTLBuffer?], encoder: MTLRenderCommandEncoder,
+                           time: CFTimeInterval) {
         guard !sprites.isEmpty, let white = pipeline.textures.white else { return }
         let stride = MemoryLayout<SpriteInstance>.stride
         let length = sprites.instances.count * stride
-        if spriteBuffers[slotIndex] == nil || spriteBuffers[slotIndex]!.length < length {
-            spriteBuffers[slotIndex] = pipeline.device.makeBuffer(length: max(length * 2, 16 * 1024), options: .storageModeShared)
-            spriteBuffers[slotIndex]?.label = "Sprites"
+        if buffers[slotIndex] == nil || buffers[slotIndex]!.length < length {
+            buffers[slotIndex] = pipeline.device.makeBuffer(length: max(length * 2, 16 * 1024), options: .storageModeShared)
+            buffers[slotIndex]?.label = "Sprites"
         }
-        guard let buffer = spriteBuffers[slotIndex] else { return }
+        guard let buffer = buffers[slotIndex] else { return }
         sprites.instances.withUnsafeBytes { bytes in
             buffer.contents().copyMemory(from: bytes.baseAddress!, byteCount: length)
         }
@@ -247,6 +300,107 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             encoder.setVertexBufferOffset(run.start * stride, index: 0)
             encoder.setFragmentTexture(run.texture ?? white, index: 0)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: run.count)
+        }
+    }
+
+    // MARK: Effects
+
+    /// Scrape frost along a drag, in view points.
+    func scrape(from a: CGPoint, to b: CGPoint) {
+        guard frostMask != nil else { return }
+        frostMask?.scrape(from: SIMD2(Double(a.x), Double(a.y)), to: SIMD2(Double(b.x), Double(b.y)), radius: 30)
+    }
+
+    private func buildEffectSprites(effects: EffectsSystem, now: CFTimeInterval) {
+        effectSprites.reset()
+        let w = Float(viewSize.width), h = Float(viewSize.height)
+        let fade = effects.cancelFade(now: now)
+        switch effects.effect {
+        case .bury(let start)?:
+            buildBury(t: now - start, width: w, height: h, alpha: fade, timeline: effects.timeline, now: now)
+        case .frost?:
+            if frostSession != effects.session || frostMask == nil {
+                frostSession = effects.session
+                frostMask = FrostMask(screenSize: SIMD2(Double(w), Double(h)))
+                if let mask = frostMask {
+                    frostTexture = pipeline.textures.makeMask(width: mask.width, height: mask.height)
+                }
+            }
+            if var mask = frostMask, let texture = frostTexture {
+                if mask.dirty {
+                    mask.values.withUnsafeBytes { bytes in
+                        texture.replace(region: MTLRegionMake2D(0, 0, mask.width, mask.height), mipmapLevel: 0,
+                                        withBytes: bytes.baseAddress!, bytesPerRow: mask.width)
+                    }
+                    mask.markClean()
+                    frostMask = mask
+                }
+                let level = effects.frostLevel(now: now) * fade
+                effectSprites.add(SpriteInstance(center: SIMD2(w / 2, h / 2), size: SIMD2(w, h), mode: .frost,
+                                                 color: SIMD4(1, 1, 1, level)), texture: texture)
+            }
+        case nil:
+            break
+        }
+    }
+
+    private func buildBury(t: Double, width w: Float, height h: Float, alpha: Float, timeline: BuryTimeline, now: CFTimeInterval) {
+        let white = SIMD4<Float>(1, 1, 1, alpha)
+        let wavyTop = Float(SpriteInstance.WavyEdges.top.rawValue)
+        switch timeline.phase(at: t) {
+        case .rising(let progress):
+            let eased = Float(progress * progress * (3 - 2 * progress))
+            let top = (h + 40) * eased
+            guard top > 1 else { return }
+            effectSprites.add(SpriteInstance(center: SIMD2(w / 2, top / 2 - 10), size: SIMD2(w + 60, top + 20),
+                                             mode: .snowSheet, color: white, p2: 0.37, p3: wavyTop))
+        case .whiteout:
+            effectSprites.add(SpriteInstance(center: SIMD2(w / 2, h / 2), size: SIMD2(w + 60, h + 60),
+                                             mode: .snowSheet, color: white, p2: 0.37, p3: 0))
+        case .clearing:
+            let bandHeight = h / 3
+            let plough = ProceduralArt.plough(pipeline.textures)
+            for band in 0..<3 {
+                let (progress, rightToLeft) = timeline.bandProgress(band, at: t)
+                guard let range = BuryTimeline.coveredRange(width: Double(w), progress: progress, rightToLeft: rightToLeft) else { continue }
+                let bottom = h - Float(band + 1) * bandHeight
+                var x0 = Float(range.lowerBound), x1 = Float(range.upperBound)
+                var flags = SpriteInstance.WavyEdges()
+                if progress > 0 {
+                    if rightToLeft { flags.insert(.right) } else { flags.insert(.left) }
+                }
+                if !flags.contains(.left) { x0 -= 30 }
+                if !flags.contains(.right) { x1 += 30 }
+                effectSprites.add(SpriteInstance(center: SIMD2((x0 + x1) / 2, bottom + bandHeight / 2),
+                                                 size: SIMD2(x1 - x0, bandHeight + 24), mode: .snowSheet, color: white,
+                                                 p2: 0.21 * Float(band + 1), p3: Float(flags.rawValue)))
+                // The big plough at the cut edge while this band clears.
+                if progress > 0, progress < 1, let plough {
+                    let ph = bandHeight * 0.62, pw = ph * 1.8
+                    let edge = rightToLeft ? x1 : x0
+                    let centreX = rightToLeft ? edge + pw * 0.5 : edge - pw * 0.5
+                    var sprite = SpriteInstance(center: SIMD2(centreX, bottom + 10 + ph / 2), size: SIMD2(pw, ph),
+                                                mode: .texture, color: white)
+                    if rightToLeft { sprite.flipX() }
+                    effectSprites.add(SpriteInstance(center: SIMD2(centreX, bottom + 12), size: SIMD2(pw, 16),
+                                                     mode: .shadow, color: SIMD4(0, 0, 0, 0.4 * alpha)))
+                    effectSprites.add(sprite, texture: plough)
+                    let flash = Float(max(0, sin(now * 6)))
+                    let beaconX = centreX + (rightToLeft ? pw * 0.14 : -pw * 0.14)
+                    effectSprites.add(SpriteInstance(center: SIMD2(beaconX, bottom + 10 + ph * 0.92), size: SIMD2(repeating: ph * 0.5),
+                                                     mode: .glow, color: SIMD4(1, 0.62, 0.1, 0.9 * flash * alpha)))
+                }
+            }
+        case .strips(let fade):
+            let stripAlpha = Float(1 - fade) * alpha
+            let flags = Float(SpriteInstance.WavyEdges([.top, .bottom]).rawValue)
+            for i in 1...2 {
+                effectSprites.add(SpriteInstance(center: SIMD2(w / 2, h * Float(i) / 3), size: SIMD2(w + 60, 34),
+                                                 mode: .snowSheet, color: SIMD4(1, 1, 1, stripAlpha),
+                                                 p2: 0.5 + Float(i) * 0.1, p3: flags))
+            }
+        case .done:
+            break
         }
     }
 

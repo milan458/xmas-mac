@@ -95,6 +95,53 @@ enum ToySprites {
         }
     }
 
+    /// A snowball, or a snowman when `role` says which part of a stack it is.
+    enum SnowmanPart { case none, bottom, middle, head }
+
+    static func appendSnowball(_ ball: Snowball, centre: SIMD2<Float>, part: SnowmanPart, onSurface: Bool,
+                               carrot: MTLTexture?, into batch: SpriteBatch) {
+        let r = Float(ball.radius)
+        if onSurface {
+            shadow(at: SIMD2(centre.x + r * 0.15, centre.y - r * 0.95), width: r * 2.3, height: max(5, r * 0.4),
+                   alpha: 0.4, into: batch)
+        }
+        batch.add(SpriteInstance(center: centre, size: SIMD2(repeating: r * 2), mode: .snowBall,
+                                 p2: Float(ball.roll), p3: ball.seed))
+        let coal = SIMD4<Float>(0.08, 0.08, 0.09, 1)
+        let wood = SIMD4<Float>(0.3, 0.19, 0.1, 1)
+        switch part {
+        case .none, .bottom:
+            break
+        case .middle:
+            for i in 0..<3 {
+                batch.add(SpriteInstance(center: centre + SIMD2(0, r * (0.45 - Float(i) * 0.42)),
+                                         size: SIMD2(repeating: r * 0.16), mode: .disc, color: coal))
+            }
+            // Stick arms with a twig each.
+            for side: Float in [-1, 1] {
+                let shoulder = centre + SIMD2(side * r * 0.8, r * 0.25)
+                let hand = shoulder + SIMD2(side * r * 1.3, r * 0.75)
+                batch.add(.line(from: shoulder, to: hand, width: max(1.6, r * 0.09), color: wood))
+                let fork = shoulder + (hand - shoulder) * 0.72
+                batch.add(.line(from: fork, to: fork + SIMD2(side * r * 0.12, r * 0.4), width: max(1.2, r * 0.06), color: wood))
+            }
+        case .head:
+            for side: Float in [-1, 1] {
+                batch.add(SpriteInstance(center: centre + SIMD2(side * r * 0.34, r * 0.24),
+                                         size: SIMD2(repeating: r * 0.2), mode: .disc, color: coal))
+            }
+            for i in 0..<5 {
+                let t = Float(i) / 4 - 0.5
+                batch.add(SpriteInstance(center: centre + SIMD2(t * r * 0.9, -r * 0.42 + t * t * r * 0.5),
+                                         size: SIMD2(repeating: r * 0.11), mode: .disc, color: coal))
+            }
+            if let carrot {
+                batch.add(SpriteInstance(center: centre + SIMD2(r * 0.55, -r * 0.02), size: SIMD2(r * 1.0, r * 0.3),
+                                         mode: .texture, rotation: -0.12), texture: carrot)
+            }
+        }
+    }
+
     private static func shadow(at base: SIMD2<Float>, width: Float, height: Float, alpha: Float, into batch: SpriteBatch) {
         batch.add(SpriteInstance(center: SIMD2(base.x, base.y + height * 0.15), size: SIMD2(width, height),
                                  mode: .shadow, color: SIMD4(0, 0, 0, alpha)))

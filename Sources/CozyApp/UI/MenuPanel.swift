@@ -71,6 +71,22 @@ struct MenuPanel: View {
                     ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
                     ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
                 }
+                HStack(spacing: 8) {
+                    ActionButton(title: "Snowball", systemImage: "circle.fill") { AppActions.shared.perform(.snowball) }
+                        .help("Drops a snowball on the front window. Push it with the pointer; it grows as it rolls.")
+                    ActionButton(title: "Snowman", systemImage: "figure.stand") { AppActions.shared.perform(.snowman) }
+                        .help("Builds a snowman on the ground. Three snowballs stacked make one too.")
+                    ActionButton(title: "Clear", systemImage: "xmark.circle") { AppActions.shared.perform(.clearSnowballs) }
+                        .help("Removes snowballs and snowmen.")
+                }
+                HStack(spacing: 8) {
+                    ActionButton(title: "Plough", systemImage: "truck.box") { AppActions.shared.perform(.plough) }
+                        .help("Clears the snow along the bottom of the screen.")
+                    ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward") { AppActions.shared.perform(.bury) }
+                        .help("Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
+                    ActionButton(title: "Frost", systemImage: "snowflake.circle") { AppActions.shared.perform(.frost) }
+                        .help("Frost covers the screen. Drag to scrape it off; it thaws by itself.")
+                }
             }
             .disabled(!settings.snowEnabled)
 
@@ -135,5 +151,24 @@ struct ToyToggle: View {
         }
         .toggleStyle(.button)
         .help(isOn ? "Put away the \(title.lowercased())" : "Put out the \(title.lowercased())")
+    }
+}
+
+/// A square button for a one-off action, matching `ToyToggle`.
+struct ActionButton: View {
+    let title: String
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.title3)
+                Text(title)
+                    .font(.caption)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
     }
 }

@@ -4,14 +4,14 @@ import MetalKit
 /// The overlay window, Metal view and renderer for one screen.
 final class ScreenOverlay {
     private let window: OverlayWindow
-    private let view: MTKView
+    private let view: OverlayView
     private let renderer: SnowRenderer
     private var occlusionObserver: NSObjectProtocol?
     private var config: OverlayConfig?
 
-    init?(screen: NSScreen, pipeline: SnowPipeline, settled: SettledSnow, toys: ToySystem) {
+    init?(screen: NSScreen, pipeline: SnowPipeline, settled: SettledSnow, toys: ToySystem, effects: EffectsSystem) {
         let window = OverlayWindow(screen: screen)
-        let view = MTKView(frame: NSRect(origin: .zero, size: screen.frame.size), device: pipeline.device)
+        let view = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size), device: pipeline.device)
         view.colorPixelFormat = SnowPipeline.pixelFormat
         view.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         view.framebufferOnly = true
@@ -22,6 +22,13 @@ final class ScreenOverlay {
         guard let renderer = SnowRenderer(pipeline: pipeline, viewSize: screen.frame.size) else { return nil }
         renderer.settled = settled
         renderer.toys = toys
+        renderer.effects = effects
+        view.onDrag = { [weak renderer] from, to in renderer?.scrape(from: from, to: to) }
+        view.onClick = { [weak effects] in
+            // A click stops the bury; during frost a click is a scrape.
+            if case .bury? = effects?.effect { effects?.cancel() }
+        }
+        view.onEscape = { [weak effects] in effects?.cancel() }
         renderer.screenFrame = screen.frame
         view.delegate = renderer
         window.contentView = view
@@ -68,6 +75,21 @@ final class ScreenOverlay {
         guard config?.enabled != true else { return }
         view.isPaused = true
         window.orderOut(nil)
+    }
+
+    /// Take clicks and keys (effects) or let everything through.
+    func setInteractive(_ interactive: Bool, takeKeys: Bool) {
+        window.interactive = interactive
+        if interactive {
+            if !window.isVisible { window.orderFrontRegardless() }
+            if takeKeys {
+                NSApp.activate()
+                window.makeKey()
+                window.makeFirstResponder(view)
+            }
+        } else if window.isKeyWindow {
+            window.resignKey()
+        }
     }
 
     func tearDown() {

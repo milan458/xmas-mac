@@ -121,6 +121,7 @@ final class SettledSnow {
     private var lastChunkStep: CFTimeInterval = 0
     private var rng = SplitMix64(seed: UInt64.random(in: 0...UInt64.max))
     private var timer: Timer?
+    private var needsPublish = false
     private let startTime = CACurrentMediaTime()
 
     func start() {
@@ -372,6 +373,62 @@ final class SettledSnow {
         groundPiles[index]?.melt(around: cell, radius: radius, amount: amount)
         publish()
         return true
+    }
+
+    /// Edges a snowball can stand on, and the snow on them.
+    var landingSurfaces: [LandingSurface] { surfaces }
+
+    func snowHeight(surface id: Int, cell: Int) -> Float? {
+        guard let key = surfaceKeys[id], let pile = pile(for: key), pile.heights.indices.contains(cell) else { return nil }
+        return pile.heights[cell]
+    }
+
+    /// A rolling snowball takes some of the snow in `from..<to` of a surface. Returns the area taken.
+    func collectSnow(surface id: Int, from: Int, to: Int) -> Float {
+        guard let key = surfaceKeys[id], let cellWidth = pile(for: key)?.cellWidth else { return 0 }
+        var taken: Float = 0
+        modifyPile(key) { taken = $0.take(from..<to, fraction: SnowballSystem.pickUp) }
+        if taken > 0 { needsPublish = true }
+        return taken * cellWidth
+    }
+
+    /// Publishes pile changes made by toys since the last call (at most once a frame).
+    func flushToyChanges() {
+        guard needsPublish else { return }
+        needsPublish = false
+        publish()
+    }
+
+    /// Clears the bottom of every screen (the plough) between two global x positions; returns the
+    /// area removed so the plough can push a mound.
+    @discardableResult
+    func clearGround(fromGlobalX x0: Double, toGlobalX x1: Double) -> Float {
+        var removed: Float = 0
+        for (index, screen) in screens.enumerated() {
+            guard let pile = groundPiles[index] else { continue }
+            let lower = max(0, Int((min(x0, x1) - Double(screen.minX)) / Double(pile.cellWidth)))
+            let upper = min(pile.heights.count, Int((max(x0, x1) - Double(screen.minX)) / Double(pile.cellWidth)) + 1)
+            guard lower < upper else { continue }
+            if let taken = groundPiles[index]?.take(lower..<upper, fraction: 1) { removed += taken * pile.cellWidth }
+        }
+        if removed > 0 { publish() }
+        return removed
+    }
+
+    /// Removes every pile's snow (after the bury effect, or Clear).
+    func clearAll() {
+        for id in windowPiles.keys { windowPiles[id]?.pile.clear() }
+        for index in groundPiles.keys { groundPiles[index]?.clear() }
+        dockPile?.clear()
+        publish()
+    }
+
+    /// Melts every pile by `amount` points (rain).
+    func meltAll(_ amount: Float) {
+        for id in windowPiles.keys { windowPiles[id]?.pile.remove(amount) }
+        for index in groundPiles.keys { groundPiles[index]?.remove(amount) }
+        dockPile?.remove(amount)
+        needsPublish = true
     }
 
     private func touchesScreenTop(_ frame: CGRect) -> Bool {

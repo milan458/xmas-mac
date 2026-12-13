@@ -73,7 +73,28 @@ final class ToySystem {
     /// Lights hang in front of windows, so they are skipped while snow is drawn behind windows.
     var behindWindows = false { didSet { if behindWindows != oldValue { layout() } } }
 
-    var isActive: Bool { showTree || showGift || showCampfire || showLights }
+    var isActive: Bool { showTree || showGift || showCampfire || showLights || !snowballs.isEmpty || plough != nil }
+
+    private(set) var snowballs = SnowballSystem()
+
+    /// The plough driving along the bottom of the main screen, clearing the drift.
+    struct PloughRun {
+        var x: Double // centre, global
+        var baseY: Double
+        var direction: Double // 1 = to the right
+        var mound: Double = 0 // area of snow pushed, square points
+        var bladeX: Double
+        var screenMaxX: Double
+        var screenMinX: Double
+    }
+    static let ploughSize = SIMD2<Double>(160, 160 * 200 / 360)
+    static let ploughSpeed: Double = 170
+    private(set) var plough: PloughRun?
+    /// Called when a plough run has left the screen.
+    var onPloughFinished: (() -> Void)?
+    private var lastPointer: SIMD2<Double>?
+    private var pointerVelocity = SIMD2<Double>.zero
+    private var rng = SplitMix64(seed: UInt64.random(in: 0...UInt64.max))
 
     private(set) var lights: [LightsDrawable] = []
     private var lightCache: [CGWindowID: (width: CGFloat, lights: LightString)] = [:]
@@ -146,6 +167,9 @@ final class ToySystem {
                                amount: ToySystem.meltRate * Float(meltDt))
         }
 
+        stepSnowballs(dt: dt)
+        stepPlough(dt: min(dt, 0.1))
+
         var output: [ToyDrawable] = []
         for kind in ToyKind.allCases {
             let target: Double = (placements[kind]?.visible ?? false) ? 1 : 0
@@ -164,6 +188,86 @@ final class ToySystem {
         }
         drawables = output
     }
+
+    // MARK: Snowballs
+
+    /// Drops a small snowball onto the front window (or the ground) for the pointer to roll.
+    func addSnowball() {
+        let x: Double, y: Double
+        if let host = chooseHost(in: snapshot.windows, neededHeight: 40) {
+            let frame = host.window.frame
+            x = Double(frame.minX) + Double(frame.width) * Double.random(in: 0.25...0.45, using: &rng)
+            y = Double(frame.maxY) + 50
+        } else if let screen = screens.first {
+            x = Double(screen.minX) + Double(screen.width) * Double.random(in: 0.3...0.5, using: &rng)
+            y = Double(screen.minY) + 140
+        } else { return }
+        snowballs.add(at: SIMD2(x, y), radius: 9, seed: Float.random(in: 0..<1, using: &rng))
+    }
+
+    /// Three balls dropped in a stack on the ground: a snowman.
+    func buildSnowman() {
+        guard let screen = screens.first else { return }
+        let x = Double(screen.minX) + Double(screen.width) * 0.36
+        let ground = Double(screen.minY) + (settled.groundHeight(atGlobalX: x) ?? 0)
+        for (radius, lift) in [(34.0, 60.0), (25.0, 170.0), (17.0, 270.0)] {
+            snowballs.add(at: SIMD2(x + Double.random(in: -2...2, using: &rng), ground + lift), radius: radius,
+                          seed: Float.random(in: 0..<1, using: &rng))
+        }
+    }
+
+    func clearSnowballs() {
+        snowballs.removeAll()
+    }
+
+    private func stepSnowballs(dt: Double) {
+        let mouse = NSEvent.mouseLocation
+        let pointer = SIMD2(Double(mouse.x), Double(mouse.y))
+        if let last = lastPointer, dt > 0 {
+            let instant = (pointer - last) / min(dt, 0.1)
+            pointerVelocity = pointerVelocity * 0.4 + instant * 0.6
+        }
+        lastPointer = pointer
+        guard !snowballs.isEmpty else { return }
+        let floorY = (screens.map { Double($0.minY) }.min() ?? 0) - 40
+        let settled = self.settled
+        snowballs.step(dt: min(dt, 1.0 / 30), surfaces: settled.landingSurfaces,
+                       surfaceTop: { settled.snowHeight(surface: $0, cell: $1) },
+                       pointer: pointer, pointerVelocity: pointerVelocity, floorY: floorY,
+                       collect: { settled.collectSnow(surface: $0, from: $1, to: $2) })
+        settled.flushToyChanges()
+    }
+
+    // MARK: Plough
+
+    /// Sends the plough along the bottom of the main screen from left to right.
+    func startPlough() {
+        guard plough == nil, let screen = screens.first else { return }
+        let half = ToySystem.ploughSize.x / 2
+        let x = Double(screen.minX) - half - 20
+        plough = PloughRun(x: x, baseY: Double(screen.minY), direction: 1, bladeX: x + half,
+                           screenMaxX: Double(screen.maxX), screenMinX: Double(screen.minX))
+    }
+
+    private func stepPlough(dt: Double) {
+        guard var run = plough else { return }
+        let half = ToySystem.ploughSize.x / 2
+        run.x += ToySystem.ploughSpeed * run.direction * dt
+        let blade = run.x + half * run.direction
+        // The mound sits ahead of the blade and clears the snow it is pushed over.
+        let reach = blade + moundWidth(run.mound) * 0.6 * run.direction
+        run.mound += Double(settled.clearGround(fromGlobalX: run.bladeX, toGlobalX: reach))
+        run.bladeX = reach
+        if run.x - half > run.screenMaxX + moundWidth(run.mound) + 40 {
+            plough = nil
+            onPloughFinished?()
+            return
+        }
+        plough = run
+    }
+
+    func moundWidth(_ area: Double) -> Double { min(170, 26 + area.squareRoot() * 1.3) }
+    func moundHeight(_ area: Double) -> Double { min(90, 6 + area.squareRoot() * 0.75) }
 
     // MARK: Layout
 

@@ -16,7 +16,13 @@ final class OverlayWindow: NSWindow {
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
     }
 
-    override var canBecomeKey: Bool { false }
+    /// While an effect wants input (scraping frost, stopping the bury), the overlay takes clicks
+    /// and keys; otherwise every click goes through to the windows underneath.
+    var interactive = false {
+        didSet { ignoresMouseEvents = !interactive }
+    }
+
+    override var canBecomeKey: Bool { interactive }
     override var canBecomeMain: Bool { false }
 
     static func level(behindWindows: Bool) -> NSWindow.Level {

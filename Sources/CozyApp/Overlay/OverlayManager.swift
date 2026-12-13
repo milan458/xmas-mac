@@ -48,6 +48,8 @@ final class OverlayManager {
     private let tracker = WindowTracker()
     private let settled = SettledSnow()
     private let toys: ToySystem
+    private let effects = EffectsSystem()
+    private var appBeforeEffect: NSRunningApplication?
     private var trackerRunning = false
     private var overlays: [ScreenOverlay] = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
@@ -77,6 +79,25 @@ final class OverlayManager {
         }
         settled.start()
         rebuildOverlays()
+        AppActions.shared.handler = { [weak self] action in self?.perform(action) }
+        effects.onInteractiveChange = { [weak self] interactive in
+            guard let self else { return }
+            // Hand focus back to whatever the user was in once the effect is over.
+            if interactive {
+                let front = NSWorkspace.shared.frontmostApplication
+                if front?.processIdentifier != ProcessInfo.processInfo.processIdentifier { self.appBeforeEffect = front }
+            } else {
+                self.appBeforeEffect?.activate()
+                self.appBeforeEffect = nil
+            }
+            for (index, overlay) in self.overlays.enumerated() {
+                overlay.setInteractive(interactive, takeKeys: index == 0)
+            }
+        }
+        effects.onDugOut = { [weak self] in
+            self?.settled.clearAll()
+            self?.toys.clearSnowballs()
+        }
 
         observe(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification) { [weak self] in
             self?.rebuildOverlays()
@@ -100,6 +121,20 @@ final class OverlayManager {
             .store(in: &cancellables)
     }
 
+    private func perform(_ action: AppAction) {
+        // Every action needs the overlay on screen.
+        if !settings.snowEnabled { settings.snowEnabled = true }
+        switch action {
+        case .snowball: toys.addSnowball()
+        case .snowman: toys.buildSnowman()
+        case .clearSnowballs: toys.clearSnowballs()
+        case .clearSnow: settled.clearAll()
+        case .plough: toys.startPlough()
+        case .bury: effects.startBury()
+        case .frost: effects.startFrost()
+        }
+    }
+
     private func observe(_ center: NotificationCenter, _ name: Notification.Name, _ handler: @escaping () -> Void) {
         let token = center.addObserver(forName: name, object: nil, queue: .main) { _ in handler() }
         observers.append((center, token))
@@ -107,7 +142,7 @@ final class OverlayManager {
 
     private func rebuildOverlays() {
         overlays.forEach { $0.tearDown() }
-        overlays = NSScreen.screens.compactMap { ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys) }
+        overlays = NSScreen.screens.compactMap { ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys, effects: effects) }
         settled.updateScreens()
         toys.updateScreens()
         applyConfig()

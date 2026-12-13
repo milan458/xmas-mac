@@ -124,6 +124,19 @@ public struct SnowPile {
         }
     }
 
+    /// Takes `fraction` of the snow in cells `range` (a rolling snowball) and returns the heights removed, summed.
+    public mutating func take(_ range: Range<Int>, fraction: Float) -> Float {
+        let lower = max(0, range.lowerBound), upper = min(heights.count, range.upperBound)
+        guard lower < upper else { return 0 }
+        var taken: Float = 0
+        for i in lower..<upper {
+            let amount = heights[i] * fraction
+            heights[i] -= amount
+            taken += amount
+        }
+        return taken
+    }
+
     public mutating func clear() {
         for i in heights.indices { heights[i] = 0 }
     }
