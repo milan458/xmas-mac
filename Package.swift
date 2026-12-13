@@ -12,7 +12,7 @@ let package = Package(
         // Platform-independent snow model: layer presets, flake generation, motion, shader source.
         .target(name: "CozyKit"),
         // The menu bar app: SwiftUI panel, overlay windows, Metal renderer.
-        .executableTarget(name: "CozyApp", dependencies: ["CozyKit"]),
+        .executableTarget(name: "CozyApp", dependencies: ["CozyKit"], resources: [.copy("Resources/Toys")]),
         .testTarget(name: "CozyKitTests", dependencies: ["CozyKit"]),
     ]
 )
