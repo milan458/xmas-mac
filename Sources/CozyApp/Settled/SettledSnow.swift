@@ -152,6 +152,8 @@ final class SettledSnow {
         if pileOnWindows && !behindWindows {
             for (index, window) in windows.enumerated() where window.layer == 0 {
                 let frame = window.frame
+                // A full-screen window's top is the screen's top edge: no room above it for snow.
+                guard !touchesScreenTop(frame) else { continue }
                 if var entry = windowPiles[window.id] {
                     if entry.frame.width != frame.width {
                         let anchor: SnowPile.ResizeAnchor =
@@ -183,7 +185,8 @@ final class SettledSnow {
                               width: Double(dock.width), occluders: []))
         }
 
-        // The bottom of each screen: hidden behind windows (and the Dock) that reach it.
+        // The bottom of each screen. It sits in front of windows, so full-screen and maximised apps
+        // get settled snow too; only the Dock (when its width is known) keeps it clear.
         for (index, screen) in screens.enumerated() {
             if groundPiles[index] == nil {
                 let kind = SettledSnow.groundKind
@@ -191,11 +194,8 @@ final class SettledSnow {
                                               cornerRadius: kind.cornerRadius, seed: UInt64(index) + 0x6A0)
             }
             var occluders: [CGRect] = []
-            if !behindWindows {
-                occluders = windows.map(\.frame)
-                if let dock = dockEdge {
-                    occluders.append(CGRect(x: dock.minX, y: screen.minY, width: dock.width, height: dock.y - screen.minY))
-                }
+            if !behindWindows, let dock = dockEdge {
+                occluders.append(CGRect(x: dock.minX, y: screen.minY, width: dock.width, height: dock.y - screen.minY))
             }
             hosts.append(Host(key: .ground(index), minX: Double(screen.minX), edgeY: Double(screen.minY),
                               width: Double(screen.width), occluders: occluders))
@@ -211,6 +211,12 @@ final class SettledSnow {
         self.hosts = hosts
         self.visible = visible
         publish()
+    }
+
+    private func touchesScreenTop(_ frame: CGRect) -> Bool {
+        screens.contains { screen in
+            frame.midX >= screen.minX && frame.midX <= screen.maxX && frame.maxY >= screen.maxY - 1
+        }
     }
 
     private func pile(for key: Key) -> SnowPile? {
