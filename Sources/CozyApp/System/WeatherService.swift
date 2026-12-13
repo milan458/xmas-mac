@@ -23,6 +23,8 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
     }
 
     @Published private(set) var status: Status = .idle
+    /// Who the forecast came from, for the panel's credit line.
+    @Published private(set) var source = "MET Norway"
     /// The place the forecast is for, when the user typed a city.
     @Published private(set) var place: String?
 
@@ -187,10 +189,39 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
             DispatchQueue.main.async {
                 guard let self, self.active else { return }
                 if let state {
+                    self.source = "MET Norway"
                     self.status = .ready(state)
-                } else if error != nil || code != 200 {
+                } else if (error as? URLError)?.code == .cancelled {
+                    return
+                } else {
+                    // MET answers 403 to a client it can't identify (the User-Agent contact is still a
+                    // placeholder). Open-Meteo needs no contact, so ask it instead.
+                    self.fetchOpenMeteo(lat: lat, lon: lon, metCode: code)
+                }
+            }
+        }
+        task?.resume()
+    }
+
+    private func fetchOpenMeteo(lat: Double, lon: Double, metCode: Int) {
+        let query = "latitude=\(lat)&longitude=\(lon)&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms"
+        guard let url = URL(string: "https://api.open-meteo.com/v1/forecast?\(query)") else { return }
+        var request = URLRequest(url: url)
+        request.setValue(WeatherService.userAgent, forHTTPHeaderField: "User-Agent")
+        task = URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
+            let state = data.flatMap(ForecastReader.openMeteoCurrent(from:))
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            DispatchQueue.main.async {
+                guard let self, self.active else { return }
+                if let state {
+                    self.source = "Open-Meteo"
+                    self.status = .ready(state)
+                } else if (error as? URLError)?.code == .cancelled {
+                    return
+                } else if self.current == nil {
                     // Keep showing the last forecast if there is one.
-                    if self.current == nil { self.status = .failed(code == 0 ? "Offline" : "Forecast unavailable (\(code))") }
+                    let failed = metCode == 0 && code == 0
+                    self.status = .failed(failed ? "Offline" : "Forecast unavailable (\(metCode), \(code))")
                 }
             }
         }

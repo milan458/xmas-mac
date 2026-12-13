@@ -172,7 +172,7 @@ struct MenuPanel: View {
         case .loading: return "Getting the forecast…"
         case .ready(let state):
             let place = weather.place.map { " in \($0)" } ?? ""
-            return "Now\(place): \(state.summary). Forecast from MET Norway."
+            return "Now\(place): \(state.summary). Forecast from \(weather.source)."
         case .failed(let message): return "\(message). Showing snow. Type a city or retry."
         }
     }

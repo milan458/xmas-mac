@@ -106,6 +106,8 @@ Turn each on from the Decorations row.
 - [ ] Live: only now does macOS ask for location. Allow it; the panel shows the current weather and
       the scene matches it. Deny it: the panel says so and snow carries on.
 - [ ] Live with a city typed in (press Return): no location prompt; the panel says "Now in <city>".
+- [ ] Live shows weather, not "Forecast unavailable (403)". The panel names the source: Open-Meteo
+      until MET Norway gets a real contact in its User-Agent.
       If it shows an error, note the exact text (a number such as 403 matters).
 - [ ] Decoration tiles are filled blue while on. Plough, Bury and Frost stay blue while running;
       pressing Bury or Frost again ends it.

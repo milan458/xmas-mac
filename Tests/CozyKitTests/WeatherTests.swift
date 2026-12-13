@@ -28,6 +28,22 @@ final class WeatherTests: XCTestCase {
         XCTAssertEqual(ForecastReader.roundedCoordinate(59.91234), 59.91, accuracy: 1e-9)
     }
 
+    func testReadsOpenMeteoCurrent() throws {
+        let json = #"{"current":{"time":"2026-12-13T12:00","temperature_2m":-2.5,"weather_code":75,"wind_speed_10m":13.1}}"#
+        let state = try XCTUnwrap(ForecastReader.openMeteoCurrent(from: Data(json.utf8)))
+        XCTAssertEqual(state.precipitation, .snow)
+        XCTAssertGreaterThan(state.intensity, 0.8)
+        XCTAssertEqual(state.windSpeed, 13.1, accuracy: 0.001)
+        XCTAssertEqual(state.summary, "Heavy snow, windy")
+
+        let rain = try XCTUnwrap(ForecastReader.openMeteoCurrent(from: Data(#"{"current":{"temperature_2m":8,"weather_code":61}}"#.utf8)))
+        XCTAssertEqual(rain.precipitation, .rain)
+        let clear = try XCTUnwrap(ForecastReader.openMeteoCurrent(from: Data(#"{"current":{"weather_code":0}}"#.utf8)))
+        XCTAssertEqual(clear.precipitation, .none)
+        XCTAssertEqual(clear.summary, "Clear")
+        XCTAssertNil(ForecastReader.openMeteoCurrent(from: Data("<html>".utf8)))
+    }
+
     func testGustsOnlyInAStorm() {
         let wind = WindModel()
         let times = stride(from: 0.0, through: 600, by: 0.25)

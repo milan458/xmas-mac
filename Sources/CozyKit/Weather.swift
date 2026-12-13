@@ -80,6 +80,42 @@ public enum ForecastReader {
         return WeatherState(precipitation: .none, intensity: 0, summary: calm)
     }
 
+    /// Reads Open-Meteo's "current" answer, asked for with
+    /// `current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms`. Used when MET
+    /// Norway refuses the request. The WMO weather code is turned into the MET symbol it matches.
+    public static func openMeteoCurrent(from data: Data) -> WeatherState? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let current = root["current"] as? [String: Any],
+              let code = (current["weather_code"] as? NSNumber)?.intValue else { return nil }
+        let temperature = (current["temperature_2m"] as? NSNumber)?.doubleValue
+        let wind = (current["wind_speed_10m"] as? NSNumber)?.doubleValue ?? 0
+        var result = state(symbol: metSymbol(wmo: code), amount: 0, temperature: temperature)
+        result.windSpeed = wind
+        if wind >= 12, result.precipitation == .snow { result.summary += ", windy" }
+        return result
+    }
+
+    /// The MET symbol code for a WMO weather code (open-meteo.com/en/docs, "WMO Weather
+    /// interpretation codes").
+    public static func metSymbol(wmo code: Int) -> String {
+        switch code {
+        case 0: return "clearsky"
+        case 1: return "fair"
+        case 2: return "partlycloudy"
+        case 3: return "cloudy"
+        case 45, 48: return "fog"
+        case 51, 61, 80: return "lightrain"
+        case 53, 63, 81: return "rain"
+        case 55, 65, 82, 95, 96, 99: return "heavyrain"
+        case 56, 66: return "lightsleet"
+        case 57, 67: return "sleet"
+        case 71, 85: return "lightsnow"
+        case 73, 77: return "snow"
+        case 75, 86: return "heavysnow"
+        default: return ""
+        }
+    }
+
     /// Coordinates rounded to two decimals (about a kilometre), as sent to the forecast service.
     public static func roundedCoordinate(_ value: Double) -> Double {
         (value * 100).rounded() / 100
