@@ -7,6 +7,7 @@ struct OverlayConfig: Equatable {
     var enabled: Bool
     var intensity: Double
     var behindWindows: Bool
+    var pileOnWindows: Bool
     var showInScreenRecordings: Bool
     var framesPerSecond: Int
     var speedMultiplier: Double
@@ -16,6 +17,7 @@ struct OverlayConfig: Equatable {
     init(settings: AppSettings, conditions: SystemConditions, screensAsleep: Bool) {
         enabled = settings.snowEnabled && !screensAsleep
         behindWindows = settings.behindWindows
+        pileOnWindows = settings.pileOnWindows
         showInScreenRecordings = settings.showInScreenRecordings
 
         // Low Power Mode: fewer flakes. Low Power Mode or battery: 30 fps.
@@ -29,11 +31,15 @@ struct OverlayConfig: Equatable {
     }
 }
 
-/// Owns one overlay per screen and keeps them in step with settings, screens and sleep.
+/// Owns one overlay per screen, the window tracker and the settled snow, and keeps them in step
+/// with settings, screens and sleep.
 final class OverlayManager {
     private let settings: AppSettings
     private let conditions: SystemConditions
     private let pipeline: SnowPipeline
+    private let tracker = WindowTracker()
+    private let settled = SettledSnow()
+    private var trackerRunning = false
     private var overlays: [ScreenOverlay] = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var cancellables = Set<AnyCancellable>()
@@ -55,6 +61,8 @@ final class OverlayManager {
     }
 
     func start() {
+        tracker.onSnapshot = { [weak self] snapshot in self?.settled.update(snapshot: snapshot) }
+        settled.start()
         rebuildOverlays()
 
         observe(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification) { [weak self] in
@@ -86,12 +94,23 @@ final class OverlayManager {
 
     private func rebuildOverlays() {
         overlays.forEach { $0.tearDown() }
-        overlays = NSScreen.screens.compactMap { ScreenOverlay(screen: $0, pipeline: pipeline) }
+        overlays = NSScreen.screens.compactMap { ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled) }
+        settled.updateScreens()
         applyConfig()
     }
 
     private func applyConfig() {
         let current = config
+        settled.intensity = current.intensity
+        settled.behindWindows = current.behindWindows
+        settled.pileOnWindows = current.pileOnWindows
+        settled.snowing = current.enabled
+
+        // Window positions are only needed while it snows.
+        if current.enabled != trackerRunning {
+            trackerRunning = current.enabled
+            if current.enabled { tracker.start() } else { tracker.stop() }
+        }
         overlays.forEach { $0.apply(current) }
     }
 }

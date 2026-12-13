@@ -38,6 +38,12 @@ struct MenuPanel: View {
 
             Divider()
 
+            Toggle(isOn: $settings.pileOnWindows) {
+                Text("Pile on windows")
+            }
+            .toggleStyle(.switch)
+            .disabled(settings.behindWindows)
+
             Toggle(isOn: $settings.behindWindows) {
                 Text("Snow behind windows")
             }
@@ -61,8 +67,13 @@ struct MenuPanel: View {
 
             Divider()
 
-            Button("Quit") { NSApp.terminate(nil) }
-                .keyboardShortcut("q")
+            HStack {
+                Button("Copy Diagnostics") { Diagnostics.copyToPasteboard() }
+                    .help("Copies screen, Dock and window-position details (no window titles or contents) for bug reports.")
+                Spacer()
+                Button("Quit") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q")
+            }
         }
         .padding(14)
         .frame(width: 320)

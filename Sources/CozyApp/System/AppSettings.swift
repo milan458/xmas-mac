@@ -9,6 +9,7 @@ final class AppSettings: ObservableObject {
         static let snowEnabled = "snowEnabled"
         static let intensity = "intensity"
         static let behindWindows = "behindWindows"
+        static let pileOnWindows = "pileOnWindows"
         static let showInScreenRecordings = "showInScreenRecordings"
     }
 
@@ -28,6 +29,11 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(behindWindows, forKey: Key.behindWindows) }
     }
 
+    /// Let snow settle on window tops.
+    @Published var pileOnWindows: Bool {
+        didSet { defaults.set(pileOnWindows, forKey: Key.pileOnWindows) }
+    }
+
     /// On by default: buyers film the app for Reels and TikTok.
     @Published var showInScreenRecordings: Bool {
         didSet { defaults.set(showInScreenRecordings, forKey: Key.showInScreenRecordings) }
@@ -39,11 +45,13 @@ final class AppSettings: ObservableObject {
             Key.snowEnabled: true,
             Key.intensity: 0.6,
             Key.behindWindows: false,
+            Key.pileOnWindows: true,
             Key.showInScreenRecordings: true,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
         behindWindows = defaults.bool(forKey: Key.behindWindows)
+        pileOnWindows = defaults.bool(forKey: Key.pileOnWindows)
         showInScreenRecordings = defaults.bool(forKey: Key.showInScreenRecordings)
     }
 }

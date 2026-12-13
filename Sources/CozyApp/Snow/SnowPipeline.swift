@@ -7,12 +7,17 @@ final class SnowPipeline {
 
     let device: MTLDevice
     let queue: MTLCommandQueue
+    /// Falling flakes.
     let renderState: MTLRenderPipelineState
+    /// Settled snow on edges.
+    let pileState: MTLRenderPipelineState
 
-    private init(device: MTLDevice, queue: MTLCommandQueue, renderState: MTLRenderPipelineState) {
+    private init(device: MTLDevice, queue: MTLCommandQueue,
+                 renderState: MTLRenderPipelineState, pileState: MTLRenderPipelineState) {
         self.device = device
         self.queue = queue
         self.renderState = renderState
+        self.pileState = pileState
     }
 
     static func make() -> SnowPipeline? {
@@ -20,27 +25,36 @@ final class SnowPipeline {
               let queue = device.makeCommandQueue() else { return nil }
         do {
             let library = try device.makeLibrary(source: SnowShaderSource.metal, options: nil)
-            let descriptor = MTLRenderPipelineDescriptor()
-            descriptor.label = "Falling snow"
-            descriptor.vertexFunction = library.makeFunction(name: SnowShaderSource.vertexFunction)
-            descriptor.fragmentFunction = library.makeFunction(name: SnowShaderSource.fragmentFunction)
-
-            // Premultiplied alpha "over" blending onto a transparent layer.
-            let color = descriptor.colorAttachments[0]!
-            color.pixelFormat = pixelFormat
-            color.isBlendingEnabled = true
-            color.rgbBlendOperation = .add
-            color.alphaBlendOperation = .add
-            color.sourceRGBBlendFactor = .one
-            color.sourceAlphaBlendFactor = .one
-            color.destinationRGBBlendFactor = .oneMinusSourceAlpha
-            color.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-
-            let state = try device.makeRenderPipelineState(descriptor: descriptor)
-            return SnowPipeline(device: device, queue: queue, renderState: state)
+            let flakes = try makeState(device: device, library: library, label: "Falling snow",
+                                       vertex: SnowShaderSource.vertexFunction,
+                                       fragment: SnowShaderSource.fragmentFunction)
+            let piles = try makeState(device: device, library: library, label: "Settled snow",
+                                      vertex: SnowShaderSource.pileVertexFunction,
+                                      fragment: SnowShaderSource.pileFragmentFunction)
+            return SnowPipeline(device: device, queue: queue, renderState: flakes, pileState: piles)
         } catch {
             NSLog("CozyApp: failed to build the snow pipeline: \(error)")
             return nil
         }
+    }
+
+    private static func makeState(device: MTLDevice, library: MTLLibrary, label: String,
+                                  vertex: String, fragment: String) throws -> MTLRenderPipelineState {
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.label = label
+        descriptor.vertexFunction = library.makeFunction(name: vertex)
+        descriptor.fragmentFunction = library.makeFunction(name: fragment)
+
+        // Premultiplied alpha "over" blending onto a transparent layer.
+        let color = descriptor.colorAttachments[0]!
+        color.pixelFormat = pixelFormat
+        color.isBlendingEnabled = true
+        color.rgbBlendOperation = .add
+        color.alphaBlendOperation = .add
+        color.sourceRGBBlendFactor = .one
+        color.sourceAlphaBlendFactor = .one
+        color.destinationRGBBlendFactor = .oneMinusSourceAlpha
+        color.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+        return try device.makeRenderPipelineState(descriptor: descriptor)
     }
 }

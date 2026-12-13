@@ -106,6 +106,8 @@ final class SnowTests: XCTestCase {
         let library = try device.makeLibrary(source: SnowShaderSource.metal, options: nil)
         XCTAssertNotNil(library.makeFunction(name: SnowShaderSource.vertexFunction))
         XCTAssertNotNil(library.makeFunction(name: SnowShaderSource.fragmentFunction))
+        XCTAssertNotNil(library.makeFunction(name: SnowShaderSource.pileVertexFunction))
+        XCTAssertNotNil(library.makeFunction(name: SnowShaderSource.pileFragmentFunction))
     }
     #endif
 }

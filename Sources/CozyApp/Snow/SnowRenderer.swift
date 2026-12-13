@@ -2,8 +2,9 @@ import CozyKit
 import MetalKit
 import QuartzCore
 
-/// Draws the falling snow for one screen. All flakes live in one static buffer; each frame the CPU
-/// only advances a few offsets and uploads 64 bytes of uniforms.
+/// Draws one screen: settled snow from `SettledSnow`, then the falling flakes on top.
+/// All flakes live in one static buffer; each frame the CPU only advances a few offsets and uploads
+/// 64 bytes of uniforms. Settled-snow vertices are rebuilt only when the piles change.
 final class SnowRenderer: NSObject, MTKViewDelegate {
     struct Tuning {
         var intensity: Double = 0.6
@@ -18,6 +19,9 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     private(set) var opacity: Double = 0
     /// Called once, from `draw(in:)`, when opacity reaches 0 with a target of 0.
     var onFadedOut: (() -> Void)?
+    /// Shared settled snow, and this screen's frame in global coordinates (to place it).
+    var settled: SettledSnow?
+    var screenFrame: CGRect = .zero
 
     private let pipeline: SnowPipeline
     private let layers = SnowPreset.layers
@@ -28,6 +32,19 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     private var viewSize: CGSize
     private var motion = SnowMotion()
     private var lastTimestamp: CFTimeInterval?
+
+    // Settled snow: a ring of vertex buffers so the CPU never writes one the GPU is still reading.
+    private static let framesInFlight = 3
+    private let inFlight = DispatchSemaphore(value: SnowRenderer.framesInFlight)
+    private var pileSlots = Array(repeating: PileSlot(), count: SnowRenderer.framesInFlight)
+    private var slotIndex = 0
+    private var scratchVertices: [PileVertex] = []
+
+    private struct PileSlot {
+        var buffer: MTLBuffer?
+        var version = -1
+        var draws: [(start: Int, count: Int)] = []
+    }
 
     init?(pipeline: SnowPipeline, viewSize: CGSize) {
         self.pipeline = pipeline
@@ -75,11 +92,22 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                        layers: layers,
                        wrapSize: wrapSize)
 
+        inFlight.wait()
         guard let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable,
               let commands = pipeline.queue.makeCommandBuffer(),
               let encoder = commands.makeRenderCommandEncoder(descriptor: pass)
-        else { return }
+        else {
+            inFlight.signal()
+            return
+        }
+        let semaphore = inFlight
+        commands.addCompletedHandler { _ in semaphore.signal() }
+        slotIndex = (slotIndex + 1) % SnowRenderer.framesInFlight
+
+        if opacity > 0 {
+            drawPiles(encoder: encoder)
+        }
 
         if opacity > 0 {
             var uniforms = motion.uniforms(viewSize: SIMD2(Float(viewSize.width), Float(viewSize.height)),
@@ -104,6 +132,59 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
 
         if opacity == 0 && targetOpacity == 0 {
             onFadedOut?()
+        }
+    }
+
+    private func drawPiles(encoder: MTLRenderCommandEncoder) {
+        guard let settled else { return }
+        var slot = pileSlots[slotIndex]
+        if slot.version != settled.version {
+            buildPileVertices(from: settled.drawables, into: &slot)
+            slot.version = settled.version
+            pileSlots[slotIndex] = slot
+        }
+        guard let buffer = slot.buffer, !slot.draws.isEmpty else { return }
+
+        var uniforms = PileUniforms(viewSize: SIMD2(Float(viewSize.width), Float(viewSize.height)),
+                                    opacity: Float(opacity))
+        encoder.setRenderPipelineState(pipeline.pileState)
+        encoder.setVertexBuffer(buffer, offset: 0, index: 0)
+        encoder.setVertexBytes(&uniforms, length: MemoryLayout<PileUniforms>.stride, index: 1)
+        encoder.setFragmentBytes(&uniforms, length: MemoryLayout<PileUniforms>.stride, index: 1)
+        for draw in slot.draws {
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: draw.start, vertexCount: draw.count)
+        }
+    }
+
+    /// Converts the piles that touch this screen into screen-local triangle strips.
+    private func buildPileVertices(from drawables: [PileDrawable], into slot: inout PileSlot) {
+        scratchVertices.removeAll(keepingCapacity: true)
+        slot.draws.removeAll(keepingCapacity: true)
+        let screen = screenFrame
+        for pile in drawables {
+            guard pile.maxX > Double(screen.minX), pile.originX < Double(screen.maxX),
+                  pile.baselineY >= Double(screen.minY) - 2, pile.baselineY <= Double(screen.maxY) + 2
+            else { continue }
+            let originX = Float(pile.originX - Double(screen.minX))
+            let baselineY = Float(pile.baselineY - Double(screen.minY))
+            for segment in pile.segments {
+                let start = scratchVertices.count
+                let count = PileGeometry.appendStrip(heights: pile.heights, segment: segment, originX: originX,
+                                                     baselineY: baselineY, cellWidth: Float(pile.cellWidth),
+                                                     into: &scratchVertices)
+                if count >= 4 { slot.draws.append((start, count)) }
+            }
+        }
+        guard !scratchVertices.isEmpty else { return }
+        let length = scratchVertices.count * MemoryLayout<PileVertex>.stride
+        if slot.buffer == nil || slot.buffer!.length < length {
+            // Grow with headroom so dragging windows around does not reallocate every frame.
+            slot.buffer = pipeline.device.makeBuffer(length: max(length * 3 / 2, 64 * 1024), options: .storageModeShared)
+            slot.buffer?.label = "Settled snow"
+        }
+        guard let buffer = slot.buffer else { slot.draws.removeAll(); return }
+        scratchVertices.withUnsafeBytes { bytes in
+            buffer.contents().copyMemory(from: bytes.baseAddress!, byteCount: length)
         }
     }
 

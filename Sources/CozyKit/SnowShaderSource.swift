@@ -7,6 +7,8 @@
 public enum SnowShaderSource {
     public static let vertexFunction = "snow_vertex"
     public static let fragmentFunction = "snow_fragment"
+    public static let pileVertexFunction = "pile_vertex"
+    public static let pileFragmentFunction = "pile_fragment"
 
     public static let metal = """
     #include <metal_stdlib>
@@ -71,6 +73,58 @@ public enum SnowShaderSource {
         float r = length(in.uv);
         float a = (1.0f - smoothstep(0.55f, kQuadScale, r)) * in.alpha;
         return float4(a, a, a, a);
+    }
+
+    // MARK: Settled snow
+
+    struct PileVertex {
+        float4 p; // x, y (pt), height above the edge at this vertex, pile height here
+    };
+
+    struct PileUniforms {
+        float2 viewSize;
+        float opacity;
+        float padding;
+    };
+
+    struct PileOut {
+        float4 position [[position]];
+        float localY;
+        float height;
+    };
+
+    constant float kShadowDepth = 1.5f; // PileGeometry.shadowDepth
+    constant float kFeather = 1.0f;     // PileGeometry.feather
+
+    vertex PileOut pile_vertex(uint vid [[vertex_id]],
+                               const device PileVertex *vertices [[buffer(0)]],
+                               constant PileUniforms &u [[buffer(1)]])
+    {
+        float4 p = vertices[vid].p;
+        PileOut o;
+        o.position = float4(p.xy / u.viewSize * 2.0f - 1.0f, 0.0f, 1.0f);
+        o.localY = p.z;
+        o.height = p.w;
+        return o;
+    }
+
+    // A thin bright strip: soft shadow below the edge, white snow with a faint cool shade at its
+    // base, and an anti-aliased irregular top.
+    fragment float4 pile_fragment(PileOut in [[stage_in]],
+                                  constant PileUniforms &u [[buffer(1)]])
+    {
+        float h = in.height;
+        float y = in.localY;
+        if (y < 0.0f) {
+            float s = saturate(1.0f + y / kShadowDepth);
+            float a = 0.28f * s * s * saturate(h / 1.5f) * u.opacity;
+            return float4(0.0f, 0.0f, 0.0f, a);
+        }
+        float edge = saturate((h - y) / kFeather + 0.5f);
+        float t = saturate(y / max(h, 0.001f));
+        float3 c = mix(float3(0.78f, 0.83f, 0.90f), float3(1.0f), smoothstep(0.0f, 0.55f, t));
+        float a = edge * saturate(h * 1.5f) * u.opacity;
+        return float4(c * a, a);
     }
     """
 }
