@@ -35,6 +35,9 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
 
     // Settled snow: a ring of vertex buffers so the CPU never writes one the GPU is still reading.
     private static let framesInFlight = 3
+    /// Stop extrapolating a moving pile when its last measurement is older than this.
+    private static let maxExtrapolation: CFTimeInterval = 0.12
+    private static let displayLead: CFTimeInterval = 1.0 / 60
     private let inFlight = DispatchSemaphore(value: SnowRenderer.framesInFlight)
     private var pileSlots = Array(repeating: PileSlot(), count: SnowRenderer.framesInFlight)
     private var slotIndex = 0
@@ -43,7 +46,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     private struct PileSlot {
         var buffer: MTLBuffer?
         var version = -1
-        var draws: [(start: Int, count: Int)] = []
+        var draws: [(start: Int, count: Int, velocity: SIMD2<Float>, timestamp: CFTimeInterval)] = []
     }
 
     init?(pipeline: SnowPipeline, viewSize: CGSize) {
@@ -151,7 +154,17 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         encoder.setVertexBuffer(buffer, offset: 0, index: 0)
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<PileUniforms>.stride, index: 1)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<PileUniforms>.stride, index: 1)
+        let now = CACurrentMediaTime()
         for draw in slot.draws {
+            var offset = SIMD2<Float>.zero
+            if draw.velocity != .zero {
+                // Dead reckoning: where the window is now, plus about a frame the compositor adds.
+                let age = now - draw.timestamp
+                if age < SnowRenderer.maxExtrapolation {
+                    offset = draw.velocity * Float(age + SnowRenderer.displayLead)
+                }
+            }
+            encoder.setVertexBytes(&offset, length: MemoryLayout<SIMD2<Float>>.stride, index: 2)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: draw.start, vertexCount: draw.count)
         }
     }
@@ -172,7 +185,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 let count = PileGeometry.appendStrip(heights: pile.heights, segment: segment, originX: originX,
                                                      baselineY: baselineY, cellWidth: Float(pile.cellWidth),
                                                      into: &scratchVertices)
-                if count >= 4 { slot.draws.append((start, count)) }
+                if count >= 4 { slot.draws.append((start, count, pile.velocity, pile.timestamp)) }
             }
         }
         guard !scratchVertices.isEmpty else { return }

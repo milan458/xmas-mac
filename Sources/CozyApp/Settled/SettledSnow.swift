@@ -9,6 +9,10 @@ struct PileDrawable {
     var cellWidth: Double
     var heights: [Float]
     var segments: [Range<Int>]
+    /// The edge's velocity (points per second) when `timestamp` was measured. The renderer moves
+    /// the pile along it between snapshots, so snow keeps up with a dragged window.
+    var velocity: SIMD2<Float> = .zero
+    var timestamp: CFTimeInterval = 0
 
     var maxX: Double { originX + Double(heights.count) * cellWidth }
 }
@@ -28,6 +32,7 @@ final class SettledSnow {
         var edgeY: Double
         var width: Double
         var occluders: [CGRect]
+        var velocity: SIMD2<Float> = .zero
     }
 
     private struct Kind {
@@ -49,6 +54,8 @@ final class SettledSnow {
     /// Piles of windows that vanish (minimised, other Space) are kept this long in case they return.
     static let forgetAfter: CFTimeInterval = 600
     static let tickInterval: TimeInterval = 0.1
+    /// A window moved faster than this (points per second) loses its snow. Step 3 makes it tumble.
+    static let knockOffSpeed: Double = 1400
 
     // Inputs
     var intensity: Double = 0.6
@@ -160,6 +167,8 @@ final class SettledSnow {
                             entry.frame.minX == frame.minX ? .leading : (entry.frame.maxX == frame.maxX ? .trailing : .stretch)
                         entry.pile.resize(toWidth: Double(frame.width), anchor: anchor)
                     }
+                    let speed = (window.velocity.dx * window.velocity.dx + window.velocity.dy * window.velocity.dy).squareRoot()
+                    if Double(speed) > SettledSnow.knockOffSpeed { entry.pile.clear() }
                     entry.frame = frame
                     entry.lastSeen = now
                     windowPiles[window.id] = entry
@@ -170,7 +179,8 @@ final class SettledSnow {
                     windowPiles[window.id] = (pile, frame, now)
                 }
                 hosts.append(Host(key: .window(window.id), minX: Double(frame.minX), edgeY: Double(frame.maxY),
-                                  width: Double(frame.width), occluders: windows[..<index].map(\.frame)))
+                                  width: Double(frame.width), occluders: windows[..<index].map(\.frame),
+                                  velocity: SIMD2(Float(window.velocity.dx), Float(window.velocity.dy))))
             }
         }
 
@@ -231,7 +241,8 @@ final class SettledSnow {
         drawables = hosts.compactMap { host in
             guard let pile = pile(for: host.key), let segments = visible[host.key], !segments.isEmpty else { return nil }
             return PileDrawable(originX: host.minX, baselineY: host.edgeY, cellWidth: Double(pile.cellWidth),
-                                heights: pile.heights, segments: segments)
+                                heights: pile.heights, segments: segments,
+                                velocity: host.velocity, timestamp: snapshot.timestamp)
         }
         version &+= 1
     }

@@ -8,6 +8,8 @@ struct TrackedWindow: Equatable {
     let layer: Int
     /// Global Cocoa coordinates (origin at the bottom-left of the main display, y up).
     let frame: CGRect
+    /// Points per second, from the last two polls. Zero for a window seen for the first time.
+    var velocity: CGVector = .zero
 }
 
 struct WindowSnapshot {
@@ -31,7 +33,10 @@ final class WindowTracker {
     private var running = false
     private var generation = 0
     private var lastFrames: [CGWindowID: CGRect] = [:]
+    private var lastPoll: CFTimeInterval = 0
     private var fastUntil: CFTimeInterval = 0
+    private var waitingIdle = false
+    private var mouseMonitor: Any?
 
     static let idleInterval: Double = 1.0 / 10
     static let activeInterval: Double = 1.0 / 60
@@ -45,9 +50,18 @@ final class WindowTracker {
             generation += 1
             poll(generation: generation)
         }
+        // A mouse press or drag usually means a window is about to move: poll fast straight away
+        // instead of waiting up to a tenth of a second to notice. Mouse monitoring needs no permission.
+        if mouseMonitor == nil {
+            mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged]) { [weak self] _ in
+                self?.boost()
+            }
+        }
     }
 
     func stop() {
+        if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
+        mouseMonitor = nil
         queue.async { [self] in
             running = false
             generation += 1
@@ -55,23 +69,45 @@ final class WindowTracker {
         }
     }
 
+    private func boost() {
+        queue.async { [self] in
+            guard running else { return }
+            fastUntil = CACurrentMediaTime() + WindowTracker.activeHold
+            if waitingIdle {
+                // Cancel the slow poll that is pending and poll now.
+                generation += 1
+                poll(generation: generation)
+            }
+        }
+    }
+
     private func poll(generation token: Int) {
         guard running, token == generation else { return }
-        let snapshot = read()
+        var snapshot = read()
         let now = snapshot.timestamp
+        let elapsed = now - lastPoll
+        lastPoll = now
 
         var moved = false
         var frames: [CGWindowID: CGRect] = [:]
-        for window in snapshot.windows {
+        for i in snapshot.windows.indices {
+            let window = snapshot.windows[i]
             frames[window.id] = window.frame
-            if let old = lastFrames[window.id], old != window.frame { moved = true }
+            guard let old = lastFrames[window.id], old != window.frame else { continue }
+            moved = true
+            if elapsed > 0.001 && elapsed < 0.25 {
+                snapshot.windows[i].velocity = CGVector(dx: (window.frame.minX - old.minX) / elapsed,
+                                                        dy: (window.frame.maxY - old.maxY) / elapsed)
+            }
         }
         lastFrames = frames
         if moved { fastUntil = now + WindowTracker.activeHold }
 
         DispatchQueue.main.async { [weak self] in self?.onSnapshot?(snapshot) }
 
-        let interval = now < fastUntil ? WindowTracker.activeInterval : WindowTracker.idleInterval
+        let fast = now < fastUntil
+        waitingIdle = !fast
+        let interval = fast ? WindowTracker.activeInterval : WindowTracker.idleInterval
         queue.asyncAfter(deadline: .now() + interval) { [weak self] in self?.poll(generation: token) }
     }
 

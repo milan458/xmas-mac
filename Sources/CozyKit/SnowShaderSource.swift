@@ -98,11 +98,12 @@ public enum SnowShaderSource {
 
     vertex PileOut pile_vertex(uint vid [[vertex_id]],
                                const device PileVertex *vertices [[buffer(0)]],
-                               constant PileUniforms &u [[buffer(1)]])
+                               constant PileUniforms &u [[buffer(1)]],
+                               constant float2 &offset [[buffer(2)]])
     {
         float4 p = vertices[vid].p;
         PileOut o;
-        o.position = float4(p.xy / u.viewSize * 2.0f - 1.0f, 0.0f, 1.0f);
+        o.position = float4((p.xy + offset) / u.viewSize * 2.0f - 1.0f, 0.0f, 1.0f);
         o.localY = p.z;
         o.height = p.w;
         return o;
@@ -123,7 +124,7 @@ public enum SnowShaderSource {
         float edge = saturate((h - y) / kFeather + 0.5f);
         float t = saturate(y / max(h, 0.001f));
         float3 c = mix(float3(0.78f, 0.83f, 0.90f), float3(1.0f), smoothstep(0.0f, 0.55f, t));
-        float a = edge * saturate(h * 1.5f) * u.opacity;
+        float a = edge * saturate(h * 3.0f) * u.opacity;
         return float4(c * a, a);
     }
     """

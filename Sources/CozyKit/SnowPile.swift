@@ -24,6 +24,9 @@ public struct SnowPile {
     static let bumpKernel: [Float] = [0.3, 0.7, 1.0, 0.7, 0.3]
     /// Angle of repose: the largest height step allowed between neighbouring cells.
     static let maxStep: Float = 0.45
+    /// Share of new snow laid down evenly; the rest lands as bumps. The even part makes the strip
+    /// continuous within a second or two, the bumps keep its top irregular.
+    static let evenShare: Float = 0.5
 
     public init(width: Double, cellWidth: Float = 2, maxHeight: Float, cornerRadius: Float, seed: UInt64) {
         self.cellWidth = cellWidth
@@ -73,8 +76,15 @@ public struct SnowPile {
         let visibleCells = visible.reduce(0) { $0 + $1.count }
         guard dt > 0, rate > 0, visibleCells > 0 else { return }
 
+        let even = rate * dt * SnowPile.evenShare
+        for segment in visible {
+            for i in segment where caps[i] > 0 {
+                heights[i] = min(caps[i], heights[i] + even * max(0, 1 - heights[i] / caps[i]))
+            }
+        }
+
         let bumpVolume = SnowPile.bumpPeak * SnowPile.bumpKernel.reduce(0, +)
-        let expected = rate * dt * Float(visibleCells) / bumpVolume
+        let expected = rate * dt * (1 - SnowPile.evenShare) * Float(visibleCells) / bumpVolume
         var landings = Int(expected)
         if Float.random(in: 0..<1, using: &rng) < expected - Float(landings) { landings += 1 }
 
