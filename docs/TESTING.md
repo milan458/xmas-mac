@@ -147,6 +147,10 @@ Seasons (panel picker > Seasons):
 - [ ] The season row under it: Auto follows the calendar (winter in December). Spring: petals and blossoms
       flutter down; Summer: fireflies; Autumn: leaves. Petals and leaves rest on the bottom edge, then fade.
 - [ ] Switching from winter to another season melts the snow lying on windows and the ground.
+- [ ] Each season shows two pictures that change by the day: one on the left of the front window's top
+      (spring: bluebird, nest or ladybird; summer: lemonade, ice cream or sun hat; autumn: acorns, mushrooms or
+      squirrel) and one in the bottom left (tulips, bunny, daisies / sunflower, watermelon, beach ball /
+      pumpkin, hedgehog, leaf pile). Summer also has three butterflies flapping across the screen.
 
 Pointer, plough and sound:
 - [ ] Flick the pointer through the falling snow: the flakes part around it. Slow moves do nothing.

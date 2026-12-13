@@ -62,6 +62,20 @@ cropped with a 6 px margin and scaled to the size below.
 
 The day each advent picture appears is in `CozyKit/Extras.swift` (`Advent.items`).
 
+### Fourth batch: season pictures (343 credits)
+
+Four sheets the same way (Seedream, 2K 16:9, 82 credits each); the summer sheet came back with a background
+and went through birefnet background removal (15 credits). Split with the same script.
+
+| Files | Sheet prompt (abridged) | Size |
+|---|---|---|
+| `season_{bluebird,tulips,ladybird,bunny,daisies,nest}.png` | six spring things: bluebird on a budding twig, tulips in a pot, ladybird on a leaf, sitting bunny, daisies, nest with blue eggs | 256 |
+| `season_{sunflower,lemonade,watermelon,beachball,sunhat,icecream}.png` | six summer things | 256 |
+| `season_{pumpkin,acorns,mushrooms,hedgehog,squirrel,leafpile}.png` | six autumn things | 256 |
+| `butterfly_1..6.png` | six butterflies from above, wings open: monarch, morpho, swallowtail, cabbage white, red admiral, peacock | 160 |
+
+Where they go is in `ExtrasSystem.seasonDecor`.
+
 ## Still drawn in code
 
 | Piece | Where in code | Suggested prompt (after the shared prefix) |

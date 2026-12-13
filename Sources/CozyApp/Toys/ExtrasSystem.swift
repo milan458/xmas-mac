@@ -196,6 +196,7 @@ final class ExtrasSystem {
         appendSeason(index: index, screen: screen, now: now, textures: textures, into: sprites)
 
         if index == 0 {
+            appendSeasonDecor(screen: screen, now: now, textures: textures, local: local, into: sprites)
             appendAdvent(screen: screen, now: now, textures: textures, local: local, into: sprites)
             for spark in fireworks.sparks {
                 let colour = Fireworks.palette[spark.hue % Fireworks.palette.count]
@@ -273,6 +274,78 @@ final class ExtrasSystem {
                                    color: SIMD4(0, 0, 0, 0.35 * alpha)))
         sprites.add(SpriteInstance(center: SIMD2(b.x, b.y + h * breathe / 2), size: SIMD2(w, h * breathe), mode: .texture,
                                    color: SIMD4(1, 1, 1, alpha)), texture: texture)
+    }
+
+    // MARK: Season pictures
+
+    /// One picture on the front window's top (left side) and one in the bottom-left corner, changing
+    /// daily; butterflies in summer. Winter has its Christmas decorations instead.
+    private static let seasonDecor: [Season: (window: [String], ground: [String])] = [
+        .spring: (["season_bluebird", "season_nest", "season_ladybird"], ["season_tulips", "season_bunny", "season_daisies"]),
+        .summer: (["season_lemonade", "season_icecream", "season_sunhat"], ["season_sunflower", "season_watermelon", "season_beachball"]),
+        .autumn: (["season_acorns", "season_mushrooms", "season_squirrel"], ["season_pumpkin", "season_hedgehog", "season_leafpile"]),
+    ]
+
+    private func appendSeasonDecor(screen: CGRect, now: CFTimeInterval, textures: TextureLibrary,
+                                   local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
+        guard let season, let decor = ExtrasSystem.seasonDecor[season] else { return }
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
+        func size(_ texture: MTLTexture, height: Float, maxWidth: Float) -> SIMD2<Float> {
+            let aspect = Float(texture.width) / Float(texture.height)
+            var h = height, w = h * aspect
+            if w > maxWidth { w = maxWidth; h = w / aspect }
+            return SIMD2(w, h)
+        }
+        func place(_ texture: MTLTexture, base: SIMD2<Float>, size: SIMD2<Float>) {
+            sprites.add(SpriteInstance(center: SIMD2(base.x, base.y + 2), size: SIMD2(size.x * 0.95, 7), mode: .shadow,
+                                       color: SIMD4(0, 0, 0, 0.35)))
+            sprites.add(SpriteInstance(center: SIMD2(base.x, base.y + size.y / 2), size: size, mode: .texture), texture: texture)
+        }
+
+        // On the window: left part of the front window's top, riding with it.
+        if let texture = textures.texture(named: decor.window[day % decor.window.count]),
+           let host = hostWindow(in: snapshot.windows, screen: screen, spotX: { $0.minX + max(70, $0.width * 0.2) }) {
+            let frame = host.frame
+            var b = local(SIMD2(Double(frame.minX) + max(70, Double(frame.width) * 0.2), Double(frame.maxY) - 1))
+            let v = SIMD2(Float(host.velocity.dx), Float(host.velocity.dy))
+            if v != .zero, now - snapshot.timestamp < 0.12 { b += v * Float(now - snapshot.timestamp + 1.0 / 60) }
+            place(texture, base: b, size: size(texture, height: 56, maxWidth: 80))
+        }
+        // In the bottom-left corner of the main screen.
+        if let texture = textures.texture(named: decor.ground[day % decor.ground.count]) {
+            let x = Double(screen.minX) + Double(screen.width) * 0.12
+            place(texture, base: local(SIMD2(x, Double(screen.minY) + 4)), size: size(texture, height: 84, maxWidth: 110))
+        }
+        guard season == .summer else { return }
+        // Butterflies wander across, flapping.
+        let w = Float(screen.width), h = Float(screen.height)
+        let t = now - startTime
+        for i in 0..<3 {
+            guard let texture = textures.texture(named: "butterfly_\((i + day) % 6 + 1)") else { continue }
+            let speed = 38.0 + Double(i) * 11
+            let span = Double(w) + 200
+            let x = Float((t * speed + Double(i) * 700).truncatingRemainder(dividingBy: span)) - 100
+            let y = h * (0.25 + 0.18 * Float(i)) + Float(sin(t * 0.7 + Double(i) * 2) * 60 + sin(t * 2.3 + Double(i)) * 14)
+            let flap = Float(0.25 + 0.75 * abs(cos(t * 11 + Double(i) * 1.3)))
+            let side: Float = 30
+            let aspect = Float(texture.width) / Float(texture.height)
+            sprites.add(SpriteInstance(center: SIMD2(x, y), size: SIMD2(side * aspect * flap, side), mode: .texture,
+                                       rotation: -0.35 + Float(sin(t * 0.7 + Double(i))) * 0.15), texture: texture)
+        }
+    }
+
+    /// The front window with room above it at `spotX`, not hidden there by a window in front.
+    private func hostWindow(in windows: [TrackedWindow], screen: CGRect, spotX: (CGRect) -> CGFloat) -> TrackedWindow? {
+        for (index, window) in windows.enumerated() {
+            let frame = window.frame
+            guard window.layer == 0, frame.width >= 300, frame.height >= 120,
+                  frame.midX >= screen.minX, frame.midX < screen.maxX,
+                  frame.maxY + 90 <= screen.maxY, frame.maxY > screen.minY + 60 else { continue }
+            let spot = CGPoint(x: spotX(frame), y: frame.maxY + 20)
+            if windows[..<index].contains(where: { $0.frame.contains(spot) }) { continue }
+            return window
+        }
+        return nil
     }
 
     /// The front window with room above it, kept while it stays usable so the picture does not jump.
