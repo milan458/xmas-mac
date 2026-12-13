@@ -1,3 +1,4 @@
+import CozyKit
 import AppKit
 import MetalKit
 
@@ -60,7 +61,8 @@ final class ScreenOverlay {
         renderer.tuning = SnowRenderer.Tuning(intensity: config.intensity,
                                               speedMultiplier: config.speedMultiplier,
                                               swayScale: config.swayScale,
-                                              gustScale: config.gustScale)
+                                              gustScale: config.gustScale,
+                                              precipitation: config.precipitation)
         renderer.targetOpacity = config.enabled ? 1 : 0
         if config.enabled && !window.isVisible {
             window.orderFrontRegardless()

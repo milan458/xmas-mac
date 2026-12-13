@@ -26,7 +26,8 @@ public struct SnowUniforms: Equatable {
     public var opacity: Float
     /// Multiplier on sway amplitude (Reduce Motion lowers it).
     public var swayScale: Float
-    public var padding: Float = 0
+    /// 0 draws snowflakes, 1 draws rain streaks from the same instances.
+    public var rain: Float = 0
 
     public init(viewSize: SIMD2<Float>, margin: SIMD2<Float>, fallOffset: SIMD4<Float>,
                 windOffset: SIMD4<Float>, swayTime: Float, opacity: Float, swayScale: Float) {

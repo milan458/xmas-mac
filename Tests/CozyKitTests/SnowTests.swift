@@ -110,6 +110,7 @@ final class SnowTests: XCTestCase {
         XCTAssertNotNil(library.makeFunction(name: SnowShaderSource.pileFragmentFunction))
         XCTAssertNotNil(library.makeFunction(name: SnowShaderSource.chunkVertexFunction))
         XCTAssertNotNil(library.makeFunction(name: SnowShaderSource.chunkFragmentFunction))
+        XCTAssertNotNil(library.makeFunction(name: SnowShaderSource.rainFragmentFunction))
     }
     #endif
 }

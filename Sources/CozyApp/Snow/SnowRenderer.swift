@@ -11,6 +11,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         var speedMultiplier: Double = 1
         var swayScale: Double = 1
         var gustScale: Double = 1
+        var precipitation: Precipitation = .snow
     }
 
     var tuning = Tuning()
@@ -102,8 +103,9 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         let margin = SnowPreset.margin
         let wrapSize = SIMD2(Double(viewSize.width) + 2 * Double(margin.x),
                              Double(viewSize.height) + 2 * Double(margin.y))
+        let raining = tuning.precipitation == .rain
         motion.advance(dt: dt,
-                       speedMultiplier: tuning.speedMultiplier,
+                       speedMultiplier: tuning.speedMultiplier * (raining ? 12 : 1),
                        windVelocity: wind.velocity(at: motion.clock, gustScale: tuning.gustScale),
                        layers: layers,
                        wrapSize: wrapSize)
@@ -130,11 +132,12 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             drawChunks(encoder: encoder)
         }
 
-        if opacity > 0 {
+        if opacity > 0 && tuning.precipitation != .none {
             var uniforms = motion.uniforms(viewSize: SIMD2(Float(viewSize.width), Float(viewSize.height)),
                                            opacity: Float(opacity),
-                                           swayScale: Float(tuning.swayScale))
-            encoder.setRenderPipelineState(pipeline.renderState)
+                                           swayScale: Float(raining ? 0 : tuning.swayScale),
+                                           rain: raining)
+            encoder.setRenderPipelineState(raining ? pipeline.rainState : pipeline.renderState)
             encoder.setVertexBuffer(flakeBuffer, offset: 0, index: 0)
             encoder.setVertexBytes(&uniforms, length: MemoryLayout<SnowUniforms>.stride, index: 1)
             let stride = MemoryLayout<FlakeInstance>.stride

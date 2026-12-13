@@ -16,6 +16,7 @@ final class AppSettings: ObservableObject {
         static let showCampfire = "showCampfire"
         static let showLights = "showLights"
         static let fadeDuringCalls = "fadeDuringCalls"
+        static let weather = "weather"
         static let excludedApps = "excludedApps"
         static let disabledDisplays = "disabledDisplays"
     }
@@ -76,6 +77,23 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(disabledDisplays, forKey: Key.disabledDisplays) }
     }
 
+    enum Weather: String, CaseIterable, Identifiable {
+        case snow, rain, live
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .snow: return "Snow"
+            case .rain: return "Rain"
+            case .live: return "Live"
+            }
+        }
+    }
+
+    /// What falls: always snow, always rain, or the forecast where you are.
+    @Published var weather: Weather {
+        didSet { defaults.set(weather.rawValue, forKey: Key.weather) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaults.register(defaults: [
@@ -89,6 +107,7 @@ final class AppSettings: ObservableObject {
             Key.showCampfire: false,
             Key.showLights: false,
             Key.fadeDuringCalls: true,
+            Key.weather: Weather.snow.rawValue,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
@@ -100,6 +119,7 @@ final class AppSettings: ObservableObject {
         showCampfire = defaults.bool(forKey: Key.showCampfire)
         showLights = defaults.bool(forKey: Key.showLights)
         fadeDuringCalls = defaults.bool(forKey: Key.fadeDuringCalls)
+        weather = Weather(rawValue: defaults.string(forKey: Key.weather) ?? "") ?? .snow
         excludedApps = defaults.stringArray(forKey: Key.excludedApps) ?? []
         disabledDisplays = defaults.stringArray(forKey: Key.disabledDisplays) ?? []
     }

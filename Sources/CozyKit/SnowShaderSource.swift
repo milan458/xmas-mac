@@ -11,6 +11,7 @@ public enum SnowShaderSource {
     public static let pileFragmentFunction = "pile_fragment"
     public static let chunkVertexFunction = "chunk_vertex"
     public static let chunkFragmentFunction = "chunk_fragment"
+    public static let rainFragmentFunction = "rain_fragment"
 
     public static let metal = """
     #include <metal_stdlib>
@@ -29,7 +30,7 @@ public enum SnowShaderSource {
         float swayTime;
         float opacity;
         float swayScale;
-        float padding;
+        float rain;
     };
 
     struct FlakeOut {
@@ -60,13 +61,30 @@ public enum SnowShaderSource {
         x -= u.margin.x;
 
         float2 corner = float2((vid & 1u) ? 1.0f : -1.0f, (vid & 2u) ? 1.0f : -1.0f);
-        float2 p = float2(x, y) + corner * (0.5f * f.a.z * kQuadScale);
-
+        float2 p;
         FlakeOut o;
+        if (u.rain > 0.5f) {
+            // A thin streak, longer for nearer (bigger, faster) drops.
+            float width = max(0.9f, f.a.z * 0.32f);
+            float streak = f.a.z * 6.0f + 10.0f;
+            p = float2(x, y) + corner * float2(width, streak * 0.5f);
+            o.uv = corner;
+        } else {
+            p = float2(x, y) + corner * (0.5f * f.a.z * kQuadScale);
+            o.uv = corner * kQuadScale;
+        }
         o.position = float4(p / u.viewSize * 2.0f - 1.0f, 0.0f, 1.0f);
-        o.uv = corner * kQuadScale;
         o.alpha = f.b.w * u.opacity;
         return o;
+    }
+
+    // Rain: a pale streak, brightest at its leading (lower) end.
+    fragment float4 rain_fragment(FlakeOut in [[stage_in]])
+    {
+        float across = 1.0f - smoothstep(0.2f, 1.0f, abs(in.uv.x));
+        float along = mix(1.0f, 0.1f, in.uv.y * 0.5f + 0.5f);
+        float a = across * along * in.alpha * 0.6f;
+        return float4(float3(0.78f, 0.83f, 0.9f) * a, a);
     }
 
     // Plain white soft disc, premultiplied alpha.

@@ -1,3 +1,4 @@
+import CozyKit
 import AppKit
 import Combine
 import MetalKit
@@ -16,6 +17,7 @@ struct OverlayConfig: Equatable {
     /// Why the snow is hidden for now (a call, an excluded app), if it is.
     var pausedReason: String?
     var disabledDisplays: [String]
+    var precipitation: Precipitation
     var framesPerSecond: Int
     var speedMultiplier: Double
     var swayScale: Double
@@ -31,6 +33,19 @@ struct OverlayConfig: Equatable {
             pausedReason = nil
         }
         disabledDisplays = settings.disabledDisplays
+        var userIntensity = settings.intensity
+        switch settings.weather {
+        case .snow: precipitation = .snow
+        case .rain: precipitation = .rain
+        case .live:
+            if let live = WeatherService.shared.current {
+                precipitation = live.precipitation
+                // The slider scales the forecast: Light to Blizzard is a quarter to double.
+                userIntensity = min(1, live.intensity * (0.25 + settings.intensity * 1.75))
+            } else {
+                precipitation = .snow
+            }
+        }
         enabled = settings.snowEnabled && !screensAsleep && pausedReason == nil
         behindWindows = settings.behindWindows
         pileOnWindows = settings.pileOnWindows
@@ -41,7 +56,7 @@ struct OverlayConfig: Equatable {
         showLights = settings.showLights
 
         // Low Power Mode: fewer flakes. Low Power Mode or battery: 30 fps.
-        intensity = conditions.lowPowerMode ? min(settings.intensity, 0.5) : settings.intensity
+        intensity = conditions.lowPowerMode ? min(userIntensity, 0.5) : userIntensity
         framesPerSecond = (conditions.lowPowerMode || conditions.onBattery) ? 30 : 60
 
         // Reduce Motion: slower, steadier fall.
@@ -127,7 +142,8 @@ final class OverlayManager {
         // objectWillChange fires before the new value is stored; hopping to the next run loop pass
         // means the config is read after the change.
         settings.objectWillChange
-            .merge(with: conditions.objectWillChange, CallMonitor.shared.objectWillChange, FrontApp.shared.objectWillChange)
+            .merge(with: conditions.objectWillChange, CallMonitor.shared.objectWillChange, FrontApp.shared.objectWillChange,
+                   WeatherService.shared.objectWillChange)
             .receive(on: RunLoop.main)
             .sink { [weak self] in self?.applyConfig() }
             .store(in: &cancellables)
@@ -166,6 +182,8 @@ final class OverlayManager {
         settled.behindWindows = current.behindWindows
         settled.pileOnWindows = current.pileOnWindows
         settled.snowing = current.enabled
+        settled.precipitation = current.precipitation
+        WeatherService.shared.active = settings.snowEnabled && settings.weather == .live
         toys.showTree = current.showTree
         toys.showGift = current.showGift
         toys.showCampfire = current.showCampfire

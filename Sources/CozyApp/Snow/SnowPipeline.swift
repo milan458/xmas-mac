@@ -13,19 +13,22 @@ final class SnowPipeline {
     let pileState: MTLRenderPipelineState
     /// Clumps falling off windows.
     let chunkState: MTLRenderPipelineState
+    /// Rain streaks: the flake vertex shader with a streak fragment.
+    let rainState: MTLRenderPipelineState
     /// Toys, glows, shadows, snowballs and full-screen effects.
     let spriteState: MTLRenderPipelineState
     let linearSampler: MTLSamplerState
     let textures: TextureLibrary
 
     private init(device: MTLDevice, queue: MTLCommandQueue, renderState: MTLRenderPipelineState,
-                 pileState: MTLRenderPipelineState, chunkState: MTLRenderPipelineState,
+                 pileState: MTLRenderPipelineState, chunkState: MTLRenderPipelineState, rainState: MTLRenderPipelineState,
                  spriteState: MTLRenderPipelineState, linearSampler: MTLSamplerState) {
         self.device = device
         self.queue = queue
         self.renderState = renderState
         self.pileState = pileState
         self.chunkState = chunkState
+        self.rainState = rainState
         self.spriteState = spriteState
         self.linearSampler = linearSampler
         self.textures = TextureLibrary(device: device)
@@ -45,6 +48,9 @@ final class SnowPipeline {
             let chunks = try makeState(device: device, library: library, label: "Falling clumps",
                                        vertex: SnowShaderSource.chunkVertexFunction,
                                        fragment: SnowShaderSource.chunkFragmentFunction)
+            let rain = try makeState(device: device, library: library, label: "Rain",
+                                     vertex: SnowShaderSource.vertexFunction,
+                                     fragment: SnowShaderSource.rainFragmentFunction)
             let spriteLibrary = try device.makeLibrary(source: SpriteShaderSource.metal, options: nil)
             let sprites = try makeState(device: device, library: spriteLibrary, label: "Sprites",
                                         vertex: SpriteShaderSource.vertexFunction,
@@ -57,7 +63,7 @@ final class SnowPipeline {
             samplerDescriptor.tAddressMode = .clampToEdge
             guard let sampler = device.makeSamplerState(descriptor: samplerDescriptor) else { return nil }
             return SnowPipeline(device: device, queue: queue, renderState: flakes, pileState: piles, chunkState: chunks,
-                                spriteState: sprites, linearSampler: sampler)
+                                rainState: rain, spriteState: sprites, linearSampler: sampler)
         } catch {
             NSLog("CozyApp: failed to build the snow pipeline: \(error)")
             return nil

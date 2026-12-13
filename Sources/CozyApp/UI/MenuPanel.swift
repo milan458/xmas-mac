@@ -1,3 +1,4 @@
+import CozyKit
 import AppKit
 import SwiftUI
 
@@ -6,6 +7,7 @@ struct MenuPanel: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var conditions: SystemConditions
     @ObservedObject var calls = CallMonitor.shared
+    @ObservedObject var weather = WeatherService.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -18,9 +20,23 @@ struct MenuPanel: View {
                     .labelsHidden()
             }
 
+            Picker("Weather", selection: $settings.weather) {
+                ForEach(AppSettings.Weather.allCases) { weather in
+                    Text(weather.title).tag(weather)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .disabled(!settings.snowEnabled)
+            if settings.weather == .live {
+                Text(liveStatus)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Snowfall")
+                    Text(settings.weather == .rain ? "Rainfall" : "Snowfall")
                     Spacer()
                     Text(intensityName)
                         .foregroundStyle(.secondary)
@@ -113,6 +129,16 @@ struct MenuPanel: View {
         }
         .padding(14)
         .frame(width: 320)
+    }
+
+    private var liveStatus: String {
+        switch weather.status {
+        case .idle, .locating: return "Finding your approximate location…"
+        case .denied: return "Location is off for this app. Allow it in System Settings > Privacy & Security > Location Services."
+        case .loading: return "Getting the forecast…"
+        case .ready(let state): return "Now: \(state.summary). Forecast from MET Norway."
+        case .failed(let message): return "\(message). Showing snow."
+        }
     }
 
     private var intensityName: String {

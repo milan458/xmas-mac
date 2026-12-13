@@ -46,13 +46,15 @@ public struct SnowMotion {
     }
 
     public func uniforms(viewSize: SIMD2<Float>, opacity: Float, swayScale: Float,
-                         margin: SIMD2<Float> = SnowPreset.margin) -> SnowUniforms {
-        SnowUniforms(viewSize: viewSize,
-                     margin: margin,
-                     fallOffset: SIMD4<Float>(fall),
-                     windOffset: SIMD4<Float>(drift),
-                     swayTime: Float(swayTime),
-                     opacity: opacity,
-                     swayScale: swayScale)
+                         margin: SIMD2<Float> = SnowPreset.margin, rain: Bool = false) -> SnowUniforms {
+        var uniforms = SnowUniforms(viewSize: viewSize,
+                                    margin: margin,
+                                    fallOffset: SIMD4<Float>(fall),
+                                    windOffset: SIMD4<Float>(drift),
+                                    swayTime: Float(swayTime),
+                                    opacity: opacity,
+                                    swayScale: swayScale)
+        uniforms.rain = rain ? 1 : 0
+        return uniforms
     }
 }

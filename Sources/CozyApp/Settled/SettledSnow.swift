@@ -98,6 +98,9 @@ final class SettledSnow {
             rebuild()
         }
     }
+    /// Rain melts the piles instead of adding to them; no precipitation leaves them alone.
+    var precipitation: Precipitation = .snow
+
     var behindWindows = false {
         didSet { if behindWindows != oldValue { rebuild() } }
     }
@@ -190,6 +193,16 @@ final class SettledSnow {
         let boost = now - startTime < SettledSnow.launchBoostDuration ? SettledSnow.launchBoost : 1
         let rate = SettledSnow.baseRate * Float(intensity) * boost
         let dt = Float(SettledSnow.tickInterval)
+        switch precipitation {
+        case .snow: break
+        case .rain:
+            // About a point every two seconds in steady rain: a full ground drift melts in a few minutes.
+            meltAll(0.5 * Float(max(intensity, 0.3)) * dt)
+            publish()
+            return
+        case .none:
+            return
+        }
 
         for host in hosts {
             guard let segments = visible[host.key], !segments.isEmpty else { continue }

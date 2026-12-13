@@ -24,6 +24,10 @@
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSLocationUsageDescription</key>
+	<string>Live forecast uses your approximate location to show the weather where you are. It is rounded to about a kilometre and sent only to MET Norway's forecast service.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Live forecast uses your approximate location to show the weather where you are. It is rounded to about a kilometre and sent only to MET Norway's forecast service.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSPrincipalClass</key>
