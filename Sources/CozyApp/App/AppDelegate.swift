@@ -16,5 +16,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         overlayManager = manager
         manager.start()
+        FolderIcons.shared.start()
     }
 }

@@ -220,6 +220,39 @@ private struct FolderIconSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            Section {
+                HStack {
+                    Button("Dress Desktop, Documents and Downloads") {
+                        let result = icons.dressHomeFolders(style: style)
+                        message = result.failed == 0
+                            ? "Done: \(result.done) folders."
+                            : "Done: \(result.done) folders. \(result.failed) couldn't be changed."
+                    }
+                    Spacer()
+                }
+                Toggle(isOn: $icons.autoDressDesktop) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Dress new Desktop folders")
+                        Text("New folders on the Desktop get the \(icons.autoStyle.title.lowercased()) icon.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if icons.autoDressDesktop {
+                    Picker("Style for new folders", selection: $icons.autoStyle) {
+                        ForEach(FolderStyle.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+                Toggle("Put icons back after the holidays", isOn: $icons.restoreAfterHolidays)
+                if icons.restoreAfterHolidays {
+                    DatePicker("On", selection: $icons.restoreDate, displayedComponents: .date)
+                }
+            } header: {
+                Text("Automatic")
+            } footer: {
+                Text("Only folders directly inside these places. Code projects, apps and hidden folders are left alone. macOS may ask once to let the app see each place.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
             if !icons.dressed.isEmpty {
                 Section("Dressed folders") {
                     ForEach(icons.dressed.keys.sorted(), id: \.self) { path in
