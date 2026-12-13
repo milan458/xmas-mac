@@ -1,33 +1,93 @@
 # Release plan: notarisation, payments, updates, What's New, website
 
-Written 13 Dec 2026. Nothing here is built yet except where it says so. "CozyApp" and
-`com.example.cozyapp` are still placeholders: the name, bundle id and domain come first, because the
-certificate, the Dodo brand, the update feed and the website all carry them.
+Written 13 Dec 2026, updated the same day with the owner's decisions. Nothing here is built yet except
+where it says so. "CozyApp" and `com.example.cozyapp` are still placeholders: the name, bundle id and
+domain come first, because the certificate, the Dodo brand, the update feed and the website all carry
+them.
 
-## 0. Decisions only the owner can make (blocking)
+## 0. Decisions
 
-| # | Decision | Why it blocks | Suggested default |
-|---|---|---|---|
-| 1 | Product name, bundle id, domain | Signed into the app, the update feed URL and the website; changing them later breaks updates | Name first; bundle id `com.<yourcompany>.<name>`; a `.app` or `.com` domain |
-| 2 | Apple Developer Program ($99/year) | No notarisation without it; buyers would have to bypass Gatekeeper | Join as an organisation if you have one (the name shows as the developer) |
-| 3 | Trial | Decides the first-run flow | 7 days, everything works, then snow pauses with a "Buy" sheet |
-| 4 | Macs per key | Dodo activation limit | 3 (your other products use 3 and 5) |
-| 5 | Refund window | Website terms and Dodo settings | 14 days, no questions |
-| 6 | Intel Macs | The build is universal today; dropping Intel halves the test matrix | Keep universal: it costs nothing so far |
-| 7 | Support email | Website, Dodo brand, MET Norway weather contact | One address used for all three |
+Made by the owner:
 
-## 1. Notarisation (Apple)
+| Decision | Answer |
+|---|---|
+| Plans | **Personal**: 2 Macs, $9.99 (shown against $19.99). **Family Pack**: up to 6 Macs, $29.99. One-time, every 1.x update included. |
+| Trial | None (CozyMac has none either). Buy, then download and activate. |
+| Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
+| Intel Macs | Not decided; the build stays universal, which costs nothing so far. |
 
-What the owner does once:
-1. Join the Apple Developer Program.
-2. In Xcode > Settings > Accounts (or developer.apple.com), create a **Developer ID Application**
-   certificate. Export it with its private key as a .p12 with a password.
-3. In App Store Connect > Users and Access > Integrations, create an **App Store Connect API key**
-   (role Developer) for `notarytool`. Download the .p8 once; note the Key ID and Issuer ID.
-4. Add GitHub Actions secrets: `DEVELOPER_ID_P12` (base64), `DEVELOPER_ID_P12_PASSWORD`,
-   `NOTARY_KEY_P8` (base64), `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID`.
+Still open:
 
-What CI then does on every release tag (I build this):
+| Decision | Why it blocks | Suggested |
+|---|---|---|
+| Product name, bundle id, domain | Signed into the app, the update feed URL and the website; changing them later breaks updates | Name first; bundle id `info.inertiaprojects.<name>` or `com.<domain>.<name>` |
+| Refund window | Website terms; Dodo's brand check wants a refund policy page | 14 days, no questions asked. CozyMac publishes none that we could find; having one builds trust at this price |
+| Apple Developer Program | No notarisation without it | Steps in section 1 |
+
+**About the crossed-out $19.99.** In the EU (Omnibus Directive), the UK and under US FTC guidance, a
+struck-through "was" price must be a real earlier price. In the EU it must be the lowest price charged
+in the 30 days before the reduction. Showing $19.99 that was never charged risks complaints and payment
+disputes. Safe ways to do it:
+- Label it as a launch offer, "Launch price $9.99 · regular $19.99", and really move to $19.99 on a set
+  date (for example after the holidays).
+- Or compare against the Family Pack per Mac, without a strike-through.
+
+The website shows the strike-through; the Dodo product is priced $9.99, so checkout shows what is
+charged.
+
+## 1. Apple Developer Program and notarisation
+
+### Owner: enrol (once)
+
+1. Choose **Individual** or **Organisation**.
+   - Individual: fastest (usually approved within 2 days). The developer name shown is your own name.
+   - Organisation: shows "Inertia Projects", but needs a registered legal entity, a free D-U-N-S
+     number for it (dnb.com; Apple's lookup tool is on the enrolment page; issuing can take up to
+     about 5 business days), a website on the organisation's domain, and Apple may phone to verify.
+2. Use an Apple ID with two-factor authentication on. Enrol in the **Apple Developer** app on a Mac
+   or iPhone (Account > Enroll), or at developer.apple.com/programs/enroll.
+3. Pay $99 a year. Wait for the "Welcome to the Apple Developer Program" email.
+
+### Owner: Developer ID certificate (Account Holder only)
+
+With Xcode:
+1. Xcode > Settings > Accounts > add your Apple ID > select the team > **Manage Certificates…**
+2. **+** > **Developer ID Application**.
+3. Export it: open **Keychain Access** > My Certificates > right-click "Developer ID Application: …" >
+   **Export…** > save as `.p12` with a strong password. The export must include the private key: it
+   shows as a disclosure triangle under the certificate.
+
+Without Xcode:
+1. Keychain Access > Certificate Assistant > **Request a Certificate From a Certificate Authority**,
+   with your email, "Saved to disk".
+2. developer.apple.com > Certificates > **+** > Developer ID > **Developer ID Application** (G2
+   Sub-CA) > upload the request > download > double-click to install.
+3. Export the `.p12` as above.
+
+### Owner: notarisation key
+
+1. App Store Connect > **Users and Access** > **Integrations** > **App Store Connect API** > Team Keys.
+   The first time, click Request Access.
+2. **Generate API Key**: name "notarytool", access **Developer**. Download the `.p8`; it can be
+   downloaded only once.
+3. Note the **Key ID** (in the row) and the **Issuer ID** (above the table).
+
+### Owner: hand them to CI (never in chat)
+
+GitHub > milan458/xmas-mac > Settings > Secrets and variables > Actions > **New repository secret**:
+
+| Secret | Value |
+|---|---|
+| `DEVELOPER_ID_P12` | output of `base64 -i DeveloperID.p12 \| pbcopy` |
+| `DEVELOPER_ID_P12_PASSWORD` | the export password |
+| `NOTARY_KEY_P8` | output of `base64 -i AuthKey_XXXX.p8 \| pbcopy` |
+| `NOTARY_KEY_ID` | Key ID |
+| `NOTARY_ISSUER_ID` | Issuer ID |
+
+Keep the `.p12` and `.p8` in a password manager, not on the desktop.
+
+### CI: every release tag (I build this)
+
 1. Import the certificate into a temporary keychain.
 2. `scripts/bundle.sh` with `SIGN_IDENTITY="Developer ID Application: …"`: it already signs with the
    hardened runtime and a timestamp, the screen saver first, then the app. Sparkle's framework gets
@@ -41,32 +101,51 @@ direct sale and needed for reading window positions and setting the desktop pict
 
 ## 2. Payments and licences (Dodo Payments)
 
-Same pattern as your other products in the Dodo account (one-time price, licence-key entitlement with
-automatic fulfilment and an activation limit):
+Your Dodo account (business "Inertia Projects") already sells one-time products with a licence-key
+entitlement, so this follows the same pattern.
 
-1. **Brand** for this app (name, support email, website URL), so the card statement and emails say the
-   app's name.
-2. **Product**: one-time $9.99, tax category digital products, licence-key entitlement, automatic
-   fulfilment, activation limit from decision 4, and an activation message such as "Open the app,
-   click Enter Licence, and paste this key."
-3. **Checkout link** on the website's Buy button. Dodo is the merchant of record, so it handles tax/VAT,
-   receipts and refunds.
-4. **In the app** (I build this):
-   - First launch starts the trial; the panel shows "Trial: N days left · Buy · Enter licence".
-   - Enter licence: the key goes to Dodo's public licence **activate** endpoint with the Mac's name as
-     the instance name. The key and the returned instance id go into the Keychain.
-   - On launch, at most once a week, **validate**. Offline is fine for 30 days, so a Mac without a
-     network never loses the app.
-   - Settings > Licence: shows the key's last 4 characters, and **Deactivate this Mac**, which frees the
-     seat for another Mac.
-   - A refunded or disabled key fails validation; the app goes back to the "Buy" state, but keeps the
-     user's settings.
-   - All of it is tested against `test.dodopayments.com` first, then switched to live.
-5. Later, optional: a Dodo webhook to a tiny Netlify function for "lost my key" emails. Dodo's own
-   customer portal may be enough.
+### Owner, in the Dodo dashboard (test mode first, then the same in live mode)
 
-The licence logic is platform independent, so it lives in CozyKit (key format, grace period, trial
-clock) with tests; the network and Keychain parts go in CozyApp.
+1. **Brand**: Settings > Brands > **Add brand**.
+   - Name: the product name.
+   - Support email: business@inertiaprojects.info.
+   - Website: the product site (section 5).
+   - Statement descriptor: short, e.g. the product name in capitals.
+
+   Brand verification in live mode needs the website live with privacy, terms and refund pages.
+2. **Product 1**: Products > **Create product**.
+   - Name "<Name> · 2 Macs", description "Snow and seasons on your Mac desktop. Pay once; every 1.x
+     update included. macOS 14 or later."
+   - Brand: the new brand. Pricing: **one-time**, $9.99 USD. Tax category: digital products.
+3. Under the product's **Licence keys** (entitlement):
+   - Enable it, fulfilment **automatic**, activation limit **2**, no expiry.
+   - Activation message: "Open <Name> from the menu bar, click Enter Licence Key, and paste this key."
+4. **Product 2**: the same, named "<Name> · Family Pack (6 Macs)", $29.99, activation limit **6**.
+5. **Checkout links**: on each product, copy its checkout/payment link. Add a redirect to the
+   website's "Thanks" page, which has the download button. These go on the Buy buttons.
+6. **Test a purchase** in test mode with card 4242 4242 4242 4242, any future date and any CVC. Check
+   that the email arrives with a licence key. Then refund it from Payments to see the key disabled.
+7. **Go live**: switch to live mode, repeat steps 1–5 there (test and live are separate), and send me
+   the live product ids and checkout links.
+
+I can create the test-mode brand and products myself through the connected Dodo account once the name
+is decided. You would then only do live mode.
+
+### In the app (I build this)
+
+- First launch, before snow: a small window with "Enter Licence Key", a field, **Activate**, and
+  "Buy a licence" (opens the website).
+- Activate sends the key to Dodo's public licence **activate** endpoint, with the Mac's name as the
+  instance name. Dodo enforces the 2- or 6-Mac limit. The key and the returned instance id go into the
+  Keychain. Snow starts at once.
+- On launch, at most once a week, **validate**. Offline is fine for 30 days, so a Mac without a
+  network never loses the app.
+- Settings > Licence shows the plan, the key's last 4 characters, and **Deactivate this Mac**, which
+  frees a seat for another Mac.
+- A refunded or disabled key fails validation; the app asks for a key again, and keeps the user's
+  settings.
+- Built and tested against `test.dodopayments.com` first. The platform-independent parts (key checks,
+  offline grace) live in CozyKit with tests; network and Keychain in CozyApp.
 
 ## 3. Updates (Sparkle 2)
 
@@ -78,11 +157,10 @@ Sparkle is the standard for apps sold outside the App Store.
   the private key in a GitHub secret. Every update is signed with it, so nobody can push a fake update
   even if the website were hacked.
 - Feed: `https://<domain>/appcast.xml` (`SUFeedURL`). Checks once a day in the background and installs
-  on quit, with "Check for Updates…" in the panel menu and in Settings.
-- Each release in the appcast carries its release notes (HTML), which Sparkle shows in its update
-  window.
-- Licences: every 1.x update is free (matches "pay once"). A future 2.0 could be a paid upgrade; the
-  appcast can mark 2.0 as needing a new key, so 1.x owners are not upgraded by surprise.
+  on quit, with "Check for Updates…" in the panel and in Settings.
+- Each release in the appcast carries its release notes, which Sparkle shows in its update window.
+- Every 1.x update is free (matches "pay once"). A future 2.0 could be a paid upgrade; the appcast can
+  hold 2.0 back from 1.x licences so nobody is upgraded by surprise.
 
 ## 4. What's New
 
@@ -97,18 +175,18 @@ One source, three places. `Sources/CozyApp/Resources/WhatsNew.json` lists each v
 
 ## 5. Website
 
-A static site on Netlify (as your other brands use), in this repo under `site/`, deployed by CI:
+A static site on Netlify (like your other brands), in this repo under `site/`, deployed by CI:
 
 - **Home**: a hero loop (the screen recordings made for Reels/TikTok), the features as short muted
-  loops (snow on windows, plough, Santa, bury and frost, seasons, screen saver), price, **Buy $9.99**
-  (Dodo checkout) and **Download free trial** (the DMG).
-- **Changelog** (from What's New), **Privacy** (no account, no analytics; location only for live
-  weather and rounded to about a kilometre; no screen recording, ever), **Terms and refunds**,
-  **Support** (email, and how to move a licence to a new Mac).
-- Hosts `appcast.xml` and the DMG. A DMG is about 20 MB, which Netlify serves fine. Move to a CDN
-  bucket only if traffic needs it.
-- Dodo's brand verification wants the website live with the policies on it, so the site goes up
-  before the live switch.
+  loops (snow on windows, plough, Santa, bury and frost, seasons, wallpapers, screen saver), and the two
+  plans side by side: Personal $9.99 (2 Macs) and Family Pack $29.99 (6 Macs), each with its Dodo
+  checkout button.
+- **Thanks** (after checkout): download button and "your key is in your email".
+- **Download** (for people who already bought), **Changelog** (from What's New), **Privacy** (no
+  account, no analytics; location only for live weather, rounded to about a kilometre; no screen
+  recording, ever), **Terms and refunds**, **Support** (business@inertiaprojects.info, how to move a
+  licence to a new Mac).
+- Hosts `appcast.xml` and the DMG (about 20 MB, which Netlify serves fine).
 
 ## 6. The release workflow (one tag, everything else automatic)
 
@@ -127,12 +205,11 @@ both).
 
 ## 7. Order of work
 
-1. Owner: decisions 1–7, Apple Developer account and the secrets in section 1.
+1. Owner: product name and domain; start the Apple enrolment (it can take days).
 2. Rename from the placeholder to the real name and bundle id (one commit).
-3. Release workflow with signing and notarisation; check a notarised DMG opens on a clean Mac with no
-   warnings.
-4. Sparkle and the appcast; ship 1.0.1 to yourself to test an update end to end.
-5. Licence and trial against Dodo test mode; then the Dodo brand and product.
-6. What's New sheet and the changelog.
-7. Website on Netlify; Dodo live mode once the site and policies are up.
+3. Dodo test-mode brand and products; the licence window in the app, tested end to end.
+4. Website on Netlify with the policy pages; then the Dodo live brand and products.
+5. Once Apple approves: secrets in GitHub, the release workflow, a notarised DMG checked on a clean Mac.
+6. Sparkle and the appcast; ship 1.0.1 to yourself to test an update end to end.
+7. What's New sheet and the changelog.
 8. Record the launch clips, then launch.

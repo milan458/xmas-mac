@@ -8,9 +8,9 @@ import Foundation
 final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegate {
     static let shared = WeatherService()
 
-    /// MET Norway asks every client to identify itself with a contact. Placeholder until the owner
-    /// picks the product name and a support address or site (docs/PLAN.md, section 9).
-    static let userAgent = "CozyApp/0.1 https://example.com/cozyapp"
+    /// MET Norway asks every client to identify itself with a contact: the support address the owner
+    /// chose. The product name is still the placeholder until the owner picks one.
+    static let userAgent = "CozyApp/0.1 business@inertiaprojects.info"
     static let refreshInterval: TimeInterval = 30 * 60
 
     enum Status: Equatable {
@@ -194,8 +194,8 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
                 } else if (error as? URLError)?.code == .cancelled {
                     return
                 } else {
-                    // MET answers 403 to a client it can't identify (the User-Agent contact is still a
-                    // placeholder). Open-Meteo needs no contact, so ask it instead.
+                    // MET answers 403 to a client it can't identify, and can be down or rate limited.
+                    // Open-Meteo needs no contact, so ask it instead.
                     self.fetchOpenMeteo(lat: lat, lon: lon, metCode: code)
                 }
             }
