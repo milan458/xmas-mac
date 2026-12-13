@@ -14,7 +14,7 @@ Made by the owner:
 | Trial | None (CozyMac has none either). Buy, then download and activate. |
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
 | Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
-| Hosting | Cloudflare (Pages and R2) and GitHub: section 5 |
+| Hosting | Cloudflare (Workers static site and R2) and GitHub: section 5 |
 | Intel Macs | Not decided; the build stays universal, which costs nothing so far. |
 
 Still open:
