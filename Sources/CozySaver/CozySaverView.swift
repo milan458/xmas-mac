@@ -1,15 +1,21 @@
-import CozyKit
-import MetalKit
+import AppKit
+import QuartzCore
 import ScreenSaver
 
-/// The screen saver: the app's falling snow over a night sky, with a drift building up along the
-/// bottom. Uses the same flake shader and snow model as the app (CozyKit), so it looks the same.
-/// Built as a dynamic library and wrapped in CozyApp.saver by scripts/bundle.sh.
+/// The screen saver: falling snow over a night sky, with a drift slowly building along the bottom.
+///
+/// Built only from Core Animation layers (a gradient, three depth layers of emitted flakes, and a
+/// drift shape that grows by animation). Core Animation runs it on the GPU by itself, so it does not
+/// depend on the screen saver host calling `animateOneFrame`, or on Metal inside that host, which
+/// are the fragile parts on macOS 14 and later. Built as a dynamic library and wrapped in
+/// CozyApp.saver by scripts/bundle.sh.
 @objc(CozySaverView)
 final class CozySaverView: ScreenSaverView {
-    private var metalView: MTKView?
-    private var renderer: SaverRenderer?
+    private let sky = CAGradientLayer()
+    private var emitters: [CAEmitterLayer] = []
+    private let drift = CAShapeLayer()
     private var stopObserver: NSObjectProtocol?
+    private var builtFor: CGSize = .zero
 
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
@@ -26,163 +32,158 @@ final class CozySaverView: ScreenSaverView {
     }
 
     private func setUp() {
-        animationTimeInterval = 1.0 / 30
+        NSLog("CozyApp saver: starting (preview: \(isPreview), size: \(bounds.size))")
+        animationTimeInterval = 1.0 / 2
         wantsLayer = true
-        guard let device = MTLCreateSystemDefaultDevice() else { return }
-        let view = MTKView(frame: bounds, device: device)
-        view.autoresizingMask = [.width, .height]
-        view.colorPixelFormat = .bgra8Unorm
-        view.isPaused = true
-        view.enableSetNeedsDisplay = false
-        view.framebufferOnly = true
-        guard let renderer = SaverRenderer(device: device, size: bounds.size, preview: isPreview) else { return }
-        view.delegate = renderer
-        addSubview(view)
-        metalView = view
-        self.renderer = renderer
-        // Since macOS 14 the screen saver host keeps savers alive after they are dismissed; stop
-        // drawing when it says the saver is going away.
+        let root = CALayer()
+        root.backgroundColor = NSColor.black.cgColor
+        layer = root
+
+        // A deep blue night, a little lighter towards the horizon.
+        sky.colors = [NSColor(calibratedRed: 0.10, green: 0.15, blue: 0.27, alpha: 1).cgColor,
+                      NSColor(calibratedRed: 0.02, green: 0.04, blue: 0.10, alpha: 1).cgColor]
+        sky.startPoint = CGPoint(x: 0.5, y: 0)
+        sky.endPoint = CGPoint(x: 0.5, y: 1)
+        root.addSublayer(sky)
+
+        drift.fillColor = NSColor(calibratedRed: 0.93, green: 0.95, blue: 0.99, alpha: 1).cgColor
+        drift.shadowColor = NSColor(calibratedRed: 0.6, green: 0.7, blue: 0.9, alpha: 1).cgColor
+        drift.shadowOpacity = 0.6
+        drift.shadowRadius = 6
+        drift.shadowOffset = .zero
+        root.addSublayer(drift)
+
+        // Far to near; the near flakes fall in front of the drift.
+        for depth in 0..<3 {
+            let emitter = CAEmitterLayer()
+            emitters.append(emitter)
+            if depth == 2 { root.addSublayer(emitter) } else { root.insertSublayer(emitter, below: drift) }
+        }
+
+        // Since macOS 14 the host can keep a saver alive after it is dismissed: stop then.
         stopObserver = DistributedNotificationCenter.default().addObserver(
             forName: Notification.Name("com.apple.screensaver.willstop"), object: nil, queue: .main
         ) { [weak self] _ in
-            self?.stopAnimation()
+            self?.emitters.forEach { $0.birthRate = 0 }
         }
+        layoutLayers()
+    }
+
+    override func layout() {
+        super.layout()
+        layoutLayers()
     }
 
     override func startAnimation() {
         super.startAnimation()
-        renderer?.resetClock()
+        emitters.forEach { $0.birthRate = 1 }
+        layoutLayers()
+    }
+
+    override func stopAnimation() {
+        super.stopAnimation()
+        emitters.forEach { $0.birthRate = 0 }
     }
 
     override func animateOneFrame() {
-        metalView?.draw()
+        // Everything is animated by Core Animation; just keep the layers matched to the size.
+        layoutLayers()
     }
 
     override var hasConfigureSheet: Bool { false }
     override var configureSheet: NSWindow? { nil }
-}
 
-/// Night sky, falling flakes, and a drift along the bottom.
-private final class SaverRenderer: NSObject, MTKViewDelegate {
-    private let queue: MTLCommandQueue
-    private let flakeState: MTLRenderPipelineState
-    private let pileState: MTLRenderPipelineState
-    private var field: SnowField
-    private var flakes: MTLBuffer
-    private var size: CGSize
-    private var motion = SnowMotion()
-    private let wind = WindModel()
-    private var pile: SnowPile
-    private var pileVertices: [PileVertex] = []
-    private var last: CFTimeInterval?
-    private let device: MTLDevice
-    private let intensity: Double
-
-    init?(device: MTLDevice, size: CGSize, preview: Bool) {
-        guard let queue = device.makeCommandQueue(),
-              let library = try? device.makeLibrary(source: SnowShaderSource.metal, options: nil),
-              let flakeState = SaverRenderer.state(device, library, SnowShaderSource.vertexFunction, SnowShaderSource.fragmentFunction),
-              let pileState = SaverRenderer.state(device, library, SnowShaderSource.pileVertexFunction, SnowShaderSource.pileFragmentFunction)
-        else { return nil }
-        self.device = device
-        self.queue = queue
-        self.flakeState = flakeState
-        self.pileState = pileState
-        self.size = size
-        intensity = preview ? 0.5 : 0.75
-        field = SnowField.make(viewSize: SIMD2(Double(size.width), Double(size.height)), seed: UInt64.random(in: 0...UInt64.max))
-        guard let buffer = SaverRenderer.buffer(device, field) else { return nil }
-        flakes = buffer
-        pile = SnowPile(width: Double(size.width), maxHeight: Float(max(30, size.height * 0.09)), cornerRadius: 0,
-                        seed: UInt64.random(in: 0...UInt64.max))
-        super.init()
-    }
-
-    func resetClock() { last = nil }
-
-    private static func state(_ device: MTLDevice, _ library: MTLLibrary, _ vertex: String, _ fragment: String) -> MTLRenderPipelineState? {
-        let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = library.makeFunction(name: vertex)
-        descriptor.fragmentFunction = library.makeFunction(name: fragment)
-        let color = descriptor.colorAttachments[0]!
-        color.pixelFormat = .bgra8Unorm
-        color.isBlendingEnabled = true
-        color.sourceRGBBlendFactor = .one
-        color.sourceAlphaBlendFactor = .one
-        color.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        color.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        return try? device.makeRenderPipelineState(descriptor: descriptor)
-    }
-
-    private static func buffer(_ device: MTLDevice, _ field: SnowField) -> MTLBuffer? {
-        field.instances.withUnsafeBytes { bytes in
-            bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
+    private func layoutLayers() {
+        let size = bounds.size
+        guard size.width > 0, size.height > 0, size != builtFor else { return }
+        builtFor = size
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sky.frame = bounds
+        let scale = isPreview ? 0.35 : 1
+        // About the app's "Steady" amount: more flakes on bigger screens.
+        let area = Double(size.width * size.height) / (1440 * 900)
+        let flake = CozySaverView.flakeImage
+        for (depth, emitter) in emitters.enumerated() {
+            emitter.frame = bounds
+            emitter.emitterShape = .line
+            emitter.emitterPosition = CGPoint(x: size.width / 2, y: size.height + 30)
+            emitter.emitterSize = CGSize(width: size.width * 1.3, height: 1)
+            emitter.renderMode = .unordered
+            emitter.emitterCells = [CozySaverView.cell(depth: depth, height: Double(size.height), image: flake,
+                                                       rate: Float(area * scale))]
+            // Start part-way through so the screen is already full of snow.
+            emitter.beginTime = CACurrentMediaTime() - 30
         }
+        // A drift with a soft, uneven top that grows over ten minutes.
+        let maxHeight = size.height * 0.08
+        drift.frame = CGRect(x: 0, y: 0, width: size.width, height: maxHeight)
+        drift.path = CozySaverView.driftPath(width: size.width, height: maxHeight)
+        drift.anchorPoint = CGPoint(x: 0.5, y: 0)
+        drift.position = CGPoint(x: size.width / 2, y: 0)
+        CATransaction.commit()
+        let grow = CABasicAnimation(keyPath: "transform.scale.y")
+        grow.fromValue = 0.15
+        grow.toValue = 1
+        grow.duration = 600
+        grow.fillMode = .forwards
+        grow.isRemovedOnCompletion = false
+        drift.add(grow, forKey: "grow")
     }
 
-    func mtkView(_ view: MTKView, drawableSizeWillChange newSize: CGSize) {
-        let points = view.bounds.size
-        guard points != size, points.width > 0, points.height > 0 else { return }
-        size = points
-        field = SnowField.make(viewSize: SIMD2(Double(points.width), Double(points.height)), seed: UInt64.random(in: 0...UInt64.max))
-        if let buffer = SaverRenderer.buffer(device, field) { flakes = buffer }
-        pile = SnowPile(width: Double(points.width), maxHeight: Float(max(30, points.height * 0.09)), cornerRadius: 0,
-                        seed: UInt64.random(in: 0...UInt64.max))
+    /// One depth layer: far flakes are small, slow and dim; near ones big, faster and bright.
+    private static func cell(depth: Int, height: Double, image: CGImage?, rate: Float) -> CAEmitterCell {
+        let cell = CAEmitterCell()
+        cell.contents = image
+        let speed: [CGFloat] = [28, 46, 72]
+        let sizes: [CGFloat] = [0.10, 0.17, 0.28] // of the 32 px image
+        let births: [Float] = [26, 16, 7]
+        let alphas: [Float] = [0.45, 0.7, 0.9]
+        cell.birthRate = births[depth] * rate
+        cell.velocity = speed[depth]
+        cell.velocityRange = speed[depth] * 0.3
+        cell.emissionLongitude = -.pi / 2
+        cell.emissionRange = 0.12
+        cell.xAcceleration = 3 + CGFloat(depth) * 2
+        cell.yAcceleration = -2
+        cell.lifetime = Float(height / Double(speed[depth]) * 1.4 + 10)
+        cell.scale = sizes[depth]
+        cell.scaleRange = sizes[depth] * 0.4
+        cell.alphaRange = 0.2
+        cell.color = NSColor(white: 1, alpha: CGFloat(alphas[depth])).cgColor
+        cell.spin = 0
+        cell.spinRange = 0.6
+        return cell
     }
 
-    func draw(in view: MTKView) {
-        let now = CACurrentMediaTime()
-        let dt = min(now - (last ?? now), 1.0 / 15)
-        last = now
-        let margin = SnowPreset.margin
-        motion.advance(dt: dt, speedMultiplier: 1,
-                       windVelocity: wind.velocity(at: motion.clock, gustScale: 1, storm: 0),
-                       layers: SnowPreset.layers,
-                       wrapSize: SIMD2(Double(size.width) + 2 * Double(margin.x), Double(size.height) + 2 * Double(margin.y)))
-        pile.accumulate(dt: Float(dt), rate: 0.9, visible: [0..<pile.heights.count])
+    /// A soft round flake, white fading to clear.
+    private static let flakeImage: CGImage? = {
+        let size = 32
+        guard let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let colours = [CGColor(gray: 1, alpha: 1), CGColor(gray: 1, alpha: 0.6), CGColor(gray: 1, alpha: 0)] as CFArray
+        guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colours,
+                                        locations: [0, 0.45, 1]) else { return nil }
+        let centre = CGPoint(x: size / 2, y: size / 2)
+        context.drawRadialGradient(gradient, startCenter: centre, startRadius: 0, endCenter: centre,
+                                   endRadius: CGFloat(size) / 2, options: [])
+        return context.makeImage()
+    }()
 
-        // A deep blue night, a little lighter towards the horizon.
-        view.clearColor = MTLClearColor(red: 0.03, green: 0.06, blue: 0.14, alpha: 1)
-        guard let pass = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
-              let commands = queue.makeCommandBuffer(),
-              let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else { return }
-        let viewSize = SIMD2(Float(size.width), Float(size.height))
-
-        pileVertices.removeAll(keepingCapacity: true)
-        let count = PileGeometry.appendStrip(heights: pile.heights, segment: 0..<pile.heights.count, originX: 0,
-                                             baselineY: 0, cellWidth: pile.cellWidth, into: &pileVertices)
-        if count >= 4 {
-            var uniforms = PileUniforms(viewSize: viewSize, opacity: 1)
-            var offset = SIMD2<Float>.zero
-            encoder.setRenderPipelineState(pileState)
-            // Too big for setVertexBytes (4 KB); a fresh small buffer each frame is fine at 30 fps.
-            let buffer = pileVertices.withUnsafeBytes { bytes in
-                device.makeBuffer(bytes: bytes.baseAddress!, length: bytes.count, options: .storageModeShared)
-            }
-            encoder.setVertexBuffer(buffer, offset: 0, index: 0)
-            encoder.setVertexBytes(&uniforms, length: MemoryLayout<PileUniforms>.stride, index: 1)
-            encoder.setFragmentBytes(&uniforms, length: MemoryLayout<PileUniforms>.stride, index: 1)
-            encoder.setVertexBytes(&offset, length: MemoryLayout<SIMD2<Float>>.stride, index: 2)
-            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: count)
+    /// The top of the drift: gentle rolling bumps, flat at the bottom.
+    private static func driftPath(width: CGFloat, height: CGFloat) -> CGPath {
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 0, y: 0))
+        let steps = max(8, Int(width / 12))
+        for i in 0...steps {
+            let x = width * CGFloat(i) / CGFloat(steps)
+            let t = Double(x / max(width, 1))
+            let bumps = 0.72 + 0.14 * sin(t * 9.1 + 0.6) + 0.09 * sin(t * 23.7 + 2.1) + 0.05 * sin(t * 51.3)
+            path.addLine(to: CGPoint(x: x, y: height * CGFloat(bumps)))
         }
-
-        var uniforms = motion.uniforms(viewSize: viewSize, opacity: 1, swayScale: 1)
-        var cursor = SIMD4<Float>.zero
-        encoder.setRenderPipelineState(flakeState)
-        encoder.setVertexBuffer(flakes, offset: 0, index: 0)
-        encoder.setVertexBytes(&uniforms, length: MemoryLayout<SnowUniforms>.stride, index: 1)
-        encoder.setVertexBytes(&cursor, length: MemoryLayout<SIMD4<Float>>.stride, index: 3)
-        let stride = MemoryLayout<FlakeInstance>.stride
-        for layer in field.layerRanges.indices {
-            let n = field.drawCount(layer: layer, intensity: intensity)
-            guard n > 0 else { continue }
-            var index = UInt32(layer)
-            encoder.setVertexBufferOffset(field.layerRanges[layer].lowerBound * stride, index: 0)
-            encoder.setVertexBytes(&index, length: MemoryLayout<UInt32>.stride, index: 2)
-            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: n)
-        }
-        encoder.endEncoding()
-        commands.present(drawable)
-        commands.commit()
+        path.addLine(to: CGPoint(x: width, y: 0))
+        path.closeSubpath()
+        return path
     }
 }

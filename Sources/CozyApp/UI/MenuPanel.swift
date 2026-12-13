@@ -60,9 +60,18 @@ struct MenuPanel: View {
                 .onAppear { cityDraft = settings.weatherCity }
             }
             if settings.weather == .seasons {
-                Text(seasonStatus)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Picker("Season", selection: $settings.seasonChoice) {
+                        ForEach(AppSettings.SeasonChoice.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .controlSize(.small)
+                    Text(seasonStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .disabled(!settings.snowEnabled)
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -211,12 +220,12 @@ struct MenuPanel: View {
     }
 
     private var seasonStatus: String {
-        let month = Calendar.current.component(.month, from: Date())
-        switch Season.of(month: month, southernHemisphere: settings.southernHemisphere) {
-        case .winter: return "Winter: snow."
-        case .spring: return "Spring: blossom petals."
-        case .summer: return "Summer: fireflies in the evening."
-        case .autumn: return "Autumn: falling leaves."
+        let prefix = settings.seasonChoice == .auto ? "By the calendar: " : ""
+        switch settings.currentSeason() {
+        case .winter: return prefix + "winter snow."
+        case .spring: return prefix + "spring blossom petals."
+        case .summer: return prefix + "summer fireflies."
+        case .autumn: return prefix + "autumn leaves."
         }
     }
 

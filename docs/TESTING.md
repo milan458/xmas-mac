@@ -144,10 +144,9 @@ Advent and holidays:
 - [ ] "Christmas Day Santa": Santa flies within seconds, and again every minute or two for ten minutes.
 
 Seasons (panel picker > Seasons):
-- [ ] In December it snows as usual and the panel says "Winter: snow".
-- [ ] To see the others, change the Mac's date (System Settings > General > Date & Time) to April (petals),
-      October (leaves) or July after 6 pm (fireflies). Petals and leaves flutter down, rest on the bottom
-      edge, then fade. Set the date back afterwards.
+- [ ] The season row under it: Auto follows the calendar (winter in December). Spring: petals and blossoms
+      flutter down; Summer: fireflies; Autumn: leaves. Petals and leaves rest on the bottom edge, then fade.
+- [ ] Switching from winter to another season melts the snow lying on windows and the ground.
 
 Pointer, plough and sound:
 - [ ] Flick the pointer through the falling snow: the flakes part around it. Slow moves do nothing.
@@ -161,6 +160,7 @@ Screen saver (packaged app only):
 - [ ] Settings > Holidays > "Install Screen Saver…": macOS offers to install it. Pick it in System Settings >
       Screen Saver: snow over a night sky with a drift building at the bottom. Preview works too.
 - [ ] After the screen saver ends, the Mac does not stay busy (Activity Monitor: legacyScreenSaver near 0% CPU).
+- [ ] If it shows black or an error: Console app, search "CozyApp saver" and send me what it says.
 
 ## 13. Release (step 13), only once you have a Developer ID
 

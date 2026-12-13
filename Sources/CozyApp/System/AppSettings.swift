@@ -1,4 +1,5 @@
 import Combine
+import CozyKit
 import Foundation
 
 /// User settings, persisted in UserDefaults.
@@ -29,6 +30,7 @@ final class AppSettings: ObservableObject {
         static let cursorPlay = "cursorPlay"
         static let holidayExtras = "holidayExtras"
         static let southernHemisphere = "southernHemisphere"
+        static let seasonChoice = "seasonChoice"
     }
 
     private let defaults: UserDefaults
@@ -149,6 +151,24 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(southernHemisphere, forKey: Key.southernHemisphere) }
     }
 
+    /// For Seasons: which season to show. Auto follows the calendar.
+    enum SeasonChoice: String, CaseIterable, Identifiable {
+        case auto, winter, spring, summer, autumn
+        var id: String { rawValue }
+        var title: String { rawValue.capitalized }
+        var season: Season? { Season(rawValue: rawValue) }
+    }
+
+    @Published var seasonChoice: SeasonChoice {
+        didSet { defaults.set(seasonChoice.rawValue, forKey: Key.seasonChoice) }
+    }
+
+    /// The season Seasons mode shows now.
+    func currentSeason(at date: Date = Date()) -> Season {
+        if let chosen = seasonChoice.season { return chosen }
+        return Season.of(month: Calendar.current.component(.month, from: date), southernHemisphere: southernHemisphere)
+    }
+
     /// A guess from the time zone, used until the user says otherwise.
     static var guessSouthernHemisphere: Bool {
         let id = TimeZone.current.identifier
@@ -211,5 +231,6 @@ final class AppSettings: ObservableObject {
         cursorPlay = defaults.bool(forKey: Key.cursorPlay)
         holidayExtras = defaults.bool(forKey: Key.holidayExtras)
         southernHemisphere = defaults.bool(forKey: Key.southernHemisphere)
+        seasonChoice = SeasonChoice(rawValue: defaults.string(forKey: Key.seasonChoice) ?? "") ?? .auto
     }
 }

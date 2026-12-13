@@ -52,8 +52,7 @@ struct OverlayConfig: Equatable {
         case .snow: precipitation = .snow
         case .rain: precipitation = .rain
         case .seasons:
-            let month = Calendar.current.component(.month, from: now)
-            let current = Season.of(month: month, southernHemisphere: settings.southernHemisphere)
+            let current = settings.currentSeason(at: now)
             season = current
             // Snow only in winter; the other seasons bring their own (ExtrasSystem).
             precipitation = current == .winter ? .snow : .none
@@ -362,6 +361,10 @@ final class OverlayManager {
         toys.showSanta = current.showSanta && current.enabled
         toys.frequentSanta = current.christmasDay
         extras.showStockings = current.showStockings
+        if current.season != extras.season, let season = current.season, season != .winter {
+            // Out of winter: the snow lying about melts away so the leaves or petals land on clear ground.
+            settled.meltAll(1000)
+        }
         extras.season = current.season
         extras.intensity = current.intensity
         extras.cursorPlay = current.cursorPlay

@@ -301,10 +301,8 @@ final class ExtrasSystem {
         case .winter:
             return
         case .summer:
-            // Fireflies, only on the main screen and only in the evening.
+            // Fireflies, on the main screen.
             guard index == 0 else { return }
-            let hour = Calendar.current.component(.hour, from: Date())
-            guard hour >= 18 || hour < 5 else { return }
             let w = Float(screen.width), h = Float(screen.height)
             let t = now - startTime
             for i in 0..<(6 + Int(intensity * 10)) {
