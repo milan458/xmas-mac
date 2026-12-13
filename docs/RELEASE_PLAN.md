@@ -14,6 +14,7 @@ Made by the owner:
 | Trial | None (CozyMac has none either). Buy, then download and activate. |
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
 | Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
+| Hosting | Cloudflare (Pages and R2) and GitHub: section 5 |
 | Intel Macs | Not decided; the build stays universal, which costs nothing so far. |
 
 Still open:
@@ -22,7 +23,6 @@ Still open:
 |---|---|---|
 | Refund window | Website terms; Dodo's brand check wants a refund policy page | 14 days, no questions asked. CozyMac publishes none that we could find; having one builds trust at this price |
 | Apple Developer Program | No notarisation without it | Steps in section 1 |
-| Website host | The domain is on Cloudflare | Netlify (I can deploy it; one DNS record in Cloudflare) or Cloudflare Pages (all in one place; needs a Cloudflare API token as a GitHub secret) |
 
 **About the crossed-out $19.99.** In the EU (Omnibus Directive), the UK and under US FTC guidance, a
 struck-through "was" price must be a real earlier price. In the EU it must be the lowest price charged
@@ -104,32 +104,31 @@ direct sale and needed for reading window positions and setting the desktop pict
 Your Dodo account (business "Inertia Projects") already sells one-time products with a licence-key
 entitlement, so this follows the same pattern.
 
-### Owner, in the Dodo dashboard (test mode first, then the same in live mode)
+### Done in test mode (13 Dec 2026, through the connected Dodo account)
 
-1. **Brand**: Settings > Brands > **Add brand**.
-   - Name: SkyDrift.
-   - Support email: business@inertiaprojects.info.
-   - Website: https://skydriftmac.app
-   - Statement descriptor: SKYDRIFT.
+| What | Test-mode id | Details |
+|---|---|---|
+| Brand | `brnd_0Nu0Z5Pdh1KqpfwXAiVWK` | SkyDrift, business@inertiaprojects.info, https://skydriftmac.app, card statement "DODOPAY_SKYDRIFT" |
+| Licence entitlement, 2 Macs | `ent_0Nu0Z6JCcAUcmOR3owN7D` | automatic, 2 activations, no expiry |
+| Licence entitlement, 6 Macs | `ent_0Nu0Z6MiCsCvEaNhFJofC` | automatic, 6 activations, no expiry |
+| Product: SkyDrift · 2 Macs | `pdt_0Nu0Z7eOD01UIhPcVsqR8` | $9.99 one-time, digital products |
+| Product: SkyDrift · Family Pack (6 Macs) | `pdt_0Nu0Z7iEDpKAxc4sCWdti` | $29.99 one-time, digital products |
+| Checkout, 2 Macs | https://dodo.pe/skydrift-2-macs | then back to https://skydriftmac.app/thanks |
+| Checkout, Family Pack | https://dodo.pe/skydrift-family | then back to https://skydriftmac.app/thanks |
 
-   Brand verification in live mode needs the website live with privacy, terms and refund pages.
-2. **Product 1**: Products > **Create product**.
-   - Name "SkyDrift · 2 Macs", description "Snow and seasons on your Mac desktop. Pay once; every 1.x
-     update included. macOS 14 or later."
-   - Brand: the new brand. Pricing: **one-time**, $9.99 USD. Tax category: digital products.
-3. Under the product's **Licence keys** (entitlement):
-   - Enable it, fulfilment **automatic**, activation limit **2**, no expiry.
-   - Activation message: "Open SkyDrift from the menu bar, click Enter Licence Key, and paste this key."
-4. **Product 2**: the same, named "SkyDrift · Family Pack (6 Macs)", $29.99, activation limit **6**.
-5. **Checkout links**: on each product, copy its checkout/payment link. Add a redirect to the
-   website's "Thanks" page, which has the download button. These go on the Buy buttons.
-6. **Test a purchase** in test mode with card 4242 4242 4242 4242, any future date and any CVC. Check
-   that the email arrives with a licence key. Then refund it from Payments to see the key disabled.
-7. **Go live**: switch to live mode, repeat steps 1–5 there (test and live are separate), and send me
-   the live product ids and checkout links.
+The licence email says: "Open SkyDrift from the snowflake in your menu bar, click Enter Licence Key, and
+paste this key. Need help? business@inertiaprojects.info"
 
-I can create the test-mode brand and products myself through the connected Dodo account once the name
-is decided. You would then only do live mode.
+Owner, to check test mode: open a checkout link, pay with card 4242 4242 4242 4242 (any future date,
+any CVC), and check that the email arrives with a key. Refund it under Payments to see the key
+disabled.
+
+### Live mode (later, once the website is up)
+
+Test and live are separate in Dodo. Once skydriftmac.app is live with the privacy, terms and refund
+pages, the same brand, entitlements, products and checkout links are created in live mode (I can do it
+if the connected account has live access, otherwise from the dashboard with the values above). The app
+and the website then switch to the live ids.
 
 ### In the app (I build this)
 
@@ -173,20 +172,45 @@ One source, three places. `Sources/CozyApp/Resources/WhatsNew.json` lists each v
 2. **Sparkle's update window**: CI turns the same entries into the appcast's release notes.
 3. **Website changelog page**: CI renders the same file.
 
-## 5. Website
+## 5. Website and downloads (Cloudflare and GitHub)
 
-A static site on Netlify (like your other brands), in this repo under `site/`, deployed by CI:
+The site's source lives in this GitHub repo under `site/` (static HTML, no build step). Cloudflare
+serves everything:
+
+- **Cloudflare Pages**, connected to the GitHub repo: every push to the production branch publishes
+  the site. No token is needed: Cloudflare's GitHub app does it.
+- **Cloudflare R2** for the DMG downloads, at `download.skydriftmac.app`. Pages caps a single file at
+  25 MB and the DMG is close to that; R2 has no such cap and no download fees.
+- `appcast.xml` (the update feed) lives in the site, so it is published with it.
+
+### Owner: one-time Cloudflare setup
+
+1. **Pages**: Cloudflare dashboard > Workers & Pages > **Create** > Pages > **Connect to Git**.
+   Authorise the Cloudflare GitHub app for `milan458/xmas-mac` only. Then set:
+   - Project name: `skydrift`
+   - Production branch: `main`. The site goes live when the work is merged there; other branches get
+     preview links.
+   - Framework preset: None. Build command: empty. Build output directory: `site`.
+2. **Domain**: in the Pages project > Custom domains, add `skydriftmac.app` and `www.skydriftmac.app`.
+   The domain is already in your Cloudflare account, so the DNS records are made for you.
+3. **R2**: R2 > **Create bucket** `skydrift-downloads`. In its Settings > Custom Domains, add
+   `download.skydriftmac.app`.
+4. **R2 token for CI**: R2 > **Manage API tokens** > Create API token, permission **Object Read &
+   Write**, only the `skydrift-downloads` bucket. Add to GitHub secrets: `R2_ACCOUNT_ID`,
+   `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+
+### Pages on the site
 
 - **Home**: a hero loop (the screen recordings made for Reels/TikTok), the features as short muted
   loops (snow on windows, plough, Santa, bury and frost, seasons, wallpapers, screen saver), and the two
-  plans side by side: Personal $9.99 (2 Macs) and Family Pack $29.99 (6 Macs), each with its Dodo
-  checkout button.
-- **Thanks** (after checkout): download button and "your key is in your email".
+  plans side by side: Personal $9.99 for 2 Macs ("launch price", see section 0) and Family Pack $29.99
+  for 6 Macs, each with its Dodo checkout button.
+- **Thanks** (`/thanks`, where Dodo returns buyers): the download button and "your key is in your
+  email".
 - **Download** (for people who already bought), **Changelog** (from What's New), **Privacy** (no
-  account, no analytics; location only for live weather, rounded to about a kilometre; no screen
-  recording, ever), **Terms and refunds**, **Support** (business@inertiaprojects.info, how to move a
-  licence to a new Mac).
-- Hosts `appcast.xml` and the DMG (about 20 MB, which Netlify serves fine).
+  account, no analytics; location only for live weather, rounded to about a kilometre, sent only to MET
+  Norway and Open-Meteo; no screen recording, ever), **Terms and refunds** (14 days), **Support**
+  (business@inertiaprojects.info, and how to move a licence to a new Mac).
 
 ## 6. The release workflow (one tag, everything else automatic)
 
@@ -197,18 +221,21 @@ A static site on Netlify (like your other brands), in this repo under `site/`, d
 3. Make, sign, notarise and staple the DMG.
 4. Sign the update with Sparkle's key; add the entry to `appcast.xml` with release notes from
    WhatsNew.json.
-5. Render the changelog page and deploy the site (Netlify token in a secret).
-6. Attach the DMG to a GitHub release, for the record.
+5. Upload the DMG to R2 (`download.skydriftmac.app/SkyDrift-1.2.0.dmg`, plus `SkyDrift.dmg` for
+   the latest).
+6. Commit the new `site/appcast.xml` and changelog to the production branch; Cloudflare Pages
+   publishes them.
+7. Tag a GitHub release with the notes, for the record.
 
 Version numbers: `VERSION` from the tag; `BUILD_NUMBER` from the CI run number (bundle.sh already takes
 both).
 
 ## 7. Order of work
 
-1. Owner: start the Apple enrolment (it can take days); choose the website host.
+1. Owner: start the Apple enrolment (it can take days); the Cloudflare setup in section 5.
 2. ~~Rename from the placeholder to SkyDrift~~ (done).
-3. Dodo test-mode brand and products; the licence window in the app, tested end to end.
-4. Website on Netlify with the policy pages; then the Dodo live brand and products.
+3. ~~Dodo test-mode brand and products~~ (done); the licence window in the app, tested end to end.
+4. Website in `site/` on Cloudflare Pages with the policy pages; then the Dodo live brand and products.
 5. Once Apple approves: secrets in GitHub, the release workflow, a notarised DMG checked on a clean Mac.
 6. Sparkle and the appcast; ship 1.0.1 to yourself to test an update end to end.
 7. What's New sheet and the changelog.
