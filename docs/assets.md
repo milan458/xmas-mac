@@ -40,6 +40,28 @@ Processing for all: alpha below 12 cleared (faint haze), cropped to alpha above 
 | `bulb.png` | "A single C7 Christmas light bulb hanging straight down: clear, slightly frosted colourless glass, unlit, with a short dark green plastic socket at the top. Close-up, the bulb fills the frame vertically." Tinted per bulb in the app. | 62x128 |
 | `folder_*.png` (6) | own prefix: "A macOS-style desktop folder icon, front view, the classic tabbed file-folder shape with rounded corners filling a square frame, (glossy) high-detail 3D render, soft studio light from above, isolated on a fully transparent background, no text." + style: snowy (red, snow, icicles, holly), gift (green paper, gold stars, red ribbon and bow), ginger (gingerbread, piped icing, gumdrops), ice (translucent ice, fern frost), sweater (red knit, cream reindeer pattern, ribbed cuff), cabin (log planks, snow, fairy lights, glowing window). | 512x512, centred at 90% |
 
+## Third batch (13 Dec 2026)
+
+Owner approved about 679 credits for 7 sheets. Seedream 5.5, one variation each, 2K 16:9 (2720x1536). All 7 came
+back already transparent, so no background removal was needed: **574 credits** (7 x 82).
+
+Each sheet asks for several separate objects "in a clean grid ... with wide empty space between them, none
+touching". Processing (done once, by hand): alpha below 12 cleared, objects found as connected
+areas of alpha above 40 (dilated 18 px so a mitten string stays with its mitten), sorted by row then column,
+cropped with a 6 px margin and scaled to the size below.
+
+| Files | Sheet prompt (abridged; prefix "Photorealistic product render, soft light from the upper left, isolated on a fully transparent background, no ground, no shadow, no text.") | Size (largest side) |
+|---|---|---|
+| `stocking_{red,green,stripe}.png` | three Christmas stockings hanging straight down: red felt with white cuff, green cable knit with cream cuff, candy-stripe knit; loop top left, toe right, snow on cuffs | 220 |
+| `advent_{robin,owl,fox,penguin,polarbear,rabbit}.png` | six small winter animals, sitting (storybook render prefix) | 256 |
+| `advent_{gingerbreadman,candycane,cocoa,gingerbreadhouse,pudding,cookies}.png` | six Christmas treats | 256 |
+| `advent_{nutcracker,train,snowglobe,teddy,rockinghorse,bauble}.png` | six classic toys | 256 |
+| `advent_{mittens,lantern,wreath,skates,presents,reindeer}.png` | six cosy winter objects | 256 |
+| `leaf_1..8.png` | eight autumn leaves lying flat, from above (maple red and orange, oak, birch, ginkgo, cherry, beech, sycamore) | 128 |
+| `petal_1..4.png`, `blossom_1..3.png`, `springleaf.png` | four cherry petals; two cherry blossoms, one apple blossom, one spring leaf | 96 / 128 |
+
+The day each advent picture appears is in `CozyKit/Extras.swift` (`Advent.items`).
+
 ## Still drawn in code
 
 | Piece | Where in code | Suggested prompt (after the shared prefix) |

@@ -122,7 +122,47 @@ Turn each on from the Decorations row.
       with tree, campfire and lights on. Target: low single-digit CPU.
 - [ ] Leave it running overnight: no growth in memory (Activity Monitor, Memory).
 
-## 12. Release (step 13), only once you have a Developer ID
+## 12. New in this round
+
+Folders (Settings > Folders):
+- [ ] "Dress Desktop, Documents and Downloads": folders directly inside get the chosen icon; a code project
+      (has `.git`), an app and hidden folders keep theirs. macOS may ask once per place.
+- [ ] "Dress new Desktop folders" on: make a new folder on the Desktop; it gets the icon within a second.
+      Rename it; it stays in the dressed list under the new name.
+- [ ] "Put icons back after the holidays": set the date to today; within an hour (or on relaunch) every
+      dressed folder is back to normal and the date moves to next year.
+
+Notch and stockings (panel > Stockings):
+- [ ] A rim of snow under the notch (or the middle of the menu bar) with three stockings swinging gently.
+- [ ] Lock and unlock, or sleep and wake: a puff of snow falls from the notch. Settings > Holidays >
+      "Notch snow puff" shows it now.
+
+Advent and holidays:
+- [ ] The panel says "N sleeps until Christmas · Today: <item>". Today's picture sits on the right of the front
+      window's top (or in the drift) and rides with the window.
+- [ ] Settings > Holidays > "New Year fireworks": bursts of coloured sparks for about 25 seconds.
+- [ ] "Christmas Day Santa": Santa flies within seconds, and again every minute or two for ten minutes.
+
+Seasons (panel picker > Seasons):
+- [ ] In December it snows as usual and the panel says "Winter: snow".
+- [ ] To see the others, change the Mac's date (System Settings > General > Date & Time) to April (petals),
+      October (leaves) or July after 6 pm (fireflies). Petals and leaves flutter down, rest on the bottom
+      edge, then fade. Set the date back afterwards.
+
+Pointer, plough and sound:
+- [ ] Flick the pointer through the falling snow: the flakes part around it. Slow moves do nothing.
+- [ ] Rest the pointer on the bottom drift for a few seconds: a dip melts under it.
+- [ ] Settings > General > "Plough the bottom: Every 15 minutes": with a drift built up, the snowcat comes by
+      itself; pressing Plough resets the timer.
+- [ ] Panel > Sound on: soft wind; louder with gusts at Blizzard; hiss in Rain; crackle with the campfire;
+      bells while Santa flies. Volume in Settings > General. Sound off: silence, and no microphone prompt ever.
+
+Screen saver (packaged app only):
+- [ ] Settings > Holidays > "Install Screen Saver…": macOS offers to install it. Pick it in System Settings >
+      Screen Saver: snow over a night sky with a drift building at the bottom. Preview works too.
+- [ ] After the screen saver ends, the Mac does not stay busy (Activity Monitor: legacyScreenSaver near 0% CPU).
+
+## 13. Release (step 13), only once you have a Developer ID
 
 ```bash
 SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=… scripts/release.sh

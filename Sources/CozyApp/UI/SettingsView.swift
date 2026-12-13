@@ -362,7 +362,7 @@ private struct HolidaySettings: View {
     }
 
     private func installSaver() {
-        guard let url = Bundle.main.url(forResource: "CozySnow", withExtension: "saver") else {
+        guard let url = Bundle.main.url(forResource: "CozyApp", withExtension: "saver") else {
             saverMessage = "The screen saver is only in the packaged app (scripts/bundle.sh)."
             return
         }

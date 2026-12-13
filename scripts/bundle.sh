@@ -29,6 +29,16 @@ sed -e "s/__APP_NAME__/${APP_NAME}/g" \
 # A secure timestamp is needed for notarisation; ad hoc signatures cannot have one.
 TIMESTAMP=()
 if [[ "$SIGN_IDENTITY" != "-" ]]; then TIMESTAMP=(--timestamp); fi
+
+# The screen saver, offered from Settings > Holidays. Signed before the app that contains it.
+SAVER="$APP/Contents/Resources/CozyApp.saver"
+mkdir -p "$SAVER/Contents/MacOS"
+cp "$BIN_DIR/libCozySaver.dylib" "$SAVER/Contents/MacOS/CozySaver"
+sed -e "s/__BUNDLE_ID__/${BUNDLE_ID}.saver/g" \
+    -e "s/__VERSION__/${VERSION}/g" \
+    -e "s/__BUILD__/${BUILD_NUMBER}/g" \
+    Packaging/Saver-Info.plist > "$SAVER/Contents/Info.plist"
+codesign --force --options runtime "${TIMESTAMP[@]+"${TIMESTAMP[@]}"}" --sign "$SIGN_IDENTITY" "$SAVER"
 codesign --force --options runtime --entitlements Packaging/CozyApp.entitlements \
     "${TIMESTAMP[@]+"${TIMESTAMP[@]}"}" --sign "$SIGN_IDENTITY" "$APP"
 echo "Built $APP"
