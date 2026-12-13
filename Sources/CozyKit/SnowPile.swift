@@ -116,6 +116,58 @@ public struct SnowPile {
         for i in heights.indices { heights[i] = 0 }
     }
 
+    /// A lump of snow taken off the pile.
+    public struct Clump: Equatable {
+        /// Centre, in cells from the left end (fractional).
+        public var centre: Float
+        /// Cross-section area in square points (height times width).
+        public var volume: Float
+        public var meanHeight: Float
+    }
+
+    /// Knocks snow off as clumps of 2 to 4 cells. Each clump is taken with probability `fraction`
+    /// (1 takes everything in `segments`). Clumps too small to see are dropped silently.
+    public mutating func takeClumps(from segments: [Range<Int>], fraction: Float) -> [Clump] {
+        var clumps: [Clump] = []
+        for segment in segments {
+            var i = segment.lowerBound
+            while i < segment.upperBound {
+                let size = min(Int.random(in: 2...4, using: &rng), segment.upperBound - i)
+                let take = fraction >= 1 || Float.random(in: 0..<1, using: &rng) < fraction
+                if take {
+                    var sum: Float = 0
+                    for c in i..<(i + size) { sum += heights[c]; heights[c] = 0 }
+                    let volume = sum * cellWidth
+                    if volume >= 0.6 {
+                        clumps.append(Clump(centre: Float(i) + Float(size) / 2, volume: volume,
+                                            meanHeight: sum / Float(size)))
+                    }
+                }
+                i += size
+            }
+        }
+        if fraction < 1 { relax() }
+        return clumps
+    }
+
+    /// Adds a landed clump's snow around `cell`, up to the ceiling there.
+    public mutating func deposit(at cell: Int, volume: Float) {
+        let weights: [Float] = [0.25, 0.5, 1, 0.5, 0.25]
+        let total = weights.reduce(0, +)
+        let dh = volume / cellWidth / total
+        for (k, weight) in weights.enumerated() {
+            let i = cell + k - weights.count / 2
+            guard i >= 0, i < heights.count else { continue }
+            heights[i] = min(caps[i], heights[i] + dh * weight)
+        }
+        relax()
+    }
+
+    /// Whether a clump landing on `cell` has room to stay (otherwise it slides off and keeps falling).
+    public func hasRoom(at cell: Int) -> Bool {
+        cell >= 0 && cell < heights.count && heights[cell] < caps[cell] - 0.3
+    }
+
     /// Slump wherever neighbouring cells differ by more than the angle of repose.
     private mutating func relax() {
         guard heights.count > 1 else { return }
@@ -136,8 +188,9 @@ public struct SnowPile {
     }
 
     private mutating func makeCaps(count: Int) -> [Float] {
-        // Smooth noise: random knots every 8 cells, cosine-interpolated, between 0.7 and 1.0.
-        let spacing = 8
+        // Smooth noise between 0.7 and 1.0: random knots, cosine-interpolated. Deeper piles get
+        // wider waves, so a deep drift rolls gently instead of looking spiky.
+        let spacing = max(8, Int((maxHeight * 1.5 / cellWidth).rounded()))
         let knots = (0...(count / spacing + 1)).map { _ in Float.random(in: 0.7...1.0, using: &rng) }
         let width = Float(count) * cellWidth
         return (0..<count).map { i in

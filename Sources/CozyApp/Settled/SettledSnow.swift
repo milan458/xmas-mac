@@ -18,12 +18,22 @@ struct PileDrawable {
 }
 
 /// All settled snow: one pile per window top edge, one along the bottom of each screen, one on the
-/// Dock. Runs on the main thread. Renderers read `drawables` and redraw when `version` changes.
+/// Dock, plus clumps falling between them. Runs on the main thread. Renderers read `drawables`
+/// (redrawn when `version` changes) and `chunks` (every frame), and drive the clumps with `step(now:)`.
 final class SettledSnow {
     private enum Key: Hashable {
         case window(CGWindowID)
         case ground(Int)
         case dock
+
+        /// Stable id for landing surfaces.
+        var surfaceID: Int {
+            switch self {
+            case .window(let id): return Int(id)
+            case .ground(let index): return -1 - index
+            case .dock: return -1000
+            }
+        }
     }
 
     private struct Host {
@@ -42,8 +52,18 @@ final class SettledSnow {
         var rateScale: Float
     }
 
+    private struct WindowEntry {
+        var pile: SnowPile
+        var frame: CGRect
+        var lastSeen: CFTimeInterval
+        /// For shake detection: last direction of fast movement on each axis, and recent reversals.
+        var lastSign = SIMD2<Int>(0, 0)
+        var reversals: [CFTimeInterval] = []
+    }
+
     private static let windowKind = Kind(maxHeight: 5, cornerRadius: 12, rateScale: 1)
-    private static let groundKind = Kind(maxHeight: 9, cornerRadius: 0, rateScale: 1.3)
+    /// The bottom of the screen keeps filling into a real drift for the plough to clear.
+    private static let groundKind = Kind(maxHeight: 80, cornerRadius: 0, rateScale: 1.3)
     private static let dockKind = Kind(maxHeight: 6, cornerRadius: 14, rateScale: 1)
 
     /// Mean height gained per second on an empty pile at full intensity, in points.
@@ -54,8 +74,17 @@ final class SettledSnow {
     /// Piles of windows that vanish (minimised, other Space) are kept this long in case they return.
     static let forgetAfter: CFTimeInterval = 600
     static let tickInterval: TimeInterval = 0.1
-    /// A window moved faster than this (points per second) loses its snow. Step 3 makes it tumble.
+
+    // Shaking and dragging (points per second).
+    /// Faster than this, all of a window's snow comes off at once.
     static let knockOffSpeed: Double = 1400
+    /// Faster than this, a few crumbs come off; slower drags carry the snow.
+    static let crumbleSpeed: Double = 450
+    /// A direction change only counts towards a shake above this speed.
+    static let shakeSpeed: Double = 250
+    /// This many direction changes within `shakeWindow` seconds is a shake.
+    static let shakeReversals = 2
+    static let shakeWindow: CFTimeInterval = 0.9
 
     // Inputs
     var intensity: Double = 0.6
@@ -76,15 +105,21 @@ final class SettledSnow {
     // Output
     private(set) var drawables: [PileDrawable] = []
     private(set) var version = 0
+    var chunks: [SnowChunk] { chunkSystem.chunks }
 
     private var snapshot = WindowSnapshot.empty
     private var screens: [CGRect] = []
     private var dockEdge: DockGeometry.Edge?
-    private var windowPiles: [CGWindowID: (pile: SnowPile, frame: CGRect, lastSeen: CFTimeInterval)] = [:]
+    private var windowPiles: [CGWindowID: WindowEntry] = [:]
     private var groundPiles: [Int: SnowPile] = [:]
     private var dockPile: SnowPile?
     private var hosts: [Host] = []
     private var visible: [Key: [Range<Int>]] = [:]
+    private var surfaces: [LandingSurface] = []
+    private var surfaceKeys: [Int: Key] = [:]
+    private var chunkSystem = ChunkSystem()
+    private var lastChunkStep: CFTimeInterval = 0
+    private var rng = SplitMix64(seed: UInt64.random(in: 0...UInt64.max))
     private var timer: Timer?
     private let startTime = CACurrentMediaTime()
 
@@ -116,6 +151,27 @@ final class SettledSnow {
         rebuild()
     }
 
+    /// Advances falling clumps to `now`. Every screen's renderer calls this each frame; only the
+    /// first call per frame does anything.
+    func step(now: CFTimeInterval) {
+        let dt = now - lastChunkStep
+        guard dt > 0.004 else { return }
+        lastChunkStep = now
+        guard !chunkSystem.isEmpty else { return }
+
+        let floorY = (screens.map(\.minY).min() ?? 0) - 40
+        let landings = chunkSystem.step(dt: min(dt, 1.0 / 30), surfaces: surfaces, surfaceTop: { [self] id, cell in
+            guard let key = surfaceKeys[id], let pile = pile(for: key), pile.hasRoom(at: cell) else { return nil }
+            return pile.heights[cell]
+        }, floorY: Double(floorY))
+        guard !landings.isEmpty else { return }
+        for landing in landings where landing.volume > 0 {
+            guard let key = surfaceKeys[landing.surface] else { continue }
+            modifyPile(key) { $0.deposit(at: landing.cell, volume: landing.volume) }
+        }
+        publish()
+    }
+
     private func updateTimer() {
         if snowing, timer == nil {
             let timer = Timer(timeInterval: SettledSnow.tickInterval, repeats: true) { [weak self] _ in self?.tick() }
@@ -136,23 +192,23 @@ final class SettledSnow {
 
         for host in hosts {
             guard let segments = visible[host.key], !segments.isEmpty else { continue }
+            let scale: Float
             switch host.key {
-            case .window(let id):
-                windowPiles[id]?.pile.accumulate(dt: dt, rate: rate * SettledSnow.windowKind.rateScale, visible: segments)
-            case .ground(let index):
-                groundPiles[index]?.accumulate(dt: dt, rate: rate * SettledSnow.groundKind.rateScale, visible: segments)
-            case .dock:
-                dockPile?.accumulate(dt: dt, rate: rate * SettledSnow.dockKind.rateScale, visible: segments)
+            case .window: scale = SettledSnow.windowKind.rateScale
+            case .ground: scale = SettledSnow.groundKind.rateScale
+            case .dock: scale = SettledSnow.dockKind.rateScale
             }
+            modifyPile(host.key) { $0.accumulate(dt: dt, rate: rate * scale, visible: segments) }
         }
         windowPiles = windowPiles.filter { now - $0.value.lastSeen < SettledSnow.forgetAfter }
         publish()
     }
 
-    /// Recompute hosts, attach or resize piles, and work out what is visible.
+    /// Recompute hosts, attach or resize piles, shake windows, and work out what is visible.
     private func rebuild() {
         let now = CACurrentMediaTime()
         var hosts: [Host] = []
+        var shaken: [(id: CGWindowID, fraction: Float)] = []
         let windows = snapshot.windows
 
         // Window tops. Behind-windows mode draws under every window, so their tops cannot hold snow.
@@ -167,8 +223,9 @@ final class SettledSnow {
                             entry.frame.minX == frame.minX ? .leading : (entry.frame.maxX == frame.maxX ? .trailing : .stretch)
                         entry.pile.resize(toWidth: Double(frame.width), anchor: anchor)
                     }
-                    let speed = (window.velocity.dx * window.velocity.dx + window.velocity.dy * window.velocity.dy).squareRoot()
-                    if Double(speed) > SettledSnow.knockOffSpeed { entry.pile.clear() }
+                    if let fraction = shakeFraction(&entry, velocity: window.velocity, now: now) {
+                        shaken.append((window.id, fraction))
+                    }
                     entry.frame = frame
                     entry.lastSeen = now
                     windowPiles[window.id] = entry
@@ -176,7 +233,7 @@ final class SettledSnow {
                     let kind = SettledSnow.windowKind
                     let pile = SnowPile(width: Double(frame.width), maxHeight: kind.maxHeight,
                                         cornerRadius: kind.cornerRadius, seed: UInt64(window.id) &* 0x9E37_79B9)
-                    windowPiles[window.id] = (pile, frame, now)
+                    windowPiles[window.id] = WindowEntry(pile: pile, frame: frame, lastSeen: now)
                 }
                 hosts.append(Host(key: .window(window.id), minX: Double(frame.minX), edgeY: Double(frame.maxY),
                                   width: Double(frame.width), occluders: windows[..<index].map(\.frame),
@@ -212,15 +269,84 @@ final class SettledSnow {
         }
 
         var visible: [Key: [Range<Int>]] = [:]
+        var surfaces: [LandingSurface] = []
+        var surfaceKeys: [Int: Key] = [:]
         for host in hosts {
             guard let pile = pile(for: host.key) else { continue }
-            visible[host.key] = EdgeVisibility.visibleCells(
+            let runs = EdgeVisibility.visibleCells(
                 edgeMinX: host.minX, edgeY: host.edgeY, cellCount: pile.heights.count,
                 cellWidth: Double(pile.cellWidth), bandHeight: Double(pile.maxHeight), occluders: host.occluders)
+            visible[host.key] = runs
+            let id = host.key.surfaceID
+            surfaces.append(LandingSurface(id: id, minX: host.minX, y: host.edgeY, cellWidth: Double(pile.cellWidth),
+                                           cellCount: pile.heights.count, visible: runs))
+            surfaceKeys[id] = host.key
         }
         self.hosts = hosts
         self.visible = visible
+        self.surfaces = surfaces
+        self.surfaceKeys = surfaceKeys
+
+        for (id, fraction) in shaken {
+            knockOff(window: id, fraction: fraction)
+        }
         publish()
+    }
+
+    /// How much snow a window's latest movement knocks off: 1 for a shake or a very fast move,
+    /// a small fraction for a brisk drag, nil for a slow drag (the snow rides along).
+    private func shakeFraction(_ entry: inout WindowEntry, velocity: CGVector, now: CFTimeInterval) -> Float? {
+        let v = SIMD2(Double(velocity.dx), Double(velocity.dy))
+        for axis in 0..<2 where abs(v[axis]) > SettledSnow.shakeSpeed {
+            let sign = v[axis] > 0 ? 1 : -1
+            if entry.lastSign[axis] != 0 && entry.lastSign[axis] != sign {
+                entry.reversals.append(now)
+            }
+            entry.lastSign[axis] = sign
+        }
+        entry.reversals.removeAll { now - $0 > SettledSnow.shakeWindow }
+
+        let speed = (v.x * v.x + v.y * v.y).squareRoot()
+        if entry.reversals.count >= SettledSnow.shakeReversals || speed > SettledSnow.knockOffSpeed {
+            entry.reversals.removeAll()
+            return 1
+        }
+        if speed > SettledSnow.crumbleSpeed {
+            return 0.012
+        }
+        return nil
+    }
+
+    /// Turns some or all of a window's visible snow into falling clumps.
+    private func knockOff(window id: CGWindowID, fraction: Float) {
+        guard var entry = windowPiles[id], let host = hosts.first(where: { $0.key == .window(id) }),
+              let segments = visible[.window(id)], !segments.isEmpty else { return }
+        let clumps = entry.pile.takeClumps(from: segments, fraction: fraction)
+        windowPiles[id] = entry
+        guard !clumps.isEmpty else { return }
+
+        let cellWidth = Double(entry.pile.cellWidth)
+        let windowVelocity = SIMD2(Double(host.velocity.x), Double(host.velocity.y))
+        for clump in clumps {
+            let x = host.minX + Double(clump.centre) * cellWidth
+            let y = host.edgeY + Double(clump.meanHeight) / 2
+            let radius = min(6, max(0.9, (clump.volume / .pi).squareRoot()))
+            let velocity = windowVelocity * 0.6 + SIMD2(Double.random(in: -60...60, using: &rng),
+                                                        Double.random(in: 10...90, using: &rng))
+            chunkSystem.add(SnowChunk(position: SIMD2(x, y), velocity: velocity, radius: radius,
+                                      seed: Float.random(in: 0..<1, using: &rng), volume: clump.volume,
+                                      source: Key.window(id).surfaceID))
+            // A few loose crumbs with each clump read as powder breaking up.
+            if Float.random(in: 0..<1, using: &rng) < 0.5 {
+                let crumbVelocity = velocity + SIMD2(Double.random(in: -50...50, using: &rng),
+                                                     Double.random(in: -20...60, using: &rng))
+                chunkSystem.add(SnowChunk(position: SIMD2(x + Double.random(in: -3...3, using: &rng), y),
+                                          velocity: crumbVelocity, radius: Float.random(in: 0.6...1.2, using: &rng),
+                                          seed: Float.random(in: 0..<1, using: &rng), volume: 0,
+                                          source: Key.window(id).surfaceID))
+            }
+        }
+        lastChunkStep = CACurrentMediaTime()
     }
 
     private func touchesScreenTop(_ frame: CGRect) -> Bool {
@@ -234,6 +360,17 @@ final class SettledSnow {
         case .window(let id): return windowPiles[id]?.pile
         case .ground(let index): return groundPiles[index]
         case .dock: return dockPile
+        }
+    }
+
+    private func modifyPile(_ key: Key, _ change: (inout SnowPile) -> Void) {
+        switch key {
+        case .window(let id):
+            if windowPiles[id] != nil { change(&windowPiles[id]!.pile) }
+        case .ground(let index):
+            if groundPiles[index] != nil { change(&groundPiles[index]!) }
+        case .dock:
+            if dockPile != nil { change(&dockPile!) }
         }
     }
 

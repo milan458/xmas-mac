@@ -11,13 +11,16 @@ final class SnowPipeline {
     let renderState: MTLRenderPipelineState
     /// Settled snow on edges.
     let pileState: MTLRenderPipelineState
+    /// Clumps falling off windows.
+    let chunkState: MTLRenderPipelineState
 
-    private init(device: MTLDevice, queue: MTLCommandQueue,
-                 renderState: MTLRenderPipelineState, pileState: MTLRenderPipelineState) {
+    private init(device: MTLDevice, queue: MTLCommandQueue, renderState: MTLRenderPipelineState,
+                 pileState: MTLRenderPipelineState, chunkState: MTLRenderPipelineState) {
         self.device = device
         self.queue = queue
         self.renderState = renderState
         self.pileState = pileState
+        self.chunkState = chunkState
     }
 
     static func make() -> SnowPipeline? {
@@ -31,7 +34,10 @@ final class SnowPipeline {
             let piles = try makeState(device: device, library: library, label: "Settled snow",
                                       vertex: SnowShaderSource.pileVertexFunction,
                                       fragment: SnowShaderSource.pileFragmentFunction)
-            return SnowPipeline(device: device, queue: queue, renderState: flakes, pileState: piles)
+            let chunks = try makeState(device: device, library: library, label: "Falling clumps",
+                                       vertex: SnowShaderSource.chunkVertexFunction,
+                                       fragment: SnowShaderSource.chunkFragmentFunction)
+            return SnowPipeline(device: device, queue: queue, renderState: flakes, pileState: piles, chunkState: chunks)
         } catch {
             NSLog("CozyApp: failed to build the snow pipeline: \(error)")
             return nil

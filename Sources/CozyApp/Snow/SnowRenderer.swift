@@ -42,6 +42,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     private var pileSlots = Array(repeating: PileSlot(), count: SnowRenderer.framesInFlight)
     private var slotIndex = 0
     private var scratchVertices: [PileVertex] = []
+    private var chunkBuffers: [MTLBuffer?] = Array(repeating: nil, count: SnowRenderer.framesInFlight)
+    private var scratchChunks: [SIMD4<Float>] = []
 
     private struct PileSlot {
         var buffer: MTLBuffer?
@@ -109,7 +111,9 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         slotIndex = (slotIndex + 1) % SnowRenderer.framesInFlight
 
         if opacity > 0 {
+            settled?.step(now: now)
             drawPiles(encoder: encoder)
+            drawChunks(encoder: encoder)
         }
 
         if opacity > 0 {
@@ -167,6 +171,36 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             encoder.setVertexBytes(&offset, length: MemoryLayout<SIMD2<Float>>.stride, index: 2)
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: draw.start, vertexCount: draw.count)
         }
+    }
+
+    private func drawChunks(encoder: MTLRenderCommandEncoder) {
+        guard let settled, !settled.chunks.isEmpty else { return }
+        let screen = screenFrame
+        scratchChunks.removeAll(keepingCapacity: true)
+        for chunk in settled.chunks {
+            let x = chunk.position.x - Double(screen.minX)
+            let y = chunk.position.y - Double(screen.minY)
+            let r = Double(chunk.radius) * 2
+            guard x > -r, x < Double(screen.width) + r, y > -r, y < Double(screen.height) + r else { continue }
+            scratchChunks.append(SIMD4(Float(x), Float(y), chunk.radius, chunk.seed))
+        }
+        guard !scratchChunks.isEmpty else { return }
+
+        let length = scratchChunks.count * MemoryLayout<SIMD4<Float>>.stride
+        if chunkBuffers[slotIndex] == nil || chunkBuffers[slotIndex]!.length < length {
+            chunkBuffers[slotIndex] = pipeline.device.makeBuffer(length: max(length * 2, 16 * 1024), options: .storageModeShared)
+            chunkBuffers[slotIndex]?.label = "Falling clumps"
+        }
+        guard let buffer = chunkBuffers[slotIndex] else { return }
+        scratchChunks.withUnsafeBytes { bytes in
+            buffer.contents().copyMemory(from: bytes.baseAddress!, byteCount: length)
+        }
+        var uniforms = PileUniforms(viewSize: SIMD2(Float(viewSize.width), Float(viewSize.height)),
+                                    opacity: Float(opacity))
+        encoder.setRenderPipelineState(pipeline.chunkState)
+        encoder.setVertexBuffer(buffer, offset: 0, index: 0)
+        encoder.setVertexBytes(&uniforms, length: MemoryLayout<PileUniforms>.stride, index: 1)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: scratchChunks.count)
     }
 
     /// Converts the piles that touch this screen into screen-local triangle strips.
