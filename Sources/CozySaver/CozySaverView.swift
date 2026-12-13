@@ -4,9 +4,13 @@ import ImageIO
 import QuartzCore
 import ScreenSaver
 
-/// The screen saver: a painted scene for the season, slowly panning and crossfading to the next every
-/// few minutes, with the season falling over it (snow and a growing drift in winter, petals in spring,
+/// The screen saver: painted scenes, slowly panning and crossfading to the next every few minutes,
+/// with the scene's season falling over it (snow and a growing drift in winter, petals in spring,
 /// fireflies in summer, leaves in autumn).
+///
+/// Options (System Settings > Screen Saver > Options…): which scenes (this season's, all of them, or
+/// one) and how often they change. Kept in the saver's own ScreenSaverDefaults, since the saver runs
+/// inside the system's screen saver host and cannot read the app's settings.
 ///
 /// Built only from Core Animation layers, which run on the GPU by themselves, so it does not depend on
 /// the screen saver host calling `animateOneFrame`, or on Metal inside that host, which are the fragile
@@ -14,9 +18,27 @@ import ScreenSaver
 /// scripts/bundle.sh, which also copies the scenes (Assets/SaverScenes) and the particle pictures in.
 @objc(CozySaverView)
 final class CozySaverView: ScreenSaverView {
-    /// How long each scene stays before the next fades in.
-    private static let sceneSeconds: TimeInterval = 240
     private static let fadeSeconds: TimeInterval = 5
+
+    /// Scene files (without .jpg) and their names in Options, in menu order.
+    private static let sceneTitles: [(file: String, title: String)] = [
+        ("winter_village", "Snowy village"),
+        ("winter_cabin", "Cabin under the northern lights"),
+        ("winter_lake", "Frozen lake by moonlight"),
+        ("winter_square", "Christmas tree in the square"),
+        ("winter_valley", "Mountain valley at dusk"),
+        ("winter_lanterns", "Lantern path in the forest"),
+        ("spring_cottage", "Spring cottage and orchard"),
+        ("spring_lake", "Blossom lake at dawn"),
+        ("summer_meadow", "Summer meadow at dusk"),
+        ("summer_beach", "Beach at sunset"),
+        ("autumn_lane", "Autumn lane"),
+        ("autumn_farm", "Farmhouse under a harvest moon"),
+    ]
+
+    private static let minuteChoices: [(minutes: Int, title: String)] = [
+        (1, "Every minute"), (4, "Every 4 minutes"), (10, "Every 10 minutes"), (30, "Every 30 minutes"), (0, "Never"),
+    ]
 
     private let sky = CAGradientLayer()
     private let sceneLayers = [CALayer(), CALayer()]
@@ -28,23 +50,24 @@ final class CozySaverView: ScreenSaverView {
     private var sceneTimer: Timer?
     private var builtFor: CGSize = .zero
     private var particleCache: [String: CGImage] = [:]
+    private var scenePopup: NSPopUpButton?
+    private var minutesPopup: NSPopUpButton?
 
-    private let season: Season
-    private let sceneURLs: [URL]
+    /// The season falling now: the season of the scene on screen.
+    private var season: Season
+    private var sceneURLs: [URL] = []
     private var sceneIndex = 0
+    /// 0 means the scene never changes.
+    private var minutes = 4
 
     override init?(frame: NSRect, isPreview: Bool) {
-        let picked = CozySaverView.pickSeason()
-        season = picked.season
-        sceneURLs = picked.scenes
+        season = CozySaverView.calendarSeason
         super.init(frame: frame, isPreview: isPreview)
         setUp()
     }
 
     required init?(coder: NSCoder) {
-        let picked = CozySaverView.pickSeason()
-        season = picked.season
-        sceneURLs = picked.scenes
+        season = CozySaverView.calendarSeason
         super.init(coder: coder)
         setUp()
     }
@@ -56,21 +79,50 @@ final class CozySaverView: ScreenSaverView {
 
     private static var bundle: Bundle { Bundle(for: CozySaverView.self) }
 
-    /// The season by the calendar, and its scenes in a shuffled order.
-    private static func pickSeason() -> (season: Season, scenes: [URL]) {
+    private static var options: UserDefaults {
+        ScreenSaverDefaults(forModuleWithName: bundle.bundleIdentifier ?? "com.example.cozyapp.saver") ?? .standard
+    }
+
+    private static var calendarSeason: Season {
         let month = Calendar.current.component(.month, from: Date())
         let south = Season.guessSouthernHemisphere(timeZoneID: TimeZone.current.identifier)
-        let season = Season.of(month: month, southernHemisphere: south)
+        return Season.of(month: month, southernHemisphere: south)
+    }
+
+    private static var allScenes: [URL] {
         guard let folder = bundle.resourceURL?.appendingPathComponent("Scenes"),
               let all = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-        else { return (season, []) }
-        let mine = all.filter { $0.lastPathComponent.hasPrefix(season.rawValue + "_") }.shuffled()
-        return (season, mine)
+        else { return [] }
+        return all.filter { $0.pathExtension == "jpg" }
+    }
+
+    private static func season(of url: URL) -> Season? {
+        Season(rawValue: String(url.deletingPathExtension().lastPathComponent.prefix { $0 != "_" }))
+    }
+
+    /// Reads the options and picks the scenes: "season" (default), "all", or one scene's file name.
+    private func loadOptions() {
+        let choice = CozySaverView.options.string(forKey: "scene") ?? "season"
+        minutes = CozySaverView.options.object(forKey: "minutes") as? Int ?? 4
+        let all = CozySaverView.allScenes
+        let calendar = CozySaverView.calendarSeason
+        switch choice {
+        case "all":
+            sceneURLs = all.shuffled()
+        case "season":
+            sceneURLs = all.filter { CozySaverView.season(of: $0) == calendar }.shuffled()
+        default:
+            sceneURLs = all.filter { $0.deletingPathExtension().lastPathComponent == choice }
+            if sceneURLs.isEmpty { sceneURLs = all.filter { CozySaverView.season(of: $0) == calendar }.shuffled() }
+        }
+        sceneIndex = 0
+        season = sceneURLs.first.flatMap(CozySaverView.season(of:)) ?? calendar
     }
 
     private func setUp() {
+        loadOptions()
         NSLog("CozyApp saver: starting (preview: \(isPreview), size: \(bounds.size), "
-              + "season: \(season.rawValue), scenes: \(sceneURLs.count))")
+              + "season: \(season.rawValue), scenes: \(sceneURLs.count), minutes: \(minutes))")
         animationTimeInterval = 1.0 / 2
         wantsLayer = true
         let root = CALayer()
@@ -106,7 +158,6 @@ final class CozySaverView: ScreenSaverView {
         drift.shadowOpacity = 0.6
         drift.shadowRadius = 6
         drift.shadowOffset = .zero
-        drift.isHidden = season != .winter
         drift.zPosition = 12
         root.addSublayer(drift)
 
@@ -155,15 +206,90 @@ final class CozySaverView: ScreenSaverView {
         layoutLayers()
     }
 
-    override var hasConfigureSheet: Bool { false }
-    override var configureSheet: NSWindow? { nil }
+    // MARK: Options sheet
+
+    override var hasConfigureSheet: Bool { true }
+
+    override var configureSheet: NSWindow? {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 150),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        let options = CozySaverView.options
+
+        let scenes = NSPopUpButton()
+        scenes.addItem(withTitle: "This season's scenes (by the calendar)")
+        scenes.lastItem?.representedObject = "season"
+        scenes.addItem(withTitle: "All seasons")
+        scenes.lastItem?.representedObject = "all"
+        scenes.menu?.addItem(.separator())
+        let present = Set(CozySaverView.allScenes.map { $0.deletingPathExtension().lastPathComponent })
+        for scene in CozySaverView.sceneTitles where present.contains(scene.file) {
+            scenes.addItem(withTitle: scene.title)
+            scenes.lastItem?.representedObject = scene.file
+        }
+        let current = options.string(forKey: "scene") ?? "season"
+        if let item = scenes.itemArray.first(where: { $0.representedObject as? String == current }) {
+            scenes.select(item)
+        }
+
+        let changes = NSPopUpButton()
+        for choice in CozySaverView.minuteChoices {
+            changes.addItem(withTitle: choice.title)
+            changes.lastItem?.tag = choice.minutes
+        }
+        changes.selectItem(withTag: options.object(forKey: "minutes") as? Int ?? 4)
+
+        let grid = NSGridView(views: [
+            [NSTextField(labelWithString: "Scenes:"), scenes],
+            [NSTextField(labelWithString: "Next scene:"), changes],
+        ])
+        grid.column(at: 0).xPlacement = .trailing
+        grid.rowSpacing = 10
+
+        let cancel = NSButton(title: "Cancel", target: self, action: #selector(closeSheet(_:)))
+        cancel.keyEquivalent = "\u{1b}"
+        let done = NSButton(title: "OK", target: self, action: #selector(closeSheet(_:)))
+        done.keyEquivalent = "\r"
+        done.tag = 1
+        let buttons = NSStackView(views: [cancel, done])
+
+        let stack = NSStackView(views: [grid, buttons])
+        stack.orientation = .vertical
+        stack.alignment = .trailing
+        stack.spacing = 18
+        stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
+        window.contentView = stack
+        scenePopup = scenes
+        minutesPopup = changes
+        return window
+    }
+
+    @objc private func closeSheet(_ sender: NSButton) {
+        if sender.tag == 1 {
+            let options = CozySaverView.options
+            options.set(scenePopup?.selectedItem?.representedObject as? String ?? "season", forKey: "scene")
+            options.set(minutesPopup?.selectedItem?.tag ?? 4, forKey: "minutes")
+            options.synchronize()
+            // Show the choice in the preview straight away.
+            loadOptions()
+            configureParticles()
+            showScene(fade: 1)
+            if sceneTimer != nil { startSceneTimer() }
+        }
+        guard let window = sender.window else { return }
+        if let parent = window.sheetParent {
+            parent.endSheet(window)
+        } else {
+            window.close()
+        }
+    }
 
     // MARK: Scenes
 
     private func startSceneTimer() {
         sceneTimer?.invalidate()
-        guard sceneURLs.count > 1 else { return }
-        let timer = Timer(timeInterval: CozySaverView.sceneSeconds, repeats: true) { [weak self] _ in
+        sceneTimer = nil
+        guard sceneURLs.count > 1, minutes > 0 else { return }
+        let timer = Timer(timeInterval: TimeInterval(minutes * 60), repeats: true) { [weak self] _ in
             guard let self else { return }
             self.sceneIndex = (self.sceneIndex + 1) % self.sceneURLs.count
             self.showScene(fade: CozySaverView.fadeSeconds)
@@ -172,9 +298,14 @@ final class CozySaverView: ScreenSaverView {
         sceneTimer = timer
     }
 
-    /// Fades the current scene in over the old one and starts its slow pan.
+    /// Fades the current scene in over the old one and starts its slow pan. If the scene belongs to
+    /// another season (All seasons), what falls changes with it.
     private func showScene(fade: TimeInterval) {
         guard !sceneURLs.isEmpty, let image = loadScene(sceneURLs[sceneIndex]) else { return }
+        if let sceneSeason = CozySaverView.season(of: sceneURLs[sceneIndex]), sceneSeason != season {
+            season = sceneSeason
+            configureParticles()
+        }
         let incoming = sceneLayers[1 - front]
         let outgoing = sceneLayers[front]
         front = 1 - front
@@ -211,7 +342,7 @@ final class CozySaverView: ScreenSaverView {
         let pan = CABasicAnimation(keyPath: "transform")
         pan.fromValue = CATransform3DIdentity
         pan.toValue = end
-        pan.duration = CozySaverView.sceneSeconds + CozySaverView.fadeSeconds * 2
+        pan.duration = minutes > 0 ? TimeInterval(minutes * 60) + CozySaverView.fadeSeconds * 2 : 900
         pan.fillMode = .forwards
         pan.isRemovedOnCompletion = false
         incoming.add(pan, forKey: "pan")
@@ -243,6 +374,22 @@ final class CozySaverView: ScreenSaverView {
         sky.frame = bounds
         shade.frame = bounds
         sceneLayers.forEach { $0.frame = bounds }
+        let maxHeight = size.height * 0.08
+        drift.frame = CGRect(x: 0, y: 0, width: size.width, height: maxHeight)
+        drift.path = CozySaverView.driftPath(width: size.width, height: maxHeight)
+        drift.anchorPoint = CGPoint(x: 0.5, y: 0)
+        drift.position = CGPoint(x: size.width / 2, y: 0)
+        CATransaction.commit()
+        configureParticles()
+        showScene(fade: 0)
+    }
+
+    /// Sets up what falls for the current season, and the drift (winter only), for the current size.
+    private func configureParticles() {
+        let size = bounds.size
+        guard size.width > 0, size.height > 0 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         let scale = isPreview ? 0.35 : 1
         // About the app's "Steady" amount: more on bigger screens.
         let rate = Float(Double(size.width * size.height) / (1440 * 900) * scale)
@@ -266,22 +413,19 @@ final class CozySaverView: ScreenSaverView {
                 emitter.beginTime = CACurrentMediaTime() - 30
             }
         }
-        // A drift with a soft, uneven top that grows over ten minutes.
-        let maxHeight = size.height * 0.08
-        drift.frame = CGRect(x: 0, y: 0, width: size.width, height: maxHeight)
-        drift.path = CozySaverView.driftPath(width: size.width, height: maxHeight)
-        drift.anchorPoint = CGPoint(x: 0.5, y: 0)
-        drift.position = CGPoint(x: size.width / 2, y: 0)
+        drift.isHidden = season != .winter
         CATransaction.commit()
-        let grow = CABasicAnimation(keyPath: "transform.scale.y")
-        grow.fromValue = 0.15
-        grow.toValue = 1
-        grow.duration = 600
-        grow.fillMode = .forwards
-        grow.isRemovedOnCompletion = false
-        drift.add(grow, forKey: "grow")
-
-        showScene(fade: 0)
+        // A drift with a soft, uneven top that grows over ten minutes.
+        drift.removeAnimation(forKey: "grow")
+        if season == .winter {
+            let grow = CABasicAnimation(keyPath: "transform.scale.y")
+            grow.fromValue = 0.15
+            grow.toValue = 1
+            grow.duration = 600
+            grow.fillMode = .forwards
+            grow.isRemovedOnCompletion = false
+            drift.add(grow, forKey: "grow")
+        }
     }
 
     // MARK: Particles

@@ -170,6 +170,9 @@ Screen saver (packaged app only):
       remove it first in System Settings > Screen Saver, right-click > Delete). Pick it: a painted scene for the
       season by the calendar (in December one of six winter nights) slowly pushing in, with snow falling over it
       and a drift building at the bottom. Every four minutes the next scene fades in. Preview works too.
+- [ ] System Settings > Screen Saver > CozyApp > Options…: "Scenes" offers this season's scenes, All seasons, or
+      any one of the 12; "Next scene" every 1, 4, 10 or 30 minutes or Never. OK updates the preview at once. With
+      All seasons, what falls changes with the scene (snow and drift, petals, fireflies, leaves).
 - [ ] Out of winter (change the Mac's date to test): spring scenes with petals falling, summer with fireflies,
       autumn with leaves; no drift.
 - [ ] After the screen saver ends, the Mac does not stay busy (Activity Monitor: legacyScreenSaver near 0% CPU).

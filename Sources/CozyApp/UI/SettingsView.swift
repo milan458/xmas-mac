@@ -353,7 +353,7 @@ private struct HolidaySettings: View {
             } header: {
                 Text("Screen saver")
             } footer: {
-                Text("The same snow when your Mac is idle and before the lock screen. macOS asks to install it; then pick it in System Settings > Screen Saver.")
+                Text("Painted scenes with snow, petals, fireflies or leaves when your Mac is idle. macOS asks to install it; then pick it in System Settings > Screen Saver, and click Options… there to choose the scenes and how often they change.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
