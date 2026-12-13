@@ -96,6 +96,9 @@ final class CozySaverView: ScreenSaverView {
         shade.locations = [0.45, 1]
         shade.startPoint = CGPoint(x: 0.5, y: 0)
         shade.endPoint = CGPoint(x: 0.5, y: 1)
+        // Everything over the scenes gets a fixed depth above them: the scene fading in is raised to
+        // zPosition 1 over the one fading out, and must never cover the snow.
+        shade.zPosition = 10
         root.addSublayer(shade)
 
         drift.fillColor = NSColor(calibratedRed: 0.93, green: 0.95, blue: 0.99, alpha: 1).cgColor
@@ -104,12 +107,14 @@ final class CozySaverView: ScreenSaverView {
         drift.shadowRadius = 6
         drift.shadowOffset = .zero
         drift.isHidden = season != .winter
+        drift.zPosition = 12
         root.addSublayer(drift)
 
         // Far to near; the near layer falls in front of the drift.
         for depth in 0..<3 {
             let emitter = CAEmitterLayer()
             emitters.append(emitter)
+            emitter.zPosition = depth == 2 ? 13 : 11
             if depth == 2 { root.addSublayer(emitter) } else { root.insertSublayer(emitter, below: drift) }
         }
 
