@@ -10,7 +10,7 @@ Made by the owner:
 
 | Decision | Answer |
 |---|---|
-| Plans | **Personal**: 2 Macs, $9.99 (shown against $19.99). **Family Pack**: up to 6 Macs, $29.99. One-time, every 1.x update included. |
+| Plans | **Personal**: 2 Macs, $9.99 (shown against $19.99). **Family Pack**: up to 6 Macs, $29.99 (shown against $59.99). One-time, all future updates included. No "launch price" wording (owner, 14 Dec 2026). |
 | Trial | None (CozyMac has none either). Buy, then download and activate. |
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
 | Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
@@ -158,8 +158,8 @@ Sparkle is the standard for apps sold outside the App Store.
 - Feed: `https://skydriftmac.app/appcast.xml` (`SUFeedURL`). Checks once a day in the background and installs
   on quit, with "Check for Updates…" in the panel and in Settings.
 - Each release in the appcast carries its release notes, which Sparkle shows in its update window.
-- Every 1.x update is free (matches "pay once"). A future 2.0 could be a paid upgrade; the appcast can
-  hold 2.0 back from 1.x licences so nobody is upgraded by surprise.
+- All future updates are free (owner, 14 Dec 2026: the site and Terms say "all future updates included",
+  so a paid 2.0 is off the table unless the Terms change first).
 
 ## 4. What's New
 

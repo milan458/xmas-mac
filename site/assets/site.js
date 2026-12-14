@@ -116,4 +116,33 @@
     film.addEventListener('click', (e) => { if (e.target === film) film.close(); });
     film.addEventListener('close', () => { const v = film.querySelector('video'); if (v) v.pause(); });
   }
+
+  // Price: the seat picker. Two licences, same app; the Macs light up and the checkout link follows.
+  const seg = document.querySelector('.seg');
+  if (seg) {
+    const macs = document.querySelector('.macs');
+    const mac = '<svg viewBox="0 0 48 36"><rect class="scr" x="7" y="5" width="34" height="22" rx="2.5"/><path d="M2 30h44l-3 3H5z"/><path class="cap" d="M6.4 6.4c0-2 1.4-3.2 3.2-3 1-1.6 3.4-2 4.8-.6 1.6-1.4 4.4-1.2 5.4.4 1.8-1 4.4-.6 5.4 1 1.8-1.2 4.6-.8 5.6.8 1.8-.8 4.2-.2 4.8 1.4 1.2.2 2 1 2 2.2H6.4z"/></svg>';
+    macs.innerHTML = Array.from({ length: 6 }, () => '<span class="mac">' + mac + '</span>').join('');
+    const plans = {
+      personal: { n: 2, amt: '<s>$19.99</s>$9.99', per: "For 2 Macs. That's <b>$5.00 a Mac</b>, paid once.", buy: 'Buy for 2 Macs', href: 'https://dodo.pe/skydrift-2-macs' },
+      family: { n: 6, amt: '<s>$59.99</s>$29.99', per: "For every Mac at home. That's <b>$5.00 a Mac</b>, paid once.", buy: 'Buy for 6 Macs', href: 'https://dodo.pe/skydrift-family' },
+    };
+    const buy = document.getElementById('pk-buy');
+    const set = (k, focus) => {
+      const p = plans[k]; seg.dataset.on = k;
+      seg.querySelectorAll('button').forEach((b) => {
+        const on = b.dataset.plan === k; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus();
+      });
+      macs.querySelectorAll('.mac').forEach((m, i) => { m.classList.toggle('is-on', i < p.n); m.style.transitionDelay = (i * 60) + 'ms'; });
+      document.getElementById('pk-amt').innerHTML = p.amt;
+      document.getElementById('pk-per').innerHTML = p.per;
+      buy.querySelector('span').textContent = p.buy; buy.href = p.href;
+    };
+    seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) set(b.dataset.plan); });
+    seg.addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+      e.preventDefault(); set(seg.dataset.on === 'personal' ? 'family' : 'personal', true);
+    });
+    set('personal');
+  }
 })();

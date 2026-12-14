@@ -78,12 +78,28 @@ h1 { margin-top: 6px; }
 .cond-line { display: block; margin-top: 18px; font: 550 clamp(22px, 2.3vw, 32px)/1.2 var(--font); font-stretch: 105%; letter-spacing: -0.01em; }
 .lede { margin-top: 18px; max-width: 34em; color: var(--ink-2); font-size: clamp(16.5px, 1.2vw, 18.5px); }
 
-.buy-card { padding: 26px; align-self: center; }
-.buy-name { font-weight: 600; color: var(--ink-2); }
-.buy-amt { margin-top: 6px; font: 250 64px/1 var(--font); font-stretch: 120%; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.buy-amt s, .price-card .num s { font-size: 0.36em; font-weight: 450; color: var(--ink-3); margin-right: 8px; vertical-align: 0.9em; font-stretch: 100%; letter-spacing: 0; }
-.buy-sub { margin-top: 8px; color: var(--ink-2); font-size: 15px; }
-.buy-card .btn { width: 100%; margin-top: 20px; }
+/* Hero buy column: the receipt (what $9.99 buys), then Buy, Ask AI and download. */
+.buy { align-self: center; }
+.receipt { position: relative; color: #1a2238; background: #f8f6f1; padding: 22px 22px 34px; border-radius: 6px 6px 0 0; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;
+  box-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.8);
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x; }
+.rc-top { text-align: center; }
+.rc-top strong { display: block; font: 700 23px/1 var(--font); font-stretch: 115%; letter-spacing: -0.01em; }
+.rc-top span { display: block; margin-top: 6px; font-size: 12.5px; color: #5b6377; }
+.rc-rule { border: 0; border-top: 2px dashed #c9cbd2; margin: 14px 0 10px; }
+.rc-l { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; }
+.rc-l::after { content: ""; order: 1; flex: 1; border-bottom: 2px dotted #c9cbd2; transform: translateY(-4px); }
+.rc-l em { order: 2; font-style: normal; font-weight: 650; }
+.rc-l.no em { color: #b0283a; }
+.rc-total { display: flex; justify-content: space-between; align-items: end; gap: 10px; }
+.rc-total p { font-weight: 700; font-size: 16px; }
+.rc-total p span { display: block; font-weight: 450; font-size: 12px; color: #5b6377; }
+.rc-total .rc-amt { font: 700 46px/0.9 var(--font); font-stretch: 112%; letter-spacing: -0.03em; color: #0b1530; white-space: nowrap; }
+.rc-amt s { font-size: 0.34em; font-weight: 450; color: #8a90a0; margin-right: 6px; vertical-align: 1.2em; letter-spacing: 0; }
+.buy .btn-buy { width: 100%; margin-top: 18px; }
+.now-cta { display: flex; align-items: center; gap: 18px; margin-top: 22px; flex-wrap: wrap; }
+.now-cta .buy-fine { margin: 0; text-align: left; }
 .buy-fine { margin-top: 12px; font-size: 13.5px; color: var(--ink-3); text-align: center; }
 .buy-fine b { font-weight: 550; color: var(--ink-2); }
 .btn-buy { gap: 10px; }
@@ -91,12 +107,12 @@ h1 { margin-top: 6px; }
 
 /* "Watch it snow": thumbnail plus label, opens the film dialog. */
 .film-btn {
-  display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 7px 14px 7px 7px; border: 0; border-radius: 16px;
-  background: transparent; color: #fff; font: 600 15.5px/1.2 var(--font); text-align: left; cursor: pointer; transition: background 0.2s;
+  display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; border: 0; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: #fff; font: 600 15.5px/1.2 var(--font); text-align: left; cursor: pointer; transition: background 0.2s;
 }
-.film-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.film-btn:hover { background: rgba(255, 255, 255, 0.2); }
 .film-thumb {
-  position: relative; flex: none; width: 66px; height: 42px; border-radius: 10px; display: grid; place-items: center;
+  position: relative; flex: none; width: 58px; height: 38px; border-radius: 999px; display: grid; place-items: center;
   background: url("img/scenes/winter_square-960.webp") 50% 60% / cover; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 6px 16px -8px rgba(0, 0, 0, 0.7);
 }
 .film-thumb svg { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); fill: #0b1530; transition: transform 0.25s var(--ease); }
@@ -104,13 +120,13 @@ h1 { margin-top: 6px; }
 .film-len { margin-left: auto; color: var(--ink-3); font-weight: 450; font-variant-numeric: tabular-nums; }
 
 /* Ask an AI assistant: each link opens it with a question about SkyDrift. */
-.ask-ai { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ask-ai { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 6px 6px 6px 16px; border-radius: 999px; background: rgba(8, 16, 38, 0.45); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 .ask-ai > span { white-space: nowrap; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
 .ask-ai nav { display: flex; gap: 0; }
 .ask-ai a { display: grid; place-items: center; width: 29px; height: 30px; border-radius: 9px; color: #fff; transition: background 0.2s, transform 0.25s var(--ease); }
 .ask-ai a:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-1px); }
 .ask-ai svg { width: 18px; height: 18px; }
-.bought { margin-top: 12px; font-size: 13.5px; color: var(--ink-3); text-align: center; }
+.bought { margin-top: 12px; font-size: 13.5px; color: var(--ink-2); text-align: center; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
 .bought a { color: #fff; font-weight: 550; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, 0.4); }
 .bought a:hover { text-decoration-color: #fff; }
 
@@ -198,10 +214,36 @@ video.is-mp4 { mix-blend-mode: screen; }
 #liveText { color: var(--ink-2); font-size: 17px; }
 .live-fine { margin-top: 16px; font-size: 13.5px; color: var(--ink-3); }
 
-.price-card .num { margin-top: 14px; font: 250 64px/1 var(--font); font-stretch: 120%; letter-spacing: -0.03em; }
-.price-card ul { list-style: none; margin: 18px 0 24px; padding: 0; }
-.price-card li { padding: 10px 0; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 15.5px; }
-.price-card .btn { width: 100%; }
+/* Price: the seat picker. */
+.picker { display: grid; grid-template-columns: 1.08fr 1fr; max-width: 1040px; }
+.picker-l { padding: 34px; border-right: 1px solid var(--line); }
+.picker-r { padding: 34px; }
+.eyebrow { font-size: 12.5px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 5px; margin-top: 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.seg::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 999px; background: #fff; transition: transform 0.45s var(--ease); }
+.seg[data-on="family"]::before { transform: translateX(100%); }
+.seg button { position: relative; z-index: 1; border: 0; border-radius: 999px; background: none; padding: 12px 10px; font: 600 15px/1.2 var(--font); color: #fff; cursor: pointer; transition: color 0.3s; }
+.seg button span { display: block; font-weight: 450; font-size: 12.5px; opacity: 0.75; margin-top: 2px; }
+.seg button[aria-checked="true"] { color: #0b1530; }
+.macs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+.mac { aspect-ratio: 4 / 3; opacity: 0.25; transform: translateY(4px); transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); }
+.mac.is-on { opacity: 1; transform: none; }
+.mac svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; }
+.mac .scr { fill: rgba(140, 190, 255, 0.18); }
+.mac.is-on .scr { fill: rgba(150, 200, 255, 0.45); }
+.mac .cap { fill: #fff; stroke: none; opacity: 0; transition: opacity 0.5s 0.15s; }
+.mac.is-on .cap { opacity: 1; }
+.pk-amt { margin-top: 28px; font: 250 72px/1 var(--font); font-stretch: 120%; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.pk-amt s { font-size: 0.32em; font-weight: 450; color: var(--ink-3); margin-right: 10px; vertical-align: 1em; font-stretch: 100%; letter-spacing: 0; }
+.per { margin-top: 10px; color: var(--ink-2); font-size: 16px; }
+.per b { color: #fff; font-weight: 600; }
+.picker-l .btn { width: 100%; margin-top: 24px; }
+.incl { list-style: none; margin: 16px 0 0; padding: 0; }
+.incl li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); font-size: 15.5px; color: var(--ink-2); }
+.incl li:first-child { border-top: 0; }
+.incl b { display: block; color: #fff; font-weight: 600; }
+.incl img, .incl svg { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4)); }
+.incl svg { padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: none; }
 .price-fine { margin-top: 20px; color: var(--ink-2); font-size: 14.5px; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
 
 .faq { padding-bottom: 16vh; }
@@ -265,7 +307,11 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 62ch; }
   .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; padding-top: 2vh; gap: 18px; min-height: 0; }
   .cond { font-size: clamp(96px, 30vw, 150px); }
   .cond-line { font-size: 22px; margin-top: 12px; }
-  .buy-card { padding: 20px; }
+  .picker { grid-template-columns: 1fr; }
+  .picker-l { border-right: 0; border-bottom: 1px solid var(--line); padding: 24px 20px; }
+  .picker-r { padding: 24px 20px; }
+  .macs { gap: 6px; }
+  .pk-amt { font-size: 58px; }
   .film-close { top: -52px; right: 0; }
   .strip { grid-template-columns: repeat(6, minmax(72px, 1fr)); overflow-x: auto; scrollbar-width: none; }
   .strip-card { order: 3; }

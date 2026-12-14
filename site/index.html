@@ -42,16 +42,27 @@
       <p class="place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4 11l7 2 2 7z"/></svg> Your desktop</p>
       <h1 id="h1"><span class="cond" id="cond">Snow</span><span class="cond-line">on your Mac, settling on every window.</span></h1>
       <p class="lede">SkyDrift is a menu bar app that makes it snow on your desktop. Flakes land on your windows and Dock, ride along when you drag them, and tumble off when you shake them. When winter ends, your desktop follows the year.</p>
+      <div class="now-cta">
+        <!-- The film: add data-length="1:30" (its real running time) once it exists; the dialog below holds it. -->
+        <button class="film-btn" type="button" id="film-open" aria-haspopup="dialog"><span class="film-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.6-4.8z"/></svg></span><span class="film-label">Watch it snow</span><span class="film-len"></span></button>
+        <p class="buy-fine">macOS 14 or later · <b>Notarised by Apple</b></p>
+      </div>
     </div>
 
-    <aside class="glass buy-card" data-ledge aria-label="Buy SkyDrift">
-      <p class="buy-name">SkyDrift for Mac</p>
-      <p class="buy-amt"><s>$19.99</s> $9.99</p>
-      <p class="buy-sub">Launch price · 2 Macs · Pay once</p>
+    <aside class="buy" aria-label="Buy SkyDrift">
+      <!-- The receipt: everything $9.99 buys, and what is not on the bill. -->
+      <article class="receipt" data-ledge aria-label="What $9.99 buys">
+        <div class="rc-top"><strong>SkyDrift</strong><span>Personal · 2 Macs</span></div>
+        <hr class="rc-rule">
+        <p class="rc-l">Snow that settles and shakes off<em>✓</em></p>
+        <p class="rc-l">Every toy and every season<em>✓</em></p>
+        <p class="rc-l">All future updates<em>✓</em></p>
+        <p class="rc-l no">Subscription<em>None</em></p>
+        <p class="rc-l no">Account or sign-up<em>None</em></p>
+        <hr class="rc-rule">
+        <div class="rc-total"><p>Total<span>Paid once, yours to keep</span></p><p class="rc-amt"><s>$19.99</s>$9.99</p></div>
+      </article>
       <a class="btn btn-buy" href="https://dodo.pe/skydrift-2-macs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg>Buy SkyDrift</a>
-      <!-- The film: add data-length="1:30" (its real running time) once it exists; the dialog below holds it. -->
-      <button class="film-btn" type="button" id="film-open" aria-haspopup="dialog"><span class="film-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.6-4.8z"/></svg></span><span class="film-label">Watch it snow</span><span class="film-len"></span></button>
-      <p class="buy-fine">macOS 14 or later · <b>Notarised by Apple</b></p>
       <div class="ask-ai">
         <span>Ask AI about SkyDrift</span>
         <nav aria-label="Ask an AI assistant about SkyDrift">
@@ -204,26 +215,32 @@
     </div>
   </section>
 
-  <!-- Price. -->
-  <section class="season" id="price" data-sky="winter_lake" data-kind="snow">
-    <div class="season-head"><h2>Pay once. Snow every winter.</h2></div>
-    <div class="cards cards-2">
-      <article class="glass card price-card" data-ledge>
-        <h3>Personal</h3>
-        <p class="num"><s>$19.99</s>$9.99</p>
-        <p>Launch price · 2 Macs</p>
-        <ul><li>Every toy, weather and season</li><li>Every 1.x update</li><li>Licence key by email</li></ul>
-        <a class="btn" href="https://dodo.pe/skydrift-2-macs">Buy for 2 Macs</a>
-      </article>
-      <article class="glass card price-card" data-ledge>
-        <h3>Family Pack</h3>
-        <p class="num">$29.99</p>
-        <p>Up to 6 Macs</p>
-        <ul><li>Every Mac in the house</li><li>Every 1.x update</li><li>Move a seat to a new Mac any time</li></ul>
-        <a class="btn btn-ghost" href="https://dodo.pe/skydrift-family">Buy the Family Pack</a>
-      </article>
+  <!-- Price: one card, pick how many Macs (assets/site.js swaps the price, the Macs and the checkout link). -->
+  <section class="season" id="price" data-sky="winter_lanterns" data-kind="snow" aria-labelledby="price-h">
+    <div class="season-head"><h2 id="price-h">Snow on every Mac you own.</h2><p>Same app, same everything. Pick how many Macs it should snow on, and pay once.</p></div>
+    <div class="glass picker" data-ledge>
+      <div class="picker-l">
+        <p class="eyebrow">How many Macs?</p>
+        <div class="seg" role="radiogroup" aria-label="Licence" data-on="personal">
+          <button type="button" role="radio" aria-checked="true" data-plan="personal">2 Macs<span>Personal</span></button>
+          <button type="button" role="radio" aria-checked="false" data-plan="family" tabindex="-1">Up to 6<span>Family Pack</span></button>
+        </div>
+        <div class="macs" aria-hidden="true"></div>
+        <p class="pk-amt" id="pk-amt"><s>$19.99</s>$9.99</p>
+        <p class="per" id="pk-per" aria-live="polite">For 2 Macs. That's <b>$5.00 a Mac</b>, paid once.</p>
+        <a class="btn btn-buy" id="pk-buy" href="https://dodo.pe/skydrift-2-macs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg><span>Buy for 2 Macs</span></a>
+      </div>
+      <div class="picker-r">
+        <p class="eyebrow">Included, on every Mac</p>
+        <ul class="incl">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg><span><b>Snow that settles</b>On windows and the Dock, and off again when you shake them</span></li>
+          <li><img src="assets/img/toys/gift.webp" alt="" loading="lazy"><span><b>Every toy</b>Tree, campfire, Santa and 24 Advent surprises</span></li>
+          <li><img src="assets/img/toys/leaf_3.webp" alt="" loading="lazy"><span><b>Every season</b>Rain, Live weather, blossom, butterflies and leaves</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span><b>All future updates</b>Licence key by email, no account</span></li>
+        </ul>
+      </div>
     </div>
-    <p class="price-fine">macOS 14 Sonoma or later · Signed and notarised by Apple</p>
+    <p class="price-fine">Pay once · macOS 14 or later · Signed and notarised by Apple</p>
   </section>
 
   <section class="season faq" id="faq" data-sky="winter_lake" data-kind="snow" aria-labelledby="faq-h">
