@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.0.1</title>
+      <pubDate>Mon, 14 Dec 2026 11:47:29 GMT</pubDate>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>1.0.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.0.1</h2><ul><li>Enter your licence key once and SkyDrift remembers it. Personal covers 2 Macs, the Family Pack 6.</li><li>Settings &gt; Licence shows your plan and can free this Mac for another one.</li><li>Icicles now hang from the very top of the screen over full-screen apps.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.0.1.dmg" length="45453784" type="application/octet-stream" sparkle:edSignature="cigWONCm+ck3VkK9GW5ht3Yb2NfxbFmlELfP0Kz//fHxZioHNdZxYoXErF80TqWCFPrPpgKHXYFwM+h1IV98Ag=="/>
+    </item>
+    <item>
       <title>Version 1.0.0</title>
       <pubDate>Mon, 14 Dec 2026 09:53:33 GMT</pubDate>
       <sparkle:version>4</sparkle:version>
