@@ -40,8 +40,7 @@ public enum LicenceMode: String, Sendable {
         case .test:
             return ["pdt_0Nu0Z7eOD01UIhPcVsqR8": .personal, "pdt_0Nu0Z7iEDpKAxc4sCWdti": .family]
         case .live:
-            // Filled in when the live products are made (docs/RELEASE_PLAN.md, section 2).
-            return [:]
+            return ["pdt_0Nu3uEIG4IaBDBlscnsF0": .personal, "pdt_0Nu3uEEN53MWUJ5Qkht3J": .family]
         }
     }
 

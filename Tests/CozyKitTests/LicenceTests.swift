@@ -17,6 +17,11 @@ final class LicenceTests: XCTestCase {
         XCTAssertEqual(LicenceMode.test.plan(forProduct: "pdt_0Nu0Z7iEDpKAxc4sCWdti"), .family)
         // Another app sold by the same business.
         XCTAssertNil(LicenceMode.test.plan(forProduct: "pdt_0NtCK90moBxIR8oEDOmZh"))
+        XCTAssertEqual(LicenceMode.live.plan(forProduct: "pdt_0Nu3uEIG4IaBDBlscnsF0"), .personal)
+        XCTAssertEqual(LicenceMode.live.plan(forProduct: "pdt_0Nu3uEEN53MWUJ5Qkht3J"), .family)
+        // Test keys never work in a live build, nor live keys in a test build.
+        XCTAssertNil(LicenceMode.live.plan(forProduct: "pdt_0Nu0Z7eOD01UIhPcVsqR8"))
+        XCTAssertNil(LicenceMode.test.plan(forProduct: "pdt_0Nu3uEIG4IaBDBlscnsF0"))
         XCTAssertEqual(LicenceMode.test.server.host, "test.dodopayments.com")
         XCTAssertEqual(LicenceMode.live.server.host, "live.dodopayments.com")
     }

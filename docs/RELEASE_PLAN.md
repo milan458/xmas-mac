@@ -123,7 +123,13 @@ Owner, to check test mode: open a checkout link, pay with card 4242 4242 4242 42
 any CVC), and check that the email arrives with a key. Refund it under Payments to see the key
 disabled.
 
-### Live mode (later, once the website is up)
+### Live mode
+
+Live products, from the owner (14 Dec 2026): `pdt_0Nu3uEIG4IaBDBlscnsF0` SkyDrift · 2 Macs,
+`pdt_0Nu3uEEN53MWUJ5Qkht3J` Family Pack (6 Macs). In `LicenceMode.live.products`. A build made with
+`licence_mode: live` accepts only these.
+
+As first planned:
 
 Test and live are separate in Dodo. Once skydriftmac.app is live with the privacy, terms and refund
 pages, the same brand, entitlements, products and checkout links are created in live mode (I can do it
