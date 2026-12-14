@@ -108,6 +108,7 @@ final class OverlayManager {
     private let toys: ToySystem
     private let effects = EffectsSystem()
     private let extras: ExtrasSystem
+    private let play: PlaySystem
     private var minuteTimer: Timer?
     private var soundTimer: Timer?
     private var lastAutoPlough = CACurrentMediaTime()
@@ -130,6 +131,7 @@ final class OverlayManager {
         self.pipeline = pipeline
         self.toys = ToySystem(settled: settled, device: pipeline.device)
         self.extras = ExtrasSystem(settled: settled)
+        self.play = PlaySystem(settled: settled, toys: toys)
     }
 
     deinit {
@@ -149,11 +151,15 @@ final class OverlayManager {
             self?.settled.update(snapshot: snapshot)
             self?.toys.update(snapshot: snapshot)
             self?.extras.update(snapshot: snapshot)
+            self?.play.update(snapshot: snapshot)
         }
         settled.start()
         rebuildOverlays()
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
+        toys.onBlowLeaves = { [weak self] nozzle, direction in self?.extras.blowLeaves(nozzle: nozzle, direction: direction) }
+        play.onRunningChange = { [weak self] in self?.refreshRunning() }
+        HotKeys.shared.onShortcut = { [weak self] shortcut in self?.handle(shortcut) }
         scheduleFirstRunPlough()
         // Once a minute: the auto plough, and anything that depends on the date (advent, seasons,
         // Christmas Day, New Year).
@@ -261,6 +267,26 @@ final class OverlayManager {
         refreshRunning()
     }
 
+    /// A Control-Option-Command shortcut, from any app.
+    private func handle(_ shortcut: Shortcut) {
+        switch shortcut {
+        case .santa: perform(.callSanta)
+        case .fox: perform(.sendFox)
+        case .drive: perform(.drivePlough)
+        case .plough: perform(.plough)
+        case .snowman: perform(.snowman)
+        case .gingerbread: perform(.gingerbread)
+        case .fight: perform(.snowballFight)
+        case .lights:
+            if !settings.snowEnabled { settings.snowEnabled = true }
+            settings.showLights.toggle()
+        case .music:
+            if !settings.snowEnabled { settings.snowEnabled = true }
+            settings.musicEnabled.toggle()
+        case .snow: settings.snowEnabled.toggle()
+        }
+    }
+
     private func perform(_ action: AppAction) {
         // Every action needs the overlay on screen.
         if !settings.snowEnabled { settings.snowEnabled = true }
@@ -285,6 +311,15 @@ final class OverlayManager {
             toys.sendSantaSoon()
         case .previewNotchPuff:
             extras.puffFromNotch()
+        case .drivePlough: play.toggleDrive()
+        case .gingerbread: play.sendGingerbreadMan()
+        case .snowballFight: play.startFight()
+        case .previewIcicles: play.growIciclesNow()
+        case .callSanta: play.callSanta()
+        case .sendFox:
+            if !settings.foxEnabled { settings.foxEnabled = true }
+            play.foxEnabled = true
+            play.sendFox()
         }
         refreshRunning()
     }
@@ -322,6 +357,11 @@ final class OverlayManager {
     private func refreshRunning() {
         var running: Set<AppAction> = []
         if toys.plough != nil { running.insert(.plough) }
+        if play.drive != nil { running.insert(.drivePlough) }
+        if play.hasGingerbreadMan { running.insert(.gingerbread) }
+        if play.isFighting { running.insert(.snowballFight) }
+        if play.santaOnRope { running.insert(.callSanta) }
+        if play.foxVisiting { running.insert(.sendFox) }
         switch effects.effect {
         case .bury?:
             if effects.cancelledAt == nil { running.insert(.bury) }
@@ -338,14 +378,38 @@ final class OverlayManager {
         observers.append((center, token))
     }
 
+    /// Takes everything off the screen and stops all work: the licence was removed while running.
+    func shutDown() {
+        minuteTimer?.invalidate()
+        minuteTimer = nil
+        soundTimer?.invalidate()
+        soundTimer = nil
+        for (center, token) in observers { center.removeObserver(token) }
+        observers = []
+        cancellables = []
+        overlays.forEach { $0.tearDown() }
+        overlays = []
+        if trackerRunning { tracker.stop() }
+        trackerRunning = false
+        settled.stop()
+        AppActions.shared.handler = nil
+        HotKeys.shared.onShortcut = nil
+        HotKeys.shared.setEnabled(false)
+        MusicPlayer.shared.setPlaying(false)
+        WeatherService.shared.active = false
+        SoundSystem.shared.update(enabled: false, wind: 0, gust: 0, rain: 0, fire: 0, bells: 0)
+    }
+
     private func rebuildOverlays() {
         overlays.forEach { $0.tearDown() }
         overlays = NSScreen.screens.compactMap {
-            ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys, effects: effects, extras: extras)
+            ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys, effects: effects, extras: extras,
+                          play: play)
         }
         settled.updateScreens()
         toys.updateScreens()
         extras.updateScreens()
+        play.updateScreens()
         applyConfig()
     }
 
@@ -369,15 +433,31 @@ final class OverlayManager {
             settled.meltAll(1000)
         }
         extras.season = current.season
+        toys.autumn = current.season == .autumn
         extras.intensity = current.intensity
         extras.cursorPlay = current.cursorPlay
         extras.snowing = current.enabled && current.precipitation == .snow
         extras.fireworksOn = current.fireworks && current.enabled
         extras.advent = current.advent.flatMap { file in Advent.items.first { $0.file == file } }
         updateSound()
+        // Music stops with the snow: in calls, full-screen video, asleep or locked.
+        MusicPlayer.shared.volume = Float(settings.soundVolume)
+        MusicPlayer.shared.setPlaying(settings.musicEnabled && current.enabled)
+        HotKeys.shared.setEnabled(settings.shortcutsEnabled)
         toys.showCampfire = current.showCampfire
         toys.showLights = current.showLights
         toys.behindWindows = current.behindWindows
+        toys.lightShow = settings.lightShow
+        play.foxEnabled = settings.foxEnabled
+        play.santaVisits = current.showSanta && current.enabled
+        play.throwEnabled = settings.throwEnabled
+        play.snowblowerEnabled = settings.snowblowerEnabled
+        play.iciclesEnabled = settings.iciclesEnabled && current.precipitation == .snow
+        play.iceRinkEnabled = settings.iceRink
+        play.behindWindows = current.behindWindows
+        play.scarf = settings.snowmanScarf
+        play.hat = settings.snowmanHat
+        play.holding = settings.snowmanHolding
 
         // Window positions are only needed while it snows.
         if current.enabled != trackerRunning {

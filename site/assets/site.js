@@ -124,8 +124,8 @@
     const mac = '<svg viewBox="0 0 48 36"><rect class="scr" x="7" y="5" width="34" height="22" rx="2.5"/><path d="M2 30h44l-3 3H5z"/><path class="cap" d="M6.4 6.4c0-2 1.4-3.2 3.2-3 1-1.6 3.4-2 4.8-.6 1.6-1.4 4.4-1.2 5.4.4 1.8-1 4.4-.6 5.4 1 1.8-1.2 4.6-.8 5.6.8 1.8-.8 4.2-.2 4.8 1.4 1.2.2 2 1 2 2.2H6.4z"/></svg>';
     macs.innerHTML = Array.from({ length: 6 }, () => '<span class="mac">' + mac + '</span>').join('');
     const plans = {
-      personal: { n: 2, amt: '<s>$19.99</s>$9.99', per: "For 2 Macs. That's <b>$5.00 a Mac</b>, paid once.", buy: 'Buy for 2 Macs', href: 'https://dodo.pe/skydrift-2-macs' },
-      family: { n: 6, amt: '<s>$59.99</s>$29.99', per: "For every Mac at home. That's <b>$5.00 a Mac</b>, paid once.", buy: 'Buy for 6 Macs', href: 'https://dodo.pe/skydrift-family' },
+      personal: { n: 2, amt: '<s>$19.99</s>$9.99', per: "For 2 Macs. That's <b>$5.00 a Mac</b>, paid once.", buy: 'Buy for 2 Macs', href: 'https://checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0?quantity=1&redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks' },
+      family: { n: 6, amt: '<s>$59.99</s>$29.99', per: "For every Mac at home. That's <b>$5.00 a Mac</b>, paid once.", buy: 'Buy for 6 Macs', href: 'https://checkout.dodopayments.com/buy/pdt_0Nu3uEEN53MWUJ5Qkht3J?quantity=1&redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks' },
     };
     const buy = document.getElementById('pk-buy');
     const set = (k, focus) => {

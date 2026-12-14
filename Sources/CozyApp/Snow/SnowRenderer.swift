@@ -29,6 +29,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     var effects: EffectsSystem?
     /// Stockings, advent surprise, seasons, fireworks and the pointer.
     var extras: ExtrasSystem?
+    /// The winter toys you play with (fox, throwing, icicles, rink...), drawn after the extras.
+    var play: PlaySystem?
     var screenFrame: CGRect = .zero
 
     private let pipeline: SnowPipeline
@@ -135,6 +137,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             extras?.step(now: now)
             buildToySprites(now: now)
             extras?.appendSprites(into: sprites, screen: screenFrame, now: now, textures: pipeline.textures)
+            play?.step(now: now)
+            play?.appendSprites(into: sprites, screen: screenFrame, now: now, textures: pipeline.textures)
             drawSprites(encoder: encoder, time: now)
             drawChunks(encoder: encoder)
         }
@@ -216,7 +220,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                     let age = now - string.timestamp
                     if age < SnowRenderer.maxExtrapolation { origin += string.velocity * Float(age + SnowRenderer.displayLead) }
                 }
-                ToySprites.appendLights(string, origin: origin, time: now, bulb: bulb, into: sprites)
+                ToySprites.appendLights(string, origin: origin, time: now, bulb: bulb, show: toys.lightShow, into: sprites)
             }
         }
         if !toys.snowballs.isEmpty {
@@ -228,7 +232,6 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 parts[stack[2]] = .head
             }
             let carrot = snowmen.isEmpty ? nil : ProceduralArt.carrot(pipeline.textures)
-            var heads: [(centre: SIMD2<Float>, radius: Float)] = []
             for ball in toys.snowballs.balls {
                 let centre = SIMD2(Float(ball.position.x - Double(screen.minX)), Float(ball.position.y - Double(screen.minY)))
                 let r = Float(ball.radius) * 3
@@ -237,18 +240,13 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 if case .surface? = ball.support { onSurface = true }
                 ToySprites.appendSnowball(ball, centre: centre, part: parts[ball.id] ?? .none, onSurface: onSurface,
                                           carrot: carrot, into: sprites)
-                if parts[ball.id] == .head { heads.append((centre, Float(ball.radius))) }
             }
-            // Hat and scarf go on after every ball, so no ball is drawn over them.
-            if !heads.isEmpty {
-                let hat = pipeline.textures.texture(named: "hat"), scarf = pipeline.textures.texture(named: "scarf")
-                for (centre, radius) in heads {
-                    ToySprites.appendSnowmanClothes(centre: centre, radius: radius, hat: hat, scarf: scarf, into: sprites)
-                }
-            }
+            // Hat, scarf and whatever the snowman holds are drawn by PlaySystem, after every ball.
         }
         appendSanta(toys: toys, screen: screen, now: now)
-        if let run = toys.plough, let art = ploughArt {
+        if let run = toys.plough, run.leafBlower {
+            appendLeafBlower(run, screen: screen, now: now)
+        } else if let run = toys.plough, let art = ploughArt {
             let size = SIMD2(Float(ToySystem.ploughSize.x), Float(ToySystem.ploughSize.y))
             let x = Float(run.x - Double(screen.minX)), y = Float(run.baseY - Double(screen.minY))
             let bounce = Float(sin(now * 19) * 0.6)
@@ -293,6 +291,31 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     }
 
     /// The snowcat picture, or the drawn stand-in if the picture is missing.
+    /// Autumn's "plough": a gardener walking along the bottom with a leaf blower, two steps a second.
+    private func appendLeafBlower(_ run: ToySystem.PloughRun, screen: CGRect, now: CFTimeInterval) {
+        let library = pipeline.textures
+        let step = Int(now * 3.4) % 2
+        guard let art = library.texture(named: step == 0 ? "leafblower_walk1" : "leafblower_walk2")
+                ?? library.texture(named: "leafblower_walk1") else { return }
+        let size = SIMD2(Float(ToySystem.leafBlowerSize.x), Float(ToySystem.leafBlowerSize.y))
+        let x = Float(run.x - Double(screen.minX)), y = Float(run.baseY - Double(screen.minY))
+        let bob = Float(abs(sin(now * .pi * 3.4)) * 1.6)
+        let facing = Float(run.direction)
+        sprites.add(SpriteInstance(center: SIMD2(x, y + 2), size: SIMD2(size.x * 0.9, 9), mode: .shadow,
+                                   color: SIMD4(0, 0, 0, 0.4)))
+        sprites.add(SpriteInstance(center: SIMD2(x, y + size.y / 2 + bob), size: SIMD2(size.x * facing, size.y),
+                                   mode: .texture), texture: art)
+        // A faint rush of air from the nozzle, flickering.
+        let nozzle = SIMD2(x + (Float(ToySystem.leafBlowerNozzle.x) - 0.5) * size.x * facing,
+                           y + Float(ToySystem.leafBlowerNozzle.y) * size.y + bob)
+        for i in 0..<5 {
+            let t = Float((now * 2.6 + Double(i) * 0.2).truncatingRemainder(dividingBy: 1))
+            let p = nozzle + SIMD2(facing * (8 + t * 70), -t * 26 + Float(sin(now * 9 + Double(i))) * 3)
+            sprites.add(SpriteInstance(center: p, size: SIMD2(repeating: 10 + t * 26), mode: .glow,
+                                       color: SIMD4(0.92, 0.95, 1, 0.16 * (1 - t))))
+        }
+    }
+
     private var ploughArt: MTLTexture? {
         pipeline.textures.texture(named: "plough") ?? ProceduralArt.plough(pipeline.textures)
     }

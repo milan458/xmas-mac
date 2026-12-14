@@ -70,6 +70,8 @@ final class ToySystem {
     }
 
     var showLights = false { didSet { if showLights != oldValue { layout() } } }
+    /// The lights run their show (chases and pulses on a beat) instead of twinkling.
+    var lightShow = false
     /// Lights hang in front of windows, so they are skipped while snow is drawn behind windows.
     var behindWindows = false { didSet { if behindWindows != oldValue { layout() } } }
 
@@ -133,10 +135,20 @@ final class ToySystem {
         var bladeX: Double
         var screenMaxX: Double
         var screenMinX: Double
+        /// Autumn: a gardener with a leaf blower walks along instead, blowing the fallen leaves away.
+        var leafBlower = false
     }
     static let ploughSize = SIMD2<Double>(170, 170 * 259.0 / 480.0)
     static let ploughSpeed: Double = 170
+    /// The leaf blower picture (184 x 300) and where its nozzle is, as a fraction of the picture.
+    static let leafBlowerSize = SIMD2<Double>(118 * 184.0 / 300.0, 118)
+    static let leafBlowerNozzle = SIMD2<Double>(0.99, 0.325)
+    static let leafBlowerSpeed: Double = 95
     private(set) var plough: PloughRun?
+    /// Set from the season: in autumn, "Plough" sends the leaf blower.
+    var autumn = false
+    /// The leaf blower's nozzle each frame (global point, direction): ExtrasSystem blows the leaves there.
+    var onBlowLeaves: ((SIMD2<Double>, Double) -> Void)?
     /// Called when a plough run has left the screen.
     var onPloughFinished: (() -> Void)?
     private var lastPointer: SIMD2<Double>?
@@ -256,10 +268,10 @@ final class ToySystem {
         snowballs.add(at: SIMD2(x, y), radius: 9, seed: Float.random(in: 0..<1, using: &rng))
     }
 
-    /// Three balls dropped in a stack on the ground: a snowman.
-    func buildSnowman() {
+    /// Three balls dropped in a stack on the ground: a snowman, `fraction` of the way across the main screen.
+    func buildSnowman(atFraction fraction: Double = 0.36) {
         guard let screen = screens.first else { return }
-        let x = Double(screen.minX) + Double(screen.width) * 0.36
+        let x = Double(screen.minX) + Double(screen.width) * fraction
         let ground = Double(screen.minY) + (settled.groundHeight(atGlobalX: x) ?? 0)
         for (radius, lift) in [(34.0, 60.0), (25.0, 170.0), (17.0, 270.0)] {
             snowballs.add(at: SIMD2(x + Double.random(in: -2...2, using: &rng), ground + lift), radius: radius,
@@ -295,14 +307,28 @@ final class ToySystem {
     /// Sends the plough along the bottom of the main screen from left to right.
     func startPlough() {
         guard plough == nil, let screen = screens.first else { return }
-        let half = ToySystem.ploughSize.x / 2
+        let half = (autumn ? ToySystem.leafBlowerSize.x : ToySystem.ploughSize.x) / 2
         let x = Double(screen.minX) - half - 20
         plough = PloughRun(x: x, baseY: Double(screen.minY), direction: 1, bladeX: x + half,
-                           screenMaxX: Double(screen.maxX), screenMinX: Double(screen.minX))
+                           screenMaxX: Double(screen.maxX), screenMinX: Double(screen.minX), leafBlower: autumn)
     }
 
     private func stepPlough(dt: Double) {
         guard var run = plough else { return }
+        if run.leafBlower {
+            let size = ToySystem.leafBlowerSize
+            run.x += ToySystem.leafBlowerSpeed * run.direction * dt
+            let nozzle = SIMD2(run.x + (ToySystem.leafBlowerNozzle.x - 0.5) * size.x * run.direction,
+                               run.baseY + ToySystem.leafBlowerNozzle.y * size.y)
+            onBlowLeaves?(nozzle, run.direction)
+            if run.x - size.x / 2 > run.screenMaxX + 40 {
+                plough = nil
+                onPloughFinished?()
+                return
+            }
+            plough = run
+            return
+        }
         let half = ToySystem.ploughSize.x / 2
         run.x += ToySystem.ploughSpeed * run.direction * dt
         let blade = run.x + half * run.direction
@@ -364,6 +390,12 @@ final class ToySystem {
             return
         }
         sleigh = run
+    }
+
+    /// A present let go at `position` (bottom centre, global): it falls and lands like Santa's from the sleigh.
+    func dropPresent(at position: SIMD2<Double>) {
+        if presents.count >= 3 { presents.removeFirst() }
+        presents.append(Present(position: position, tilt: Float.random(in: -0.15...0.15, using: &rng)))
     }
 
     private func stepPresents(dt: Double, now: CFTimeInterval) {

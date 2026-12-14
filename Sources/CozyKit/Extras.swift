@@ -52,6 +52,10 @@ public struct FlutterParticle: Equatable {
     public var kind: Int
     /// Seconds since it came to rest on the floor, or nil while falling.
     public var restingFor: Double?
+    /// Extra velocity from a leaf blower, dying away over a second or two.
+    public var gust: SIMD2<Double> = .zero
+    /// Blown by the leaf blower: it leaves the screen instead of coming back on the other side.
+    public var blown = false
 }
 
 /// Leaves in autumn, petals in spring: a few dozen pictures falling with a side-to-side flutter,
@@ -106,21 +110,57 @@ public struct FlutterFall {
                 p.phase += dt * (1.4 + Double(p.kind % 3) * 0.3)
                 // Flutter: the sideways swing and the fall speed trade off, like a real leaf.
                 let swing = sin(p.phase)
-                p.velocity.x = wind * 0.6 + swing * fallSpeed * 0.9
-                p.velocity.y = -fallSpeed * (0.65 + 0.35 * abs(cos(p.phase)))
+                p.velocity.x = wind * 0.6 + swing * fallSpeed * 0.9 + p.gust.x
+                p.velocity.y = -fallSpeed * (0.65 + 0.35 * abs(cos(p.phase))) + p.gust.y
+                p.gust *= exp(-1.3 * dt)
                 p.position += p.velocity * dt
                 p.angle += p.spin * dt + swing * dt * 0.8
-                if p.position.y <= p.size * 0.2 {
+                if p.position.y <= p.size * 0.2, p.gust.y < fallSpeed * 0.5 {
                     p.position.y = p.size * 0.2
                     p.restingFor = 0
                     p.velocity = .zero
+                    p.gust = .zero
                 }
-                if p.position.x < -width * 0.2 { p.position.x += width * 1.4 }
-                if p.position.x > width * 1.2 { p.position.x -= width * 1.4 }
+                if !p.blown {
+                    if p.position.x < -width * 0.2 { p.position.x += width * 1.4 }
+                    if p.position.x > width * 1.2 { p.position.x -= width * 1.4 }
+                }
             }
             particles[i] = p
         }
-        particles.removeAll { ($0.restingFor ?? 0) > FlutterFall.restDuration }
+        particles.removeAll {
+            ($0.restingFor ?? 0) > FlutterFall.restDuration
+                || ($0.blown && ($0.position.x < -width * 0.15 || $0.position.x > width * 1.15))
+        }
+    }
+
+    /// A leaf blower's nozzle at `nozzle`, pointing along `direction` (1 = right): every leaf within
+    /// `reach` ahead of it, on the floor or in the air low down, is lifted and sent tumbling away.
+    /// Returns how many leaves it caught.
+    @discardableResult
+    public mutating func blow(nozzle: SIMD2<Double>, direction: Double, reach: Double, strength: Double) -> Int {
+        var caught = 0
+        for i in particles.indices {
+            var p = particles[i]
+            let ahead = (p.position.x - nozzle.x) * direction
+            guard ahead > -10, ahead < reach, abs(p.position.y - nozzle.y) < reach * 0.6 else { continue }
+            let t = 1 - max(0, ahead) / reach
+            let push = strength * (0.45 + 0.55 * t)
+            if p.gust.x * direction < push {
+                p.gust.x = push * direction
+            }
+            let lift = strength * (0.3 + 0.4 * t) * (0.7 + 0.6 * Double.random(in: 0...1, using: &rng))
+            p.gust.y = max(p.gust.y, lift)
+            p.spin = (abs(p.spin) + 2.5) * direction
+            if p.restingFor != nil {
+                p.restingFor = nil
+                p.position.y += 2
+            }
+            p.blown = true
+            particles[i] = p
+            caught += 1
+        }
+        return caught
     }
 
     public mutating func removeAll() {

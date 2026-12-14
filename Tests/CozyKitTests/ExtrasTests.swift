@@ -33,6 +33,29 @@ final class ExtrasTests: XCTestCase {
         XCTAssertTrue(fall.particles.isEmpty)
     }
 
+    func testLeafBlowerSendsLeavesAway() {
+        var fall = FlutterFall(maxCount: 30, kinds: 8, sizes: 20...30, fallSpeed: 55, seed: 11)
+        // Let leaves fall and settle, then stop new ones.
+        for _ in 0..<900 { fall.step(dt: 1.0 / 30, width: 800, height: 600, wind: 0, density: 1) }
+        for _ in 0..<60 { fall.step(dt: 1.0 / 30, width: 800, height: 600, wind: 0, density: 0) }
+        let resting = fall.particles.filter { $0.restingFor != nil }
+        XCTAssertFalse(resting.isEmpty)
+        // Nothing behind the nozzle is touched.
+        let behind = fall.particles.filter { $0.position.x < 300 }.count
+        let caught = fall.blow(nozzle: SIMD2(400, 10), direction: 1, reach: 160, strength: 260)
+        XCTAssertEqual(caught, fall.particles.filter(\.blown).count)
+        XCTAssertTrue(fall.particles.filter(\.blown).allSatisfy { $0.restingFor == nil && $0.gust.x > 0 && $0.gust.y > 0 })
+        XCTAssertEqual(fall.particles.filter { $0.position.x < 300 && !$0.blown }.count, behind)
+        // Keep blowing along the floor to the right edge: the leaves end up off the screen, not wrapped round.
+        var x = 400.0
+        for _ in 0..<600 {
+            fall.blow(nozzle: SIMD2(x, 10), direction: 1, reach: 160, strength: 260)
+            fall.step(dt: 1.0 / 30, width: 800, height: 600, wind: 0, density: 0)
+            x = min(900, x + 4)
+        }
+        XCTAssertFalse(fall.particles.contains { $0.blown && $0.position.x > 0 && $0.position.x < 400 })
+    }
+
     func testFireworksBurstAndDieOut() {
         var show = Fireworks(seed: 3)
         for _ in 0..<60 { show.step(dt: 1.0 / 30, width: 1440, height: 900, launching: true) }

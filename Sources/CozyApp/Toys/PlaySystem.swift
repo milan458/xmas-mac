@@ -1,0 +1,978 @@
+import AppKit
+import CozyKit
+import CoreGraphics
+import Metal
+import QuartzCore
+
+/// The winter toys you play with, shared by every screen's renderer (docs/PLAN.md, step 14):
+/// - Control + a flick of the pointer throws a snowball; it bursts on what it hits;
+/// - the fox comes for a snowman's scarf; hit it with a snowball and it drops it;
+/// - Shift + moving over snow runs the snowblower;
+/// - Drive: the plough follows the pointer along the window top or ground under it;
+/// - the gingerbread man runs along the drift; touch him three times to catch him;
+/// - a snowball fight between two snowmen;
+/// - icicles grow along the menu bar and window tops while the Mac is left alone;
+/// - an ice rink with skaters on the Spotify or Music window;
+/// - what the snowman wears and holds.
+/// Reads the pointer and modifier keys with `NSEvent` class properties and idle time with
+/// `CGEventSource`: no permission is needed for either. Runs on the main thread; positions are
+/// global Cocoa coordinates unless noted.
+final class PlaySystem {
+    // Settings.
+    var foxEnabled = true
+    var throwEnabled = true
+    var snowblowerEnabled = true
+    var iciclesEnabled = true
+    var iceRinkEnabled = false
+    var behindWindows = false
+    var scarf: SnowmanScarf = .red
+    var hat = true
+    var holding: SnowmanHolding = .nothing
+
+    /// Santa comes down a rope now and then (with the Santa decoration on).
+    var santaVisits = false {
+        didSet {
+            guard santaVisits != oldValue else { return }
+            nextRopeVisit = santaVisits ? CACurrentMediaTime() + Double.random(in: 150...300, using: &rng) : .infinity
+        }
+    }
+
+    /// Called when a lasting toy (the drive, the fight, the gingerbread man) starts or stops.
+    var onRunningChange: (() -> Void)?
+
+    private let settled: SettledSnow
+    private let toys: ToySystem
+    private var screens: [NSScreen] = []
+    private var snapshot = WindowSnapshot.empty
+    private var lastStep: CFTimeInterval = 0
+    private var rng = SplitMix64(seed: UInt64.random(in: 0...UInt64.max))
+
+    // Pointer.
+    private var pointer = SIMD2<Double>.zero
+    private var pointerVelocity = SIMD2<Double>.zero
+    private var lastMove: CFTimeInterval = 0
+    private var lastThrow: CFTimeInterval = 0
+
+    // Thrown snowballs and the bits they burst into.
+    private var projectiles: [Projectile] = []
+    private struct Bit {
+        var position: SIMD2<Double>
+        var velocity: SIMD2<Double>
+        var age: Double = 0
+        var life: Double
+        var size: Float
+        var colour: SIMD4<Float>
+        var glow = false
+    }
+    private var bits: [Bit] = []
+
+    // The fox.
+    private var fox: FoxRun?
+    private var foxTarget: Int?
+    private var nextFox: CFTimeInterval = .infinity
+    /// When the fox was called by hand (the shortcut): he comes as soon as there is a snowman.
+    private var foxCalledAt: CFTimeInterval?
+    /// Snowmen (by bottom ball id) whose scarf the fox has, until when.
+    private var scarfGone: [Int: CFTimeInterval] = [:]
+
+    // The snowblower.
+    private struct Blower {
+        var position: SIMD2<Double>
+        var direction: Double
+        var scale: Double
+        var alpha: Double
+    }
+    private var blower: Blower?
+
+    // The driven plough.
+    struct Drive {
+        var x: Double
+        var y: Double
+        var direction: Double
+        var scale: Double
+    }
+    private(set) var drive: Drive?
+
+    // The gingerbread man.
+    private var gingerbread: GingerbreadRun?
+    private var gingerbreadBaseY = 0.0
+    private static let gingerbreadSize = SIMD2<Double>(56, 70)
+    private static let caughtKey = "gingerbreadCaught"
+
+    // The snowball fight.
+    private var fightUntil: CFTimeInterval?
+    private var nextThrow: [Int: CFTimeInterval] = [:]
+
+    // Away: icicles.
+    private var icicleGrowth = 0.0
+    private var idleSeconds = 0.0
+    private var lastIdleCheck: CFTimeInterval = 0
+    private var icicleLayouts: [String: [Icicles.Spot]] = [:]
+    /// Settings > Toys > Grow icicles now: full grown until then, whoever is at the Mac.
+    private var iciclePreviewUntil: CFTimeInterval = 0
+
+    // Santa on a rope. The rope in each picture runs to its top edge at this fraction of the width.
+    private var ropeVisit: RopeVisit?
+    private var nextRopeVisit: CFTimeInterval = .infinity
+    private static let ropeX: [String: Double] = [
+        "santa_rope_down": 0.275, "santa_rope_wave": 0.759, "santa_rope_give": 0.336, "santa_rope_up": 0.345,
+    ]
+    /// Where the present is in santa_rope_give, as fractions of its width and of its height from the top.
+    private static let presentInHand = SIMD2<Double>(0.66, 0.52)
+
+    // The ice rink.
+    private var rink: Rink?
+    private var rinkWindow: CGWindowID?
+    private var rinkRect: CGRect?
+    private var rinkAlpha = 0.0
+    private var bundleIDs: [pid_t: String] = [:]
+    private static let musicApps: Set<String> = ["com.spotify.client", "com.apple.Music"]
+    private static let skaterFiles = ["skater_child", "skater_woman", "skater_man", "skater_penguin"]
+
+    init(settled: SettledSnow, toys: ToySystem) {
+        self.settled = settled
+        self.toys = toys
+    }
+
+    func updateScreens() {
+        screens = NSScreen.screens
+        icicleLayouts.removeAll()
+    }
+
+    func update(snapshot: WindowSnapshot) {
+        self.snapshot = snapshot
+    }
+
+    var isFighting: Bool { fightUntil != nil }
+    var santaOnRope: Bool { ropeVisit != nil }
+    var foxVisiting: Bool { fox != nil }
+
+    /// Calls the fox now. He comes for a snowman's scarf; with no snowman on the ground, one is
+    /// built for him first.
+    func sendFox() {
+        guard fox == nil else { return }
+        let now = CACurrentMediaTime()
+        scarfGone.removeAll()
+        foxCalledAt = now
+        if groundSnowmen().isEmpty { toys.buildSnowman() }
+        nextFox = now + 1.5
+    }
+    var hasGingerbreadMan: Bool { gingerbread != nil }
+
+    /// How many times the gingerbread man has been caught on this Mac.
+    var gingerbreadCaught: Int { UserDefaults.standard.integer(forKey: PlaySystem.caughtKey) }
+
+    // MARK: Actions
+
+    /// Drive: the plough appears under the pointer and follows it. Again to park it.
+    func toggleDrive() {
+        if drive != nil {
+            drive = nil
+        } else {
+            let mouse = NSEvent.mouseLocation
+            let at = SIMD2(Double(mouse.x), Double(mouse.y))
+            let surface = settled.surface(under: at, slack: 4)
+            drive = Drive(x: at.x, y: surface?.y ?? groundTop(at: at.x), direction: 1,
+                          scale: (surface?.id ?? -1) < 0 ? 1 : 0.6)
+            lastMove = CACurrentMediaTime()
+        }
+        onRunningChange?()
+    }
+
+    /// Santa comes down a rope over the front window (or over the drift) and leaves a present.
+    func callSanta() {
+        guard ropeVisit == nil, let main = screens.first else { return }
+        let frame = main.frame
+        let top = Double(main.visibleFrame.maxY)
+        var x = Double(frame.minX) + Double(frame.width) * Double.random(in: 0.55...0.75, using: &rng)
+        var stop = groundTop(at: x) + RopeVisit.santaHeight + 4
+        for (index, window) in snapshot.windows.enumerated() where window.layer == 0 {
+            let w = window.frame
+            guard w.width >= 300, w.height >= 160, w.midX >= frame.minX, w.midX < frame.maxX,
+                  Double(w.maxY) + RopeVisit.santaHeight + 60 < top else { continue }
+            let spotX = Double(w.minX) + Double(w.width) * Double.random(in: 0.55...0.8, using: &rng)
+            let spot = CGPoint(x: spotX, y: w.maxY + 30)
+            if snapshot.windows[..<index].contains(where: { $0.frame.contains(spot) }) { continue }
+            x = spotX
+            stop = Double(w.maxY) + RopeVisit.santaHeight - 4
+            break
+        }
+        ropeVisit = RopeVisit(x: x, top: top, stop: stop)
+        onRunningChange?()
+    }
+
+    /// Grows the icicles at once and keeps them for half a minute, then they melt as usual.
+    func growIciclesNow() {
+        iciclePreviewUntil = CACurrentMediaTime() + 30
+        icicleGrowth = 1
+    }
+
+    func sendGingerbreadMan() {
+        guard gingerbread == nil, let screen = screens.first?.frame else { return }
+        gingerbread = GingerbreadRun(minX: Double(screen.minX), maxX: Double(screen.maxX))
+        onRunningChange?()
+    }
+
+    /// Two snowmen on the ground throw snowballs at each other for 45 seconds. Builds them if needed.
+    func startFight() {
+        if fightUntil != nil {
+            fightUntil = nil
+            onRunningChange?()
+            return
+        }
+        let men = groundSnowmen()
+        guard let screen = screens.first?.frame else { return }
+        if men.isEmpty {
+            toys.buildSnowman(atFraction: 0.22)
+            toys.buildSnowman(atFraction: 0.78)
+        } else if men.count == 1 {
+            let x = (men[0].x - Double(screen.minX)) / Double(screen.width)
+            toys.buildSnowman(atFraction: x < 0.5 ? min(0.85, x + 0.5) : max(0.15, x - 0.5))
+        }
+        fightUntil = CACurrentMediaTime() + 45
+        nextThrow.removeAll()
+        onRunningChange?()
+    }
+
+    // MARK: Step
+
+    /// Every screen's renderer calls this each frame; only the first call per frame does anything.
+    func step(now: CFTimeInterval) {
+        let dt = min(now - lastStep, 0.1)
+        guard dt > 0.004 else { return }
+        lastStep = now
+
+        let mouse = NSEvent.mouseLocation
+        let current = SIMD2(Double(mouse.x), Double(mouse.y))
+        pointerVelocity = pointerVelocity * 0.35 + (current - pointer) / dt * 0.65
+        if current != pointer { lastMove = now }
+        pointer = current
+
+        stepAway(now: now)
+        stepThrowing(dt: dt, now: now)
+        stepFox(dt: dt, now: now)
+        stepBlower(dt: dt, now: now)
+        stepDrive(dt: dt, now: now)
+        stepGingerbread(dt: dt)
+        stepFight(now: now)
+        stepRink(dt: dt)
+        stepRope(dt: dt, now: now)
+        if !bits.isEmpty {
+            for i in bits.indices {
+                bits[i].age += dt
+                bits[i].velocity.y -= 700 * dt
+                bits[i].velocity.x *= max(0, 1 - 1.2 * dt)
+                bits[i].position += bits[i].velocity * dt
+            }
+            bits.removeAll { $0.age > $0.life }
+        }
+        settled.flushToyChanges()
+    }
+
+    private func burst(at p: SIMD2<Double>, count: Int, colour: SIMD4<Float> = SIMD4(1, 1, 1, 0.95),
+                       speed: ClosedRange<Double> = 60...220, glow: Bool = false) {
+        for _ in 0..<count {
+            let angle = Double.random(in: 0.15...(Double.pi - 0.15), using: &rng)
+            let s = Double.random(in: speed, using: &rng)
+            bits.append(Bit(position: p, velocity: SIMD2(cos(angle) * s, sin(angle) * s),
+                            life: Double.random(in: 0.45...0.9, using: &rng),
+                            size: Float.random(in: 2...4.5, using: &rng), colour: colour, glow: glow))
+        }
+        if bits.count > 400 { bits.removeFirst(bits.count - 400) }
+    }
+
+    // MARK: Throwing
+
+    private func stepThrowing(dt: Double, now: CFTimeInterval) {
+        if throwEnabled, NSEvent.modifierFlags.contains(.control), now - lastThrow > 0.22,
+           let velocity = Throwing.launch(pointerVelocity: pointerVelocity) {
+            lastThrow = now
+            projectiles.append(Projectile(position: pointer, velocity: velocity, radius: 7, owner: .pointer))
+            if projectiles.count > 24 { projectiles.removeFirst() }
+        }
+        guard !projectiles.isEmpty else { return }
+        let surfaces = settled.landingSurfaces
+        let stacks = snowmanStacks()
+        let floor = (screens.map { Double($0.frame.minY) }.min() ?? 0) - 200
+        var kept: [Projectile] = []
+        for var p in projectiles {
+            let before = p.position
+            Throwing.step(&p, dt: dt)
+            if p.age > Throwing.maxAge || p.position.y < floor { continue }
+
+            // The fox.
+            if p.owner == .pointer, var run = fox {
+                let rect = foxRect(run)
+                if Throwing.hits(p, minX: rect.minX, minY: rect.minY, width: rect.width, height: rect.height) {
+                    burst(at: p.position, count: 16)
+                    if run.hit() == .droppedScarf, let id = foxTarget { scarfGone[id] = nil }
+                    fox = run
+                    continue
+                }
+            }
+            // The gingerbread man ducks: a hit makes him jump, not stop.
+            // Snowmen: a thrown ball bursts on any snowman but the one that threw it.
+            var hitSnowman = false
+            for stack in stacks {
+                if case .snowman(let owner) = p.owner, owner == stack.bottom.id { continue }
+                for ball in [stack.bottom, stack.middle, stack.head] {
+                    let d = p.position - ball.position
+                    if (d.x * d.x + d.y * d.y).squareRoot() < ball.radius + p.radius {
+                        hitSnowman = true
+                        break
+                    }
+                }
+                if hitSnowman { break }
+            }
+            if hitSnowman {
+                burst(at: p.position, count: 14)
+                continue
+            }
+            // Window tops, the Dock and the drift.
+            var landed = false
+            if p.velocity.y < 0 {
+                for surface in surfaces {
+                    guard let cell = surface.cell(at: p.position.x) else { continue }
+                    let top = surface.y + Double(settled.snowHeight(surface: surface.id, cell: cell) ?? 0) * 0.6
+                    if before.y - p.radius >= top - 1, p.position.y - p.radius <= top {
+                        burst(at: SIMD2(p.position.x, top + 2), count: 12)
+                        landed = true
+                        break
+                    }
+                }
+            }
+            if !landed { kept.append(p) }
+        }
+        projectiles = kept
+    }
+
+    // MARK: Snowmen
+
+    private struct Stack {
+        var bottom: Snowball
+        var middle: Snowball
+        var head: Snowball
+    }
+
+    private func snowmanStacks() -> [Stack] {
+        let balls = toys.snowballs.balls
+        guard balls.count >= 3 else { return [] }
+        var byID: [Int: Snowball] = [:]
+        for ball in balls { byID[ball.id] = ball }
+        return toys.snowballs.snowmen.compactMap { ids -> Stack? in
+            guard let b = byID[ids[0]], let m = byID[ids[1]], let h = byID[ids[2]] else { return nil }
+            return Stack(bottom: b, middle: m, head: h)
+        }
+    }
+
+    /// Snowmen standing on the bottom of the main screen.
+    private func groundSnowmen() -> [(id: Int, x: Double)] {
+        guard let screen = screens.first?.frame else { return [] }
+        return snowmanStacks().compactMap { stack -> (id: Int, x: Double)? in
+            guard case .surface(let id)? = stack.bottom.support, id < 0,
+                  Double(screen.minX) <= stack.bottom.position.x, stack.bottom.position.x < Double(screen.maxX) else { return nil }
+            return (id: stack.bottom.id, x: stack.bottom.position.x)
+        }
+    }
+
+    // MARK: The fox
+
+    private func stepFox(dt: Double, now: CFTimeInterval) {
+        let men = groundSnowmen()
+        let present = Set(men.map(\.id))
+        scarfGone = scarfGone.filter { $0.value > now && present.contains($0.key) }
+        guard foxEnabled else {
+            fox = nil
+            nextFox = .infinity
+            return
+        }
+        guard var run = fox else {
+            let candidates = men.filter { scarfGone[$0.id] == nil }
+            guard !candidates.isEmpty, scarf != .none, let screen = screens.first?.frame else {
+                // A snowman built for a called fox takes a moment to land.
+                if let called = foxCalledAt, now - called < 10 { return }
+                foxCalledAt = nil
+                nextFox = .infinity
+                return
+            }
+            if foxCalledAt != nil {
+                nextFox = min(nextFox, now + 1.5)
+                foxCalledAt = nil
+            }
+            // The first visit comes a little while after a snowman is built.
+            if nextFox == .infinity { nextFox = now + Double.random(in: 20...45, using: &rng) }
+            guard now >= nextFox, let target = candidates.randomElement(using: &rng) else { return }
+            fox = FoxRun(targetX: target.x, screenMinX: Double(screen.minX), screenMaxX: Double(screen.maxX))
+            foxTarget = target.id
+            onRunningChange?()
+            return
+        }
+        let targetX = men.first { $0.id == foxTarget }?.x
+        let event = run.step(dt: dt, targetX: targetX)
+        switch event {
+        case .grabbedScarf?:
+            if let id = foxTarget { scarfGone[id] = .infinity }
+        case .escaped(let withScarf)?:
+            // Gets bored of it and gives it back after a couple of minutes.
+            if withScarf, let id = foxTarget { scarfGone[id] = now + 120 }
+            fox = nil
+            foxTarget = nil
+            nextFox = now + Double.random(in: 150...300, using: &rng)
+            onRunningChange?()
+            return
+        default:
+            break
+        }
+        fox = run
+    }
+
+    private struct FoxLook {
+        var file: String
+        var height: Double
+        var spin: Double
+    }
+
+    private func foxLook(_ run: FoxRun) -> FoxLook {
+        switch run.phase {
+        case .sneaking: return FoxLook(file: "fox_sneak", height: 46, spin: 0)
+        case .gloating: return FoxLook(file: "fox_smug", height: 76, spin: 0)
+        case .fleeing(let withScarf): return FoxLook(file: withScarf ? "fox_run" : "fox_sneak", height: withScarf ? 52 : 46, spin: 0)
+        case .tumbling: return FoxLook(file: "fox_hit", height: 62, spin: run.phaseTime * 7)
+        }
+    }
+
+    private func foxRect(_ run: FoxRun) -> CGRect {
+        let base = groundTop(at: run.x)
+        return CGRect(x: run.x - 55, y: base, width: 110, height: 58)
+    }
+
+    // MARK: The snowblower
+
+    private func stepBlower(dt: Double, now: CFTimeInterval) {
+        let holding = snowblowerEnabled && NSEvent.modifierFlags.contains(.shift) && now - lastMove < 0.5
+        if holding, let surface = settled.surface(under: pointer, slack: 8), pointer.y - surface.y < 70 {
+            var b = blower ?? Blower(position: SIMD2(pointer.x, surface.y), direction: 1, scale: 1, alpha: 0)
+            if pointerVelocity.x > 25 { b.direction = 1 } else if pointerVelocity.x < -25 { b.direction = -1 }
+            b.position = SIMD2(pointer.x, surface.y)
+            b.scale = surface.id < 0 ? 1 : 0.65
+            b.alpha = min(1, b.alpha + dt * 6)
+            let reach = 30 * b.scale
+            let area = settled.clearSurface(id: surface.id, fromGlobalX: pointer.x - reach, toGlobalX: pointer.x + reach,
+                                            fraction: Float(min(1, dt * 7)))
+            if area > 0.5 {
+                // Out of the chute, up and forward.
+                let chute = b.position + SIMD2(b.direction * 30 * b.scale, 48 * b.scale)
+                for _ in 0..<min(5, 1 + Int(area / 25)) {
+                    bits.append(Bit(position: chute,
+                                    velocity: SIMD2(b.direction * Double.random(in: 90...260, using: &rng),
+                                                    Double.random(in: 180...360, using: &rng)),
+                                    life: Double.random(in: 0.5...1.0, using: &rng),
+                                    size: Float.random(in: 2...4, using: &rng), colour: SIMD4(1, 1, 1, 0.9)))
+                }
+            }
+            blower = b
+        } else if var b = blower {
+            b.alpha -= dt * 5
+            blower = b.alpha > 0 ? b : nil
+        }
+    }
+
+    // MARK: The driven plough
+
+    private func stepDrive(dt: Double, now: CFTimeInterval) {
+        guard var d = drive else { return }
+        // Parked and forgotten: put it away.
+        if now - lastMove > 40 {
+            drive = nil
+            onRunningChange?()
+            return
+        }
+        let surface = settled.surface(under: pointer, slack: 4)
+        let targetY = surface?.y ?? groundTop(at: pointer.x)
+        let targetScale = (surface?.id ?? -1) < 0 ? 1.0 : 0.6
+        d.scale += (targetScale - d.scale) * min(1, dt * 6)
+        let dx = pointer.x - d.x
+        if abs(dx) > 6 { d.direction = dx > 0 ? 1 : -1 }
+        d.x += max(-280 * dt, min(280 * dt, dx))
+        let dy = targetY - d.y
+        d.y += max(-900 * dt, min(900 * dt, dy))
+        if let surface, abs(d.y - surface.y) < 3 {
+            let half = ToySystem.ploughSize.x / 2 * d.scale
+            let area = settled.clearSurface(id: surface.id, fromGlobalX: d.x - half * 0.8 * d.direction, toGlobalX: d.x + half * 1.1 * d.direction)
+            if area > 1 {
+                let blade = SIMD2(d.x + half * d.direction, d.y + 10 * d.scale)
+                for _ in 0..<min(6, 1 + Int(area / 30)) {
+                    bits.append(Bit(position: blade,
+                                    velocity: SIMD2(d.direction * Double.random(in: 60...200, using: &rng),
+                                                    Double.random(in: 80...240, using: &rng)),
+                                    life: Double.random(in: 0.4...0.8, using: &rng),
+                                    size: Float.random(in: 2.5...5, using: &rng), colour: SIMD4(1, 1, 1, 0.95)))
+                }
+            }
+        }
+        drive = d
+    }
+
+    // MARK: The gingerbread man
+
+    private func stepGingerbread(dt: Double) {
+        guard var man = gingerbread else { return }
+        let base = groundTop(at: man.x)
+        let event = man.step(dt: dt, pointer: pointer, baseY: base, size: PlaySystem.gingerbreadSize)
+        gingerbreadBaseY = base
+        switch event {
+        case .caught?:
+            let centre = SIMD2(man.x, base + man.lift + PlaySystem.gingerbreadSize.y / 2)
+            burst(at: centre, count: 26, colour: SIMD4(1, 0.82, 0.35, 1), speed: 80...300, glow: true)
+            burst(at: centre, count: 10, colour: SIMD4(0.62, 0.36, 0.16, 1), speed: 40...160)
+            UserDefaults.standard.set(gingerbreadCaught + 1, forKey: PlaySystem.caughtKey)
+            gingerbread = nil
+            onRunningChange?()
+            return
+        case .left?:
+            gingerbread = nil
+            onRunningChange?()
+            return
+        case .touched?:
+            burst(at: SIMD2(man.x, base + 20), count: 8, colour: SIMD4(0.62, 0.36, 0.16, 1), speed: 40...140)
+        case nil:
+            break
+        }
+        gingerbread = man
+    }
+
+    // MARK: The snowball fight
+
+    private func stepFight(now: CFTimeInterval) {
+        guard let until = fightUntil else { return }
+        if now > until {
+            fightUntil = nil
+            nextThrow.removeAll()
+            onRunningChange?()
+            return
+        }
+        let stacks = snowmanStacks().filter { stack in
+            if case .surface? = stack.bottom.support { return true }
+            return false
+        }
+        guard stacks.count >= 2 else { return }
+        for stack in stacks {
+            let id = stack.bottom.id
+            guard let due = nextThrow[id] else {
+                nextThrow[id] = now + Double.random(in: 0.8...2.2, using: &rng)
+                continue
+            }
+            guard now >= due else { continue }
+            nextThrow[id] = now + Double.random(in: 1.3...2.8, using: &rng)
+            // The nearest other snowman.
+            guard let other = stacks.filter({ $0.bottom.id != id })
+                .min(by: { abs($0.bottom.position.x - stack.bottom.position.x) < abs($1.bottom.position.x - stack.bottom.position.x) })
+            else { continue }
+            let side: Double = other.bottom.position.x > stack.bottom.position.x ? 1 : -1
+            let r = stack.middle.radius
+            let hand = stack.middle.position + SIMD2(side * r * 2.0, r * 1.0)
+            let aimAt = [other.head, other.middle].randomElement(using: &rng)!.position
+                + SIMD2(Double.random(in: -6...6, using: &rng), Double.random(in: -6...6, using: &rng))
+            let distance = abs(aimAt.x - hand.x)
+            let time = min(1.5, max(0.7, 0.55 + distance / 1300))
+            projectiles.append(Projectile(position: hand, velocity: Throwing.aim(from: hand, to: aimAt, time: time),
+                                          radius: 6, owner: .snowman(id)))
+        }
+    }
+
+    // MARK: Away
+
+    private func stepAway(now: CFTimeInterval) {
+        guard now - lastIdleCheck >= 1 else { return }
+        let elapsed = min(now - lastIdleCheck, 5)
+        lastIdleCheck = now
+        guard iciclesEnabled || now < iciclePreviewUntil else {
+            icicleGrowth = 0
+            settled.rateBoost = 1
+            return
+        }
+        idleSeconds = PlaySystem.secondsIdle()
+        if now < iciclePreviewUntil {
+            icicleGrowth = 1
+            idleSeconds = Icicles.startAfter
+        } else {
+            icicleGrowth = Icicles.step(growth: icicleGrowth, idleSeconds: idleSeconds, dt: elapsed)
+        }
+        // While nobody is here, the snow settles faster too.
+        settled.rateBoost = idleSeconds >= Icicles.startAfter ? 2.5 : 1
+    }
+
+    /// Seconds since the last keyboard, mouse or trackpad input. No permission needed.
+    static func secondsIdle() -> Double {
+        let types: [CGEventType] = [.mouseMoved, .keyDown, .leftMouseDown, .rightMouseDown, .scrollWheel,
+                                    .flagsChanged, .leftMouseDragged, .otherMouseDown]
+        return types.map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? 0
+    }
+
+    // MARK: Santa on a rope
+
+    private func ropeFile(_ phase: RopeVisit.Phase) -> String {
+        switch phase {
+        case .waving: return "santa_rope_wave"
+        case .giving: return "santa_rope_give"
+        case .climbingUp: return "santa_rope_up"
+        default: return "santa_rope_down"
+        }
+    }
+
+    private func stepRope(dt: Double, now: CFTimeInterval) {
+        if ropeVisit == nil, now >= nextRopeVisit {
+            nextRopeVisit = now + Double.random(in: 420...900, using: &rng)
+            callSanta()
+        }
+        guard var visit = ropeVisit else { return }
+        if visit.step(dt: dt) == .releasePresent, let top = visit.santaTop {
+            // Let go of the present where it is in his hand.
+            let h = RopeVisit.santaHeight
+            let w = h * 146 / 420
+            let hand = PlaySystem.presentInHand
+            let ropeX = PlaySystem.ropeX["santa_rope_give"] ?? 0.5
+            toys.dropPresent(at: SIMD2(visit.x + (hand.x - ropeX) * w, top - hand.y * h - ToySystem.presentHeight / 2))
+        }
+        if visit.phase == .done {
+            ropeVisit = nil
+            onRunningChange?()
+        } else {
+            ropeVisit = visit
+        }
+    }
+
+    // MARK: The ice rink
+
+    private func bundleID(_ pid: pid_t) -> String? {
+        if let cached = bundleIDs[pid] { return cached }
+        let id = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? ""
+        bundleIDs[pid] = id
+        return id
+    }
+
+    private func stepRink(dt: Double) {
+        var found: (window: TrackedWindow, rect: CGRect)?
+        if iceRinkEnabled && !behindWindows {
+            let windows = snapshot.windows
+            for (index, window) in windows.enumerated() where window.layer == 0 {
+                guard let id = bundleID(window.pid), PlaySystem.musicApps.contains(id),
+                      window.frame.width >= 320, window.frame.height >= 220 else { continue }
+                let frame = window.frame
+                let height = min(120, frame.height * 0.3)
+                let rect = CGRect(x: frame.minX + 6, y: frame.minY + 6, width: frame.width - 12, height: height)
+                if windows[..<index].contains(where: { $0.frame.intersects(rect) }) { continue }
+                found = (window, rect)
+                break
+            }
+        }
+        guard let found else {
+            rinkAlpha = max(0, rinkAlpha - dt * 1.5)
+            if rinkAlpha == 0 { rink = nil; rinkWindow = nil; rinkRect = nil }
+            return
+        }
+        if rinkWindow != found.window.id || rink == nil {
+            rinkWindow = found.window.id
+            rink = Rink(width: Double(found.rect.width), kinds: PlaySystem.skaterFiles.count,
+                        seed: UInt64(found.window.id) &* 0x5EA7)
+            rinkAlpha = 0
+        }
+        rinkRect = found.rect
+        // Freezing over takes a couple of seconds.
+        rinkAlpha = min(1, rinkAlpha + dt * 0.5)
+        let rect = found.rect
+        let skaterHeight = Double(rect.height) * 0.75
+        var pointerX: Double?
+        if pointer.y >= Double(rect.minY), pointer.y <= Double(rect.minY) + skaterHeight + 20,
+           pointer.x >= Double(rect.minX), pointer.x <= Double(rect.maxX) {
+            pointerX = pointer.x - Double(rect.minX)
+        }
+        rink?.step(dt: dt, width: Double(rect.width), pointerX: pointerX, pointerVelocityX: pointerVelocity.x,
+                   skaterWidth: skaterHeight * 0.6)
+    }
+
+    // MARK: Helpers
+
+    /// The top of the drift at a global x (where things on the ground stand).
+    private func groundTop(at x: Double) -> Double {
+        let screen = screens.first { Double($0.frame.minX) <= x && x < Double($0.frame.maxX) } ?? screens.first
+        let minY = Double(screen?.frame.minY ?? 0)
+        return minY + (settled.groundHeight(atGlobalX: x) ?? 0) * 0.6
+    }
+
+    // MARK: Drawing
+
+    /// Adds this screen's sprites. `screen` is the screen's frame in global coordinates.
+    func appendSprites(into sprites: SpriteBatch, screen: CGRect, now: CFTimeInterval, textures: TextureLibrary) {
+        let origin = SIMD2(Double(screen.minX), Double(screen.minY))
+        func local(_ p: SIMD2<Double>) -> SIMD2<Float> { SIMD2(Float(p.x - origin.x), Float(p.y - origin.y)) }
+        func size(_ texture: MTLTexture, height: Double) -> SIMD2<Float> {
+            SIMD2(Float(height) * Float(texture.width) / Float(texture.height), Float(height))
+        }
+
+        appendRink(screen: screen, now: now, textures: textures, local: local, into: sprites)
+        appendRope(now: now, textures: textures, local: local, into: sprites)
+        appendIcicles(screen: screen, now: now, textures: textures, local: local, into: sprites)
+        appendClothes(textures: textures, local: local, into: sprites)
+
+        if let man = gingerbread,
+           let texture = textures.texture(named: man.leap != nil ? "gingerbread_leap" : "gingerbread_run") {
+            let s = size(texture, height: PlaySystem.gingerbreadSize.y)
+            let base = local(SIMD2(man.x, gingerbreadBaseY + man.lift))
+            let gait: Float = man.leap == nil ? Float(sin(now * 16)) : 0
+            sprites.add(SpriteInstance(center: SIMD2(base.x, local(SIMD2(man.x, gingerbreadBaseY)).y + 2),
+                                       size: SIMD2(s.x * 0.8, 6), mode: .shadow, color: SIMD4(0, 0, 0, 0.35)))
+            var sprite = SpriteInstance(center: SIMD2(base.x, base.y + s.y / 2 + abs(gait) * 3), size: s, mode: .texture,
+                                        rotation: gait * 0.1 * Float(man.direction))
+            if man.direction < 0 { sprite.flipX() }
+            sprites.add(sprite, texture: texture)
+        }
+
+        if let run = fox {
+            let look = foxLook(run)
+            if let texture = textures.texture(named: look.file) {
+                let s = size(texture, height: look.height)
+                let groundY = groundTop(at: run.x)
+                let moving: Bool
+                switch run.phase {
+                case .sneaking, .fleeing: moving = true
+                default: moving = false
+                }
+                let bob = moving ? Float(abs(sin(now * (run.phase == .sneaking ? 9 : 18)))) * 2.5 : 0
+                let base = local(SIMD2(run.x, groundY))
+                sprites.add(SpriteInstance(center: SIMD2(base.x, base.y + 2), size: SIMD2(s.x * 0.85, 7), mode: .shadow,
+                                           color: SIMD4(0, 0, 0, 0.35)))
+                var sprite = SpriteInstance(center: SIMD2(base.x, base.y + s.y / 2 + bob), size: s, mode: .texture,
+                                            rotation: Float(look.spin) * Float(-run.direction))
+                if run.direction < 0 { sprite.flipX() }
+                sprites.add(sprite, texture: texture)
+            }
+        }
+
+        if let d = drive, let texture = textures.texture(named: "plough") ?? ProceduralArt.plough(textures) {
+            let s = SIMD2(Float(ToySystem.ploughSize.x * d.scale), Float(ToySystem.ploughSize.y * d.scale))
+            let base = local(SIMD2(d.x, d.y))
+            let bounce = Float(sin(now * 19) * 0.6)
+            sprites.add(SpriteInstance(center: SIMD2(base.x, base.y + 3), size: SIMD2(s.x * 0.95, 10 * Float(d.scale)),
+                                       mode: .shadow, color: SIMD4(0, 0, 0, 0.45)))
+            var sprite = SpriteInstance(center: SIMD2(base.x, base.y + s.y / 2 + bounce), size: s, mode: .texture)
+            if d.direction < 0 { sprite.flipX() }
+            sprites.add(sprite, texture: texture)
+            let flash = Float(max(0, sin(now * 6)))
+            sprites.add(SpriteInstance(center: SIMD2(base.x - s.x * 0.31 * Float(d.direction), base.y + s.y * 0.96 + bounce),
+                                       size: SIMD2(repeating: 46 * Float(d.scale)), mode: .glow,
+                                       color: SIMD4(1, 0.62, 0.1, 0.9 * flash)))
+        }
+
+        if let b = blower, let texture = textures.texture(named: "snowblower") {
+            let s = size(texture, height: 70 * b.scale)
+            let base = local(b.position)
+            let shake = Float(sin(now * 40)) * 0.8
+            // The picture's machine sits in its left part; its spray goes off to the right.
+            var sprite = SpriteInstance(center: SIMD2(base.x + s.x * 0.18 * Float(b.direction), base.y + s.y / 2 + shake),
+                                        size: s, mode: .texture, color: SIMD4(1, 1, 1, Float(b.alpha)))
+            if b.direction < 0 { sprite.flipX() }
+            sprites.add(sprite, texture: texture)
+        }
+
+        for p in projectiles {
+            sprites.add(SpriteInstance(center: local(p.position), size: SIMD2(repeating: Float(p.radius * 2)), mode: .snowBall,
+                                       p2: Float(p.age * 9), p3: 0.37))
+        }
+        for bit in bits {
+            let fade = Float(max(0, 1 - bit.age / bit.life))
+            let c = bit.colour
+            if bit.glow {
+                sprites.add(SpriteInstance(center: local(bit.position), size: SIMD2(repeating: bit.size * 4), mode: .glow,
+                                           color: SIMD4(c.x, c.y, c.z, c.w * fade * 0.7)))
+            }
+            sprites.add(SpriteInstance(center: local(bit.position), size: SIMD2(repeating: bit.size), mode: .disc,
+                                       color: SIMD4(c.x, c.y, c.z, c.w * fade)))
+        }
+    }
+
+    /// Scarf, hat and what each snowman holds, drawn after every ball.
+    private func appendClothes(textures: TextureLibrary, local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
+        let stacks = snowmanStacks()
+        guard !stacks.isEmpty else { return }
+        let hatTexture = hat ? textures.texture(named: "hat") : nil
+        let scarfTexture = scarf.file.flatMap { textures.texture(named: $0) }
+        let heldTexture = holding.file.flatMap { textures.texture(named: $0) }
+        for stack in stacks {
+            let centre = local(stack.head.position)
+            let r = Float(stack.head.radius)
+            let wearing = scarfGone[stack.bottom.id] == nil ? scarfTexture : nil
+            ToySprites.appendSnowmanClothes(centre: centre, radius: r, hat: hatTexture, scarf: wearing, into: sprites)
+            guard let held = heldTexture else { continue }
+            // In the right hand: the end of the right stick arm.
+            let m = local(stack.middle.position)
+            let rm = Float(stack.middle.radius)
+            let hand = m + SIMD2(rm * 2.1, rm * 1.0)
+            let aspect = Float(held.width) / Float(held.height)
+            switch holding {
+            case .broom:
+                let h = rm * 2.8
+                sprites.add(SpriteInstance(center: hand + SIMD2(rm * 0.1, -h * 0.12), size: SIMD2(h * aspect, h),
+                                           mode: .texture, rotation: -0.22), texture: held)
+            case .cocoa:
+                let h = rm * 0.85
+                sprites.add(SpriteInstance(center: hand + SIMD2(0, h * 0.35), size: SIMD2(h * aspect, h), mode: .texture),
+                            texture: held)
+            case .robin:
+                let h = rm * 0.8
+                sprites.add(SpriteInstance(center: hand + SIMD2(-rm * 0.05, h * 0.42), size: SIMD2(h * aspect, h),
+                                           mode: .texture), texture: held)
+            case .nothing:
+                break
+            }
+        }
+    }
+
+    private func appendIcicles(screen: CGRect, now: CFTimeInterval, textures: TextureLibrary,
+                               local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
+        guard iciclesEnabled || CACurrentMediaTime() < iciclePreviewUntil, icicleGrowth > 0.002,
+              let index = screens.firstIndex(where: { $0.frame == screen }) else { return }
+        let ns = screens[index]
+        let kinds = (1...3).map { textures.texture(named: "icicles_\($0)") }
+        let melting = idleSeconds < Icicles.startAfter
+
+        func hang(edgeMinX: Double, edgeY: Double, width: Double, key: String, maxHeight: Double,
+                  skip: (Double) -> Bool) {
+            let spots: [Icicles.Spot]
+            if let cached = icicleLayouts[key] {
+                spots = cached
+            } else {
+                var hasher = Hasher()
+                hasher.combine(key)
+                spots = Icicles.layout(width: width, maxHeight: maxHeight, seed: UInt64(bitPattern: Int64(hasher.finalize())))
+                icicleLayouts[key] = spots
+            }
+            for spot in spots {
+                let grown = Icicles.size(spot, growth: icicleGrowth)
+                guard grown > 0.04, let texture = kinds[spot.kind] else { continue }
+                let x = edgeMinX + spot.x
+                if skip(x) { continue }
+                let h = Float(spot.height * (0.2 + 0.8 * grown))
+                let w = h * Float(texture.width) / Float(texture.height)
+                let top = local(SIMD2(x, edgeY))
+                sprites.add(SpriteInstance(center: SIMD2(top.x, top.y - h / 2 + h * 0.1), size: SIMD2(w, h), mode: .texture,
+                                           color: SIMD4(1, 1, 1, Float(min(1, grown * 3)))), texture: texture)
+                if melting, spot.seed < 0.6 {
+                    // Drips from the tip while they melt.
+                    let phase = (now * 0.8 + spot.seed * 7).truncatingRemainder(dividingBy: 1)
+                    let tip = top.y - h * 0.92
+                    let fall = Float(phase * phase * 110)
+                    sprites.add(SpriteInstance(center: SIMD2(top.x + w * 0.04, tip - fall), size: SIMD2(2.4, 3.4), mode: .disc,
+                                               color: SIMD4(0.85, 0.93, 1, Float(0.85 * (1 - phase)))))
+                }
+            }
+        }
+
+        // Under the menu bar, leaving the notch (and the stockings under it) clear. When the front window on
+        // this screen is full screen the menu bar is hidden, so they hang from the very top of the screen,
+        // which is that window's top edge. (visibleFrame keeps the menu bar's room even then.)
+        let windows = snapshot.windows
+        let frontHere = windows.first { $0.layer == 0 && $0.frame.midX >= screen.minX && $0.frame.midX < screen.maxX }
+        let fullScreen = frontHere.map { PlaySystem.coversScreen($0.frame, screen) } ?? false
+        let notch = ExtrasSystem.notchEdge(of: ns)
+        let menuY = fullScreen ? Double(screen.maxY) : Double(ns.visibleFrame.maxY)
+        hang(edgeMinX: Double(screen.minX), edgeY: menuY, width: Double(screen.width),
+             key: "menu\(index)-\(Int(screen.width))", maxHeight: 64) { x in
+            x > notch.minX - 30 && x < notch.maxX + 30
+        }
+
+        // Along the top of the front windows on this screen. A window whose top is at the menu bar (zoomed,
+        // or full screen) already has the row above.
+        var hung = 0
+        for (i, window) in windows.enumerated() where window.layer == 0 {
+            guard hung < 3 else { break }
+            let frame = window.frame
+            guard frame.width >= 240, frame.height >= 140, frame.midX >= screen.minX, frame.midX < screen.maxX,
+                  frame.maxY < CGFloat(menuY) - 30 else { continue }
+            hung += 1
+            let front = windows[..<i].map(\.frame)
+            hang(edgeMinX: Double(frame.minX), edgeY: Double(frame.maxY), width: Double(frame.width),
+                 key: "w\(window.id)-\(Int(frame.width))", maxHeight: 44) { x in
+                let point = CGPoint(x: x, y: frame.maxY - 8)
+                return front.contains { $0.contains(point) }
+            }
+        }
+    }
+
+    /// True when a window fills the screen: a full-screen app, whose Space hides the menu bar.
+    static func coversScreen(_ frame: CGRect, _ screen: CGRect) -> Bool {
+        frame.minX <= screen.minX + 1 && frame.maxX >= screen.maxX - 1 &&
+            frame.minY <= screen.minY + 1 && frame.maxY >= screen.maxY - 1
+    }
+
+    private func appendRope(now: CFTimeInterval, textures: TextureLibrary, local: (SIMD2<Double>) -> SIMD2<Float>,
+                            into sprites: SpriteBatch) {
+        guard let visit = ropeVisit else { return }
+        let rope = SIMD4<Float>(0.62, 0.47, 0.3, 1)
+        let shade = SIMD4<Float>(0.42, 0.3, 0.18, 1)
+        // A gentle sway while he hangs there.
+        let hanging = visit.phase == .waving || visit.phase == .giving
+        let sway = hanging ? sin(now * 1.7) * 5 : 0
+        func drawRope(to bottom: Double, endX: Double) {
+            let a = local(SIMD2(visit.x, visit.top + 4)), b = local(SIMD2(endX, bottom))
+            guard a.y - b.y > 0.5 else { return }
+            sprites.add(.line(from: a, to: b, width: 4.2, color: shade))
+            sprites.add(.line(from: a + SIMD2(-0.7, 0), to: b + SIMD2(-0.7, 0), width: 1.6, color: rope))
+        }
+        guard let santaTop = visit.santaTop else {
+            drawRope(to: visit.ropeEnd, endX: visit.x)
+            return
+        }
+        let file = ropeFile(visit.phase)
+        guard let texture = textures.texture(named: file) else {
+            drawRope(to: visit.ropeEnd, endX: visit.x)
+            return
+        }
+        let h = RopeVisit.santaHeight
+        let w = h * Double(texture.width) / Double(texture.height)
+        let climbing = visit.phase == .climbingDown || visit.phase == .climbingUp
+        let jiggle = climbing ? abs(sin(now * 7)) * 3 : 0
+        let topY = santaTop + jiggle
+        let ropeX = visit.x + sway
+        drawRope(to: topY - 1, endX: ropeX)
+        let centre = local(SIMD2(ropeX + (0.5 - (PlaySystem.ropeX[file] ?? 0.5)) * w, topY - h / 2))
+        // The picture turns a little about the rope's top as it sways.
+        sprites.add(SpriteInstance(center: centre, size: SIMD2(Float(w), Float(h)), mode: .texture,
+                                   rotation: Float(-sway * 0.004)), texture: texture)
+    }
+
+    private func appendRink(screen: CGRect, now: CFTimeInterval, textures: TextureLibrary,
+                            local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
+        guard rinkAlpha > 0, let rink, let rect = rinkRect, rect.intersects(screen),
+              let ice = textures.texture(named: "ice_rink") else { return }
+        let alpha = Float(rinkAlpha)
+        let corner = local(SIMD2(Double(rect.minX), Double(rect.minY)))
+        let width = Float(rect.width), height = Float(rect.height)
+        // Tiles of the ice picture, square, the last one cropped.
+        var x: Float = 0
+        while x < width {
+            let w = min(height, width - x)
+            sprites.add(SpriteInstance(center: SIMD2(corner.x + x + w / 2, corner.y + height / 2), size: SIMD2(w, height),
+                                       mode: .texture, color: SIMD4(1, 1, 1, 0.62 * alpha), uv: SIMD4(0, 0, w / height, 1)),
+                        texture: ice)
+            x += w
+        }
+        // A bright frozen edge along the top.
+        sprites.add(.line(from: SIMD2(corner.x + 2, corner.y + height), to: SIMD2(corner.x + width - 2, corner.y + height),
+                          width: 2, color: SIMD4(0.92, 0.97, 1, 0.75 * alpha)))
+        for skater in rink.skaters {
+            let file = PlaySystem.skaterFiles[skater.kind % PlaySystem.skaterFiles.count]
+            guard let texture = textures.texture(named: file) else { continue }
+            let h = height * (file == "skater_penguin" ? 0.42 : 0.75)
+            let w = h * Float(texture.width) / Float(texture.height)
+            let feet = corner.y + height * 0.18
+            let cx = corner.x + Float(skater.x)
+            sprites.add(SpriteInstance(center: SIMD2(cx, feet + 1), size: SIMD2(w * 0.8, 5), mode: .shadow,
+                                       color: SIMD4(0, 0.05, 0.15, 0.3 * alpha)))
+            var sprite = SpriteInstance(center: SIMD2(cx, feet + h / 2), size: SIMD2(w, h), mode: .texture,
+                                        color: SIMD4(1, 1, 1, alpha), rotation: Float(sin(skater.phase)) * 0.06)
+            if skater.velocity < 0 { sprite.flipX() }
+            sprites.add(sprite, texture: texture)
+        }
+    }
+}

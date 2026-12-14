@@ -15,13 +15,13 @@ Made by the owner:
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
 | Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
 | Hosting | Cloudflare (Workers static site and R2) and GitHub: section 5 |
+| Refunds | None for now, and no refund wording on the site (owner, 14 Dec 2026). Dodo, as merchant of record, may still ask for a refund policy before approving live mode, and can refund on its own buyer terms or a chargeback. |
 | Intel Macs | Not decided; the build stays universal, which costs nothing so far. |
 
 Still open:
 
 | Decision | Why it blocks | Suggested |
 |---|---|---|
-| Refund window | Website terms; Dodo's brand check wants a refund policy page | 14 days, no questions asked. CozyMac publishes none that we could find; having one builds trust at this price |
 | Apple Developer Program | No notarisation without it | Steps in section 1 |
 
 **About the crossed-out $19.99.** In the EU (Omnibus Directive), the UK and under US FTC guidance, a
@@ -123,14 +123,34 @@ Owner, to check test mode: open a checkout link, pay with card 4242 4242 4242 42
 any CVC), and check that the email arrives with a key. Refund it under Payments to see the key
 disabled.
 
-### Live mode (later, once the website is up)
+### Live mode
+
+Live products, from the owner (14 Dec 2026): `pdt_0Nu3uEIG4IaBDBlscnsF0` SkyDrift · 2 Macs,
+`pdt_0Nu3uEEN53MWUJ5Qkht3J` Family Pack (6 Macs). In `LicenceMode.live.products`. A build made with
+`licence_mode: live` accepts only these. Live checkouts (on the site since 14 Dec 2026, returning to
+https://skydriftmac.app/thanks):
+`https://checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0?quantity=1` (2 Macs) and
+`https://checkout.dodopayments.com/buy/pdt_0Nu3uEEN53MWUJ5Qkht3J?quantity=1` (Family Pack).
+
+As first planned:
 
 Test and live are separate in Dodo. Once skydriftmac.app is live with the privacy, terms and refund
 pages, the same brand, entitlements, products and checkout links are created in live mode (I can do it
 if the connected account has live access, otherwise from the dashboard with the values above). The app
 and the website then switch to the live ids.
 
-### In the app (I build this)
+### In the app
+
+**Built 14 Dec 2026.** `CozyKit/Licence.swift` (plans, products per mode, weekly check, 30-day offline
+grace; tested in `LicenceTests`), `CozyApp/System/LicenceManager.swift` (Dodo's public activate,
+validate and deactivate endpoints), `CozyApp/UI/LicenceViews.swift` (first-launch window, the panel
+while unlicensed, Settings > Licence). Snow, toys, music and shortcuts start only with an active
+licence. A key for another product of the business (FileCaddy) is refused and its seat given back at
+once. The record is kept in UserDefaults, not the Keychain (no password prompts on test builds).
+Builds choose the server with `LICENCE_MODE` (bundle.sh; the Release workflow's `licence_mode`
+input): `test` now; `live` once the live product ids are in `LicenceMode.products`.
+
+As first planned:
 
 - First launch, before snow: a small window with "Enter Licence Key", a field, **Activate**, and
   "Buy a licence" (opens the website).
@@ -149,6 +169,27 @@ and the website then switch to the live ids.
 ## 3. Updates (Sparkle 2)
 
 Sparkle is the standard for apps sold outside the App Store.
+
+**Built 14 Dec 2026.** `Sources/CozyApp/System/Updater.swift`; Settings > General > Updates (Check for
+Updates…, check automatically, download and install automatically) and an arrow button in the panel's
+footer. `bundle.sh` embeds and signs `Sparkle.framework`; `SUFeedURL` is
+`https://skydriftmac.app/appcast.xml` and `SUPublicEDKey` comes from the `SPARKLE_PRIVATE_KEY` secret
+(CI derives it with `scripts/sparkle_public_key.swift`). The release workflow signs the DMG with
+`sign_update`, publishes it (R2 when the `R2_*` secrets exist, else a GitHub release) and commits the
+entry to `site/appcast.xml` with `scripts/appcast.py`, notes from `Packaging/WhatsNew.json`.
+
+**Owner, once, on the Mac** (makes the key, keeps it in your login keychain as the backup):
+
+    cd ~/Downloads
+    curl -LO https://github.com/sparkle-project/Sparkle/releases/download/2.6.4/Sparkle-2.6.4.tar.xz
+    mkdir -p sparkle && tar -xf Sparkle-2.6.4.tar.xz -C sparkle
+    ./sparkle/bin/generate_keys
+    ./sparkle/bin/generate_keys -x sparkle_private_key.txt && pbcopy < sparkle_private_key.txt && rm sparkle_private_key.txt
+
+Then GitHub > the repo > Settings > Secrets and variables > Actions > New repository secret, name
+`SPARKLE_PRIVATE_KEY`, paste. Never lose this key: without it no installed copy can be updated.
+
+Plan as written before it was built:
 
 - Added as a Swift package. `bundle.sh` copies `Sparkle.framework` into `Contents/Frameworks` and signs
   it before the app.
@@ -214,10 +255,33 @@ Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
   refund wording anywhere on the site for now, so Terms has none and the FAQ refund question is gone.
 - **Download** (for people who already bought), **Changelog** (from What's New), **Privacy** (no
   account, no analytics; location only for live weather, rounded to about a kilometre, sent only to MET
-  Norway and Open-Meteo; no screen recording, ever), **Terms and refunds** (14 days), **Support**
+  Norway and Open-Meteo; no screen recording, ever), **Terms** (no refund wording), **Support**
   (business@inertiaprojects.info, and how to move a licence to a new Mac).
 
 ## 6. The release workflow (one tag, everything else automatic)
+
+**How releases work now (14 Dec 2026).** 1.0.0 shipped this way (build 4).
+
+1. Changes are pushed; CI makes a test build; the owner tries it.
+2. Add the version's entry to `Packaging/WhatsNew.json` (3-5 short lines; they are the update window's notes).
+3. Actions > Release > Run workflow, version `1.0.1` (fixes) or `1.1.0` (features). Or push a tag `v1.0.1`.
+4. The workflow tests, builds, signs, notarises, signs the DMG for Sparkle, uploads it to R2
+   (`SkyDrift-1.0.1.dmg` and `SkyDrift.dmg`), makes the GitHub release, and commits the appcast entry;
+   Cloudflare republishes the site within a minute or two. Installed copies offer the update within a
+   day, or at once from Check for Updates.
+
+**Repositories (14 Dec 2026, owner: "same process as FileCaddy").** `milan458/xmas-mac` is private: the
+source, the site and the workflows. `milan458/skydrift-releases` is public: each version as a GitHub release
+with its DMG and notes, published by the Release workflow with the `RELEASES_TOKEN` secret (a fine-grained
+token with Contents read and write on that repo only). Buyers still download from R2 and update through
+the appcast on the site; the DMG needs a licence key, so the public copy gives nothing away. CI builds
+only when app code changes (site, docs and Markdown pushes are skipped) to save Actions minutes.
+
+Build numbers come from the run number, so they always go up. Never reuse a version number.
+`Copy a release to R2` (`.github/workflows/r2-upload.yml`) moves a release that went to GitHub (before
+R2 existed, like 1.0.0) onto R2 and points its appcast entry there.
+
+The plan as first written:
 
 `git tag v1.2.0 && git push --tags` runs `.github/workflows/release.yml`:
 

@@ -69,7 +69,11 @@ enum ToySprites {
     }
 
     static func appendLights(_ string: LightsDrawable, origin: SIMD2<Float>, time: Double, bulb: MTLTexture?,
-                             into batch: SpriteBatch) {
+                             show: Bool = false, into batch: SpriteBatch) {
+        let count = string.lights.bulbs.count
+        func bulbLevel(_ i: Int, _ seed: Float) -> Float {
+            show ? LightShow.level(index: i, count: count, time: time) : Twinkle.level(time: time, seed: seed)
+        }
         let wire = string.lights.wire
         let wireColour = SIMD4<Float>(0.09, 0.1, 0.09, 0.95)
         for i in 1..<max(1, wire.count) where string.segmentVisible[i - 1] {
@@ -77,13 +81,13 @@ enum ToySprites {
         }
         // Glows first, so a neighbour's glow never washes over a bulb.
         for (i, b) in string.lights.bulbs.enumerated() where string.bulbVisible[i] {
-            let level = Twinkle.level(time: time, seed: b.seed)
+            let level = bulbLevel(i, b.seed)
             let c = LightString.palette[b.colour]
             batch.add(SpriteInstance(center: origin + b.position - SIMD2(0, 6), size: SIMD2(repeating: 30), mode: .glow,
                                      color: SIMD4(c.x, c.y, c.z, 0.85 * level)))
         }
         for (i, b) in string.lights.bulbs.enumerated() where string.bulbVisible[i] {
-            let level = Twinkle.level(time: time, seed: b.seed)
+            let level = bulbLevel(i, b.seed)
             let c = LightString.palette[b.colour]
             let brightness = 0.45 + 0.65 * level
             let tint = SIMD4(min(1, c.x * brightness + 0.15 * level), min(1, c.y * brightness + 0.15 * level),

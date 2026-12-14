@@ -1,0 +1,182 @@
+"""Site-wide settings for build.py: clips, navigation, robots.txt and llms.txt text.
+
+Every claim on these pages must be true of the app today (check Sources/ and PRODUCT.md).
+Do not add fog, thunder or storm pages, CPU or battery figures, user counts, ratings, testimonials,
+refund terms or Intel claims until they are real and decided.
+"""
+from pages_features import FEATURES
+from pages_compare import COMPARE
+from pages_more import MORE
+
+PUBLISHED = "2026-12-14"
+UPDATED = "2026-12-14"
+
+# Recording slots. Save the clip as site/assets/media/clips/<file>.mp4 (plus an optional <file>.jpg
+# poster), set ready to True, and run build.py.
+CLIPS = {
+    "settle": {"n": 1, "file": "01-snow-settling", "ready": False, "poster": "winter_square",
+               "title": "Snow settling on Mac windows and the Dock",
+               "caption": "Snow falls over a normal Mac desktop and settles on window tops, the Dock and the bottom of the screen. 10 to 20 s loop."},
+    "live": {"n": 2, "file": "02-live-weather", "ready": False, "poster": "winter_valley",
+             "title": "Turning on Live weather in SkyDrift",
+             "caption": "Live weather switched on from the menu bar; the desktop matches the weather outside."},
+    "rain": {"n": 3, "file": "03-rain", "ready": False, "poster": "autumn_lane",
+             "title": "Rain falling on a Mac screen with SkyDrift",
+             "caption": "Rain falling across a Mac desktop, melting the snow that had settled."},
+    "calls": {"n": 4, "file": "04-pauses-during-calls", "ready": False, "poster": "winter_lake",
+              "title": "SkyDrift fading out during a video call",
+              "caption": "A FaceTime or Zoom call starts, the snow fades away, and it comes back when the call ends."},
+    "perms": {"n": 5, "file": "05-no-permissions", "ready": False, "poster": "winter_lake",
+              "title": "SkyDrift first launch with no permission prompts",
+              "caption": "First launch with no prompts, then System Settings › Privacy showing SkyDrift is not under Screen Recording or Accessibility."},
+    "blossom": {"n": 6, "file": "06-cherry-blossom", "ready": False, "poster": "spring_lake",
+                "title": "Cherry blossom petals falling on a Mac desktop",
+                "caption": "Spring in SkyDrift: blossom petals drifting over the desktop."},
+    "leaves": {"n": 7, "file": "07-autumn-leaves", "ready": False, "poster": "autumn_farm",
+               "title": "Autumn leaves falling on a Mac desktop",
+               "caption": "Autumn in SkyDrift: leaves tumbling and spinning across the screen."},
+    "summer": {"n": 8, "file": "08-summer-butterflies", "ready": False, "poster": "summer_meadow",
+               "title": "Butterflies on a Mac desktop in summer",
+               "caption": "Summer in SkyDrift: butterflies fluttering up from the bottom of the screen."},
+    "scenes": {"n": 9, "file": "09-scenes", "ready": False, "poster": "spring_cottage",
+               "title": "SkyDrift's painted scenes as screen saver and wallpaper",
+               "caption": "Browsing the painted scenes, then the screen saver panning and crossfading between them."},
+    "toys": {"n": 10, "file": "10-desktop-toys", "ready": False, "poster": "winter_lanterns",
+             "title": "Christmas tree, lights and campfire on a Mac desktop",
+             "caption": "The tree's bulbs twinkle, lights hang along a window, and the campfire melts a hollow in the drift."},
+    "snowman": {"n": 11, "file": "11-snowman", "ready": False, "poster": "winter_village",
+                "title": "Building a snowman on a Mac desktop",
+                "caption": "Rolling the pointer through a drift to grow snowballs, then stacking three into a snowman."},
+    "displays": {"n": 12, "file": "12-displays-and-notch", "ready": False, "poster": "winter_lake",
+                 "title": "Snow on two displays and the MacBook notch",
+                 "caption": "Snow on two screens at once, snow along the notch, and the per-display switches in Settings."},
+    "start": {"n": 13, "file": "13-start-to-finish", "ready": False, "poster": "winter_village",
+              "title": "How to make it snow on your Mac with SkyDrift",
+              "caption": "Open SkyDrift, find the SkyDrift icon in the menu bar, and turn snow on. 30 to 45 s."},
+}
+
+PAGES = FEATURES + COMPARE + MORE
+
+# Section hubs: breadcrumbs go SkyDrift › hub › page.
+SECTION_HUBS = {"Features": "features", "Compare": "alternatives", "Seasons": "seasons", "Guides": None}
+
+TOP_NAV = [
+    ("Features", "/features/"),
+    ("Seasons", "/seasons/"),
+    ("Compare", "/alternatives/"),
+    ("How to", "/how-to-make-it-snow-on-mac/"),
+    ("Price", "/#price"),
+]
+
+FOOTER_GROUPS = [
+    ("Features", [
+        ("Snow on windows and the Dock", "/snow-on-mac-windows-and-dock/"),
+        ("Live weather", "/live-weather-desktop/"),
+        ("Rain", "/rain-on-mac-screen/"),
+        ("No permissions", "/no-permissions/"),
+        ("Pauses during calls", "/pauses-during-calls/"),
+        ("Desktop toys", "/cozy-desktop-toys/"),
+        ("Displays and notch", "/multiple-displays-and-notch/"),
+        ("Screen saver", "/screen-saver-and-wallpapers/"),
+    ]),
+    ("Seasons", [
+        ("All seasons", "/seasons/"),
+        ("Cherry blossom", "/cherry-blossom-on-mac/"),
+        ("Autumn leaves", "/autumn-leaves-on-mac/"),
+        ("Snow when it snows outside", "/snow-when-it-snows-outside/"),
+    ]),
+    ("Compare", [
+        ("Best snow apps for Mac", "/best-snow-apps-for-mac-2026/"),
+        ("CozyMac", "/alternatives/cozymac/"),
+        ("Weatherling", "/alternatives/weatherling/"),
+        ("SnowWall", "/alternatives/snowwall/"),
+        ("Wonderfall", "/alternatives/wonderfall/"),
+        ("Snow Focus", "/alternatives/snow-focus/"),
+    ]),
+    ("SkyDrift", [
+        ("How to make it snow on a Mac", "/how-to-make-it-snow-on-mac/"),
+        ("Family Pack", "/family-pack/"),
+        ("Download", "/download"),
+        ("Support", "/support"),
+        ("Privacy", "/privacy"),
+        ("Terms", "/terms"),
+    ]),
+]
+
+# Hand-written pages (served by Cloudflare without .html) that go into the sitemap.
+STATIC_PAGES = ["download", "support", "privacy", "terms"]
+
+ROBOTS = """# SkyDrift welcomes search engines and AI assistants.
+User-agent: *
+Allow: /
+Disallow: /thanks
+
+# AI search and assistants, named so there is no doubt.
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-SearchBot
+Allow: /
+User-agent: Claude-User
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Perplexity-User
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: Applebot
+Allow: /
+User-agent: Applebot-Extended
+Allow: /
+User-agent: Bingbot
+Allow: /
+User-agent: DuckAssistBot
+Allow: /
+User-agent: meta-externalagent
+Allow: /
+User-agent: MistralAI-User
+Allow: /
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://skydriftmac.app/sitemap.xml
+"""
+
+LLMS_HEAD = """
+# SkyDrift
+
+> SkyDrift is a Mac menu bar app (macOS 14 Sonoma or later) that puts realistic snow, rain, live weather and the seasons on a normal desktop. Snow falls over everything and settles on window tops, the Dock and the bottom of the screen. It needs no Screen Recording or Accessibility permission, fades while a camera or microphone is in use, and costs $9.99 once for 2 Macs or $29.99 for up to 6 Macs. Sold directly at skydriftmac.app as a signed and notarised download, not on the Mac App Store. Made by Inertia Projects.
+
+Key facts:
+- Weather modes: Snow, Rain, Live (follows the real forecast where you are, from MET Norway with Open-Meteo as a fallback; location rounded to about 1 km and asked for only when Live is picked, or type a city instead) and Seasons.
+- Seasons: spring blossom petals, summer butterflies and fireflies, autumn leaves, winter snow; Auto follows the calendar (with a southern hemisphere switch) or you pick one.
+- Toys: Christmas tree with twinkling bulbs, campfire that melts the drift, window lights, snowballs and snowman, plough, bury-and-dig-out, frost to scrape, Santa's sleigh, stockings under the notch, 24 advent surprises, New Year fireworks, seasonal folder icons.
+- Screen saver and wallpapers: 12 painted season scenes at 5440 × 3072.
+- Polite: no account, no analytics, pauses when hidden or asleep, 30 fps on battery and in Low Power Mode, slower with Reduce Motion, per-display and per-app switches, and a switch that keeps the snow out of screenshots and screen sharing.
+- It does not draw fog, thunder or lightning.
+"""
+
+FACTS = """
+## Quick facts
+
+- Name: SkyDrift
+- Maker: Inertia Projects (business@inertiaprojects.info)
+- Platform: macOS 14 Sonoma or later; menu bar app, no Dock icon
+- Price: Personal $9.99 one-time for 2 Macs; Family Pack $29.99 one-time for up to 6 Macs; all future updates included; no subscription, no trial
+- Where to get it: https://skydriftmac.app (direct download, signed and notarised by Apple); not on the Mac App Store
+- Permissions: none for snow, rain or seasons; location only if you pick Live weather
+"""
+
+LLMS_SECTIONS = [
+    ("Features", ["features", "snow-on-mac-windows-and-dock", "live-weather-desktop", "rain-on-mac-screen", "no-permissions",
+                  "pauses-during-calls", "cozy-desktop-toys", "multiple-displays-and-notch", "screen-saver-and-wallpapers", "family-pack"]),
+    ("Seasons", ["seasons", "cherry-blossom-on-mac", "autumn-leaves-on-mac", "snow-when-it-snows-outside"]),
+    ("Guides and comparisons", ["how-to-make-it-snow-on-mac", "best-snow-apps-for-mac-2026", "alternatives", "alternatives/cozymac",
+                                "alternatives/weatherling", "alternatives/snowwall", "alternatives/wonderfall", "alternatives/snow-focus"]),
+]

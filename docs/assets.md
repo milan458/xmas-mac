@@ -98,6 +98,55 @@ name starts with the season. Shared prefix: "Cinematic painterly matte painting,
 | `autumn_lane` | country lane under red and gold trees at golden hour |
 | `autumn_farm` | farmhouse with pumpkins under a harvest moon |
 
+Upscaled 14 Dec 2026 (owner chose 2x after a 2x/3x side by side): Topaz Image Upscale, High Fidelity V3, 2x,
+from 2720x1536 to 5440x3072, saved as JPEG quality 88 (about 2.5 MB each, 30.5 MB for the twelve). 485 credits
+a scene; with the 3x sample, 6,790 credits in all. Sharp on every Mac display up to 5K; Pro Display XDR (6K)
+scales them up slightly.
+
+### Sixth batch: winter toys (736 credits, over the 470 approved)
+
+Five sheets (Seedream, 2K 16:9), 14 Dec 2026, for the toys in `PlaySystem`. The owner approved up to 470
+credits; four of the sheets were charged 163.6 credits each instead of the expected 82 (the fox sheet was
+81.8), so the batch cost about 736. The icicle sheet came back on white; its background was removed
+locally (flood fill from the edges on near-white, soft 2.5 pt edge), not with paid background removal.
+Split with the same script; scarf colours are hue shifts of `scarf.png`, made offline.
+
+| Files | Sheet prompt (abridged) | Size |
+|---|---|---|
+| `fox_{sneak,run,hit,smug}.png` | one red fox, four poses: sneaking low, running with a red knitted scarf in its mouth, knocked on its back by a snowball, sitting smug | 256 |
+| `skater_{child,woman,man,penguin}.png` | ice skaters side on, gliding right: child in a red puffer, woman in a green coat and earmuffs, man in a navy coat and striped scarf, a penguin sliding on its belly | 256 |
+| `icicles_{1,2,3}.png`, `broom.png` | three clusters of icicles hanging from a snow cap (wide, long, narrow); a twig broom | 256 |
+| `gingerbread_{run,leap}.png`, `snowblower.png` | a gingerbread man running and leaping; a red snowblower throwing snow | 256 |
+| `ice_rink.png` | seamless scratched ice, cropped square | 512 |
+| `scarf_{green,blue,gold,purple}.png` | made from `scarf.png` by hue shift | 320 |
+
+### Seventh batch: Santa on a rope (164 credits, owner: "dont worry about the cost", 14 Dec 2026)
+
+One sheet (Seedream 5.5, 2K 16:9), four poses of the same Santa holding a rope that runs to the top edge, split
+at 420 px high. `PlaySystem` places each picture by where its rope meets the top edge (measured at row 2, as a
+fraction of the width: down 0.275, wave 0.759, give 0.336, up 0.345) so the rope stays put between poses.
+
+| Files | Sheet prompt (abridged) | Size |
+|---|---|---|
+| `santa_rope_{down,wave,give,up}.png` | Santa on a rope: climbing down hand over hand, hanging by one hand and waving, holding out a wrapped present, climbing up | 420 high |
+
+### Eighth batch: autumn leaf blower (164 credits, owner approved up to 170, 14 Dec 2026)
+
+One sheet (Seedream 5.5, 2K 16:9), came back transparent. Split on empty columns and scaled to 300 px high.
+In autumn the Plough button sends this gardener instead of the snowcat (`ToySystem.PloughRun.leafBlower`); the
+nozzle is at (0.99, 0.325) of the picture, where `FlutterFall.blow` lifts the fallen leaves.
+
+| Files | Sheet prompt (abridged) | Size |
+|---|---|---|
+| `leafblower_{walk1,walk2,blow}.png` | a gardener in a mustard quilted jacket, rust beanie, cords and green wellies with an orange backpack leaf blower, side on facing right: two walking steps and one braced, blowing | 300 high |
+
+## Music (no files, no credits)
+
+`CozyKit/Jingles.swift` holds four carols in the public domain (Jingle Bells, 1857; Deck the Halls, Welsh, 1500s;
+We Wish You a Merry Christmas, English, 1500s; Silent Night, 1818), written out note by note with our own
+chords. `CozyKit/MusicBox.swift` plays them on a music box synthesised in code, and the app adds Apple's
+built-in hall reverb. No recording, sample or generated audio is used, so there is nothing to license.
+
 ## Still drawn in code
 
 | Piece | Where in code | Suggested prompt (after the shared prefix) |

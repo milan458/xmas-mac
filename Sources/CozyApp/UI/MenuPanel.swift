@@ -12,7 +12,28 @@ struct MenuPanel: View {
     @ObservedObject var wallpapers = Wallpapers.shared
     @State private var cityDraft = ""
 
+    @ObservedObject var licence = LicenceManager.shared
+
     var body: some View {
+        if licence.isActive {
+            panel
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                LicenceEntryView(compact: true)
+                Divider()
+                HStack {
+                    Spacer()
+                    Button("Quit") { NSApp.terminate(nil) }
+                        .keyboardShortcut("q")
+                }
+            }
+            .padding(16)
+            .frame(width: 320)
+            .background(PanelShaper(radius: 18))
+        }
+    }
+
+    private var panel: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label("Snow", systemImage: "snowflake")
@@ -144,6 +165,7 @@ struct MenuPanel: View {
                     ToyToggle(title: "Gift", systemImage: "gift", isOn: $settings.showGift)
                     ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
                     ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
+                        .help("Lights along the top of the front window. ⌃⌥⌘L")
                     ToyToggle(title: "Santa", systemImage: "moon.stars", isOn: $settings.showSanta)
                 }
                 HStack(spacing: 8) {
@@ -153,25 +175,52 @@ struct MenuPanel: View {
                         .help("A new little picture every day from 1 to 24 December.")
                     ToyToggle(title: "Sound", systemImage: "speaker.wave.2", isOn: $settings.soundEnabled)
                         .help("Quiet wind, fire crackle and sleigh bells. Volume is in Settings.")
+                    ActionButton(title: "Call Santa", systemImage: "bell",
+                                 isOn: actions.running.contains(.callSanta)) { AppActions.shared.perform(.callSanta) }
+                        .help("Santa climbs down a rope from the menu bar and leaves a present. With Santa on, he drops by now and then too. ⌃⌥⌘S")
                 }
                 HStack(spacing: 8) {
                     ActionButton(title: "Snowball", systemImage: "circle") { AppActions.shared.perform(.snowball) }
                         .help("Drops a snowball on the front window. Push it with the pointer; it grows as it rolls.")
                     ActionButton(title: "Snowman", systemImage: "figure.stand") { AppActions.shared.perform(.snowman) }
-                        .help("Builds a snowman on the ground. Three snowballs stacked make one too.")
+                        .help("Builds a snowman on the ground. Three snowballs stacked make one too. ⌃⌥⌘B")
                     ActionButton(title: "Clear", systemImage: "xmark.circle") { AppActions.shared.perform(.clearSnowballs) }
                         .help("Removes snowballs and snowmen.")
+                    ActionButton(title: "Fox", systemImage: "hare",
+                                 isOn: actions.running.contains(.sendFox)) { AppActions.shared.perform(.sendFox) }
+                        .help("The fox sneaks up for a snowman's scarf. Hit him with a snowball (Control + flick) and he drops it. ⌃⌥⌘F")
+                    ToyToggle(title: "Music", systemImage: "music.quarternote.3", isOn: $settings.musicEnabled)
+                        .help("Christmas carols on a music box. Volume is in Settings. ⌃⌥⌘M")
                 }
                 HStack(spacing: 8) {
-                    ActionButton(title: "Plough", systemImage: "truck.box",
+                    ActionButton(title: nonWinterSeason == .autumn ? "Leaf Blower" : "Plough",
+                                 systemImage: nonWinterSeason == .autumn ? "wind" : "truck.box",
                                  isOn: actions.running.contains(.plough)) { AppActions.shared.perform(.plough) }
-                        .help("Clears the snow along the bottom of the screen.")
+                        .help(nonWinterSeason == .autumn
+                              ? "A gardener blows the fallen leaves off the bottom of the screen. ⌃⌥⌘P"
+                              : "Clears the snow along the bottom of the screen. ⌃⌥⌘P")
                     ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward",
                                  isOn: actions.running.contains(.bury)) { performClosingPanel(.bury) }
                         .help(actions.running.contains(.bury) ? "Dig out now." : "Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
                     ActionButton(title: "Frost", systemImage: "snowflake.circle",
                                  isOn: actions.running.contains(.frost)) { performClosingPanel(.frost) }
                         .help(actions.running.contains(.frost) ? "Thaw now." : "Frost covers the screen. Drag to scrape it off; it thaws by itself.")
+                }
+                HStack(spacing: 8) {
+                    ActionButton(title: "Drive", systemImage: "steeringwheel",
+                                 isOn: actions.running.contains(.drivePlough)) { AppActions.shared.perform(.drivePlough) }
+                        .help(actions.running.contains(.drivePlough) ? "Park the plough."
+                              : "The plough follows the pointer along the window top or ground under it, clearing the snow. ⌃⌥⌘D")
+                    ActionButton(title: "Ginger", systemImage: "figure.run",
+                                 isOn: actions.running.contains(.gingerbread)) { AppActions.shared.perform(.gingerbread) }
+                        .help("A gingerbread man runs along the snow. Touch him with the pointer three times to catch him. ⌃⌥⌘G")
+                    ActionButton(title: "Fight", systemImage: "circle.circle",
+                                 isOn: actions.running.contains(.snowballFight)) { AppActions.shared.perform(.snowballFight) }
+                        .help("Two snowmen have a snowball fight. Join in: hold Control and flick the pointer. ⌃⌥⌘T")
+                    ToyToggle(title: "Show", systemImage: "music.note", isOn: $settings.lightShow)
+                        .help("The window lights dance: chases and pulses on a beat.")
+                    ToyToggle(title: "Rink", systemImage: "figure.skating", isOn: $settings.iceRink)
+                        .help("Spotify and Music freeze over, with skaters to push.")
                 }
             }
             .disabled(!settings.snowEnabled)
@@ -192,6 +241,14 @@ struct MenuPanel: View {
                 Button("Copy Diagnostics") { Diagnostics.copyToPasteboard() }
                     .help("Copies screen, Dock and window-position details (no window titles or contents) for bug reports.")
                 Spacer()
+                if Updater.shared.isAvailable {
+                    Button {
+                        Updater.shared.checkForUpdates()
+                    } label: {
+                        Image(systemName: "arrow.down.circle")
+                    }
+                    .help("Check for Updates…")
+                }
                 Button("Quit") { NSApp.terminate(nil) }
                     .keyboardShortcut("q")
             }

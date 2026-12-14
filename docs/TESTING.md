@@ -180,6 +180,88 @@ Screen saver (packaged app only):
 - [ ] After the screen saver ends, the Mac does not stay busy (Activity Monitor: legacyScreenSaver near 0% CPU).
 - [ ] If it shows black or an error: Console app, search "SkyDrift saver" and send me what it says.
 
+## 12b. Winter toys (step 14)
+
+Settings > Toys has the switches and a "How to play" list. All of these work with snow on.
+- [ ] Control + a quick flick of the pointer throws a snowball along the flick; it bursts on a window top, the
+      drift or a snowman. A slow move with Control does nothing. Control-click still right-clicks.
+- [ ] Panel > Snowman, then wait 20 to 45 seconds: a fox sneaks in from the far side, sits by the snowman looking
+      pleased, takes the scarf and runs. The snowman has no scarf for two minutes. Throw a snowball at the fox
+      while it runs: it tumbles and the scarf is back on the snowman. With Scarf set to None, no fox comes.
+- [ ] Settings > Toys > Snowman: each scarf colour, hat off and on, holding a broom, cocoa and a robin, on a new
+      and an existing snowman. Things sit at the end of the right stick arm.
+- [ ] Hold Shift and move the pointer along a snowy window top, then the drift: the snowblower appears under the
+      pointer, faces the way you move, clears the snow and throws it. Typing with Shift does not show it.
+- [ ] Panel > Drive: the plough appears under the pointer and follows it along the window top or ground below
+      it, smaller on windows, clearing as it goes. Drive again parks it; after 40 s without moving it goes.
+- [ ] Panel > Ginger: a gingerbread man runs in from the left along the drift; he turns away from the pointer.
+      Touch him three times: crumbs each time, then a burst of gold. Untouched, he runs off after 80 s.
+- [ ] Panel > Fight: two snowmen appear (or one more if there is one) and throw at each other for 45 s; balls
+      burst on the other snowman. The button stays lit while it runs.
+- [ ] Settings > Toys > Grow icicles now: full icicles for 30 s, then they drip and melt. Then leave the Mac alone
+      (display sleep off) for a few minutes: icicles grow under the menu bar (not under
+      the notch) and along the top of up to three front windows; snow piles up faster. Move the mouse: they drip
+      and melt away in about a minute.
+- [ ] Panel > Lights, then Show: the bulbs chase, pulse, wave, alternate and fill in turn on a steady beat.
+- [ ] Panel > Rink with Spotify or Music open: the bottom of its window freezes over in a couple of seconds and
+      four skaters glide; a quick pointer move along them pushes them. Clicks still reach the player. Another
+      window over that part hides the rink; Rink off thaws it.
+- [ ] Panel > Call Santa: a rope drops from the menu bar onto the front window's top (or the drift if no window
+      has room above it); Santa climbs down, waves, lets go of a present that falls and lands, climbs back up and
+      the rope goes. The rope does not jump between poses. With Santa on in Decorations he comes by himself
+      every 7 to 15 minutes.
+- [ ] Panel > Fox with no snowman: one is built and the fox comes within a few seconds.
+- [ ] Panel > Music: a carol on a music box within a second; the next one follows after a short pause. Volume
+      follows Settings > General > Volume. Join a call or play a full-screen video: it stops, and comes back after.
+      Unplug headphones while it plays: it carries on from the speakers.
+- [ ] Shortcuts, from another app (Safari, Finder): ⌃⌥⌘S Santa, ⌃⌥⌘F fox, ⌃⌥⌘D drive (again to park),
+      ⌃⌥⌘P plough, ⌃⌥⌘L lights, ⌃⌥⌘B snowman, ⌃⌥⌘G gingerbread, ⌃⌥⌘T fight, ⌃⌥⌘M music, ⌃⌥⌘X snow off and on.
+      No permission prompt. Settings > Toys > Keyboard shortcuts off: none of them do anything.
+- [ ] Activity Monitor with all of these running: CPU stays close to what it is with snow alone.
+
+## 12c. Scenes tab (wallpaper and screen saver)
+
+- [ ] Settings > Scenes: twelve scene pictures by season. Click one: it is on the desktop of every display and has
+      a blue outline. "Your own wallpaper" puts your picture back.
+- [ ] On a Retina display the desktop scene is sharp (5440 px wide), not soft.
+- [ ] Screen saver, not installed: Install Screen Saver puts it in ~/Library/Screen Savers with no prompt and opens
+      System Settings > Screen Saver, where SkyDrift is in the list. Pick it, then Start Now in SkyDrift shows it.
+- [ ] Install an older build's saver, then launch this build: the status says Installed (it was updated at launch),
+      and the saver shows the sharp scenes. Remove moves it to the Bin.
+
+## 12d. Icicles over full-screen apps, and updates
+
+- [ ] Put Chrome (or any app) in full screen: the icicles hang from the very top edge of the screen, not a
+      menu bar's height below it. Leave full screen: they are back under the menu bar.
+- [ ] Notarised build: Settings > General > Updates shows the version and Check for Updates…; the arrow in the
+      panel's footer does the same. With no newer release it says you are up to date.
+- [ ] Install release N, publish N+1 (Run workflow again with a higher version), then Check for Updates: Sparkle
+      shows the notes from WhatsNew.json, installs, and SkyDrift reopens as N+1.
+
+## 12e. Licences (test mode)
+
+Get a test key: open https://dodo.pe/skydrift-2-macs, pay with card 4242 4242 4242 4242 (any future date,
+any CVC); the key is shown on the page after paying.
+
+- [ ] First launch with no licence: a "Welcome to SkyDrift" window asks for the key; no snow, and the panel shows
+      only the key field and Quit. A key copied to the clipboard is filled in for you.
+- [ ] A made-up key says it wasn't found. A FileCaddy key says it's for a different app (and FileCaddy keeps
+      its seat).
+- [ ] The test key activates: the window closes and snow starts at once. Settings > Licence shows Personal · 2 Macs,
+      the key's last four characters, this Mac's name, and "Test mode".
+- [ ] Activate the same key on a second Mac: works. On a third: "already in use on all the Macs it covers".
+- [ ] Settings > Licence > Deactivate…: snow stops, the window asks for a key, and the key now activates on the
+      third Mac.
+- [ ] Refund the test payment in Dodo, then quit and relaunch after a week's check is due (or delete the
+      `licence` default's lastValidated): SkyDrift asks for a key again and keeps your settings.
+
+## 12f. Autumn leaf blower
+
+- [ ] Weather > Seasons, season Autumn: the panel's Plough button reads Leaf Blower with a wind icon.
+- [ ] Let leaves settle, then click it (or ⌃⌥⌘P): a gardener walks in from the left, a rush of air at the nozzle,
+      and the leaves ahead lift, tumble and fly off the right edge. Leaves behind stay put.
+- [ ] Back in winter, the same button sends the snowcat plough.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

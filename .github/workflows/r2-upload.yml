@@ -1,0 +1,79 @@
+name: Copy a release to R2
+
+# Copies a release's DMG from GitHub to the R2 bucket served at download.skydriftmac.app, as
+# SkyDrift-<version>.dmg and as SkyDrift.dmg (the site's Download button), and points that release's
+# entry in site/appcast.xml at R2. The file is the same, so its Sparkle signature still holds.
+# Needs the secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (docs/RELEASE_PLAN.md, section 5).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to copy, e.g. 1.0.0"
+        required: true
+        default: "1.0.0"
+      latest:
+        description: "Also make it SkyDrift.dmg, the site's download"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+          LATEST: ${{ github.event.inputs.latest }}
+          GH_TOKEN: ${{ github.token }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION#v}"
+          NAME="SkyDrift-${VERSION}.dmg"
+          if [ -z "$R2_ACCOUNT_ID" ] || [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ]; then
+            echo "::error::Add the secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY first."
+            exit 1
+          fi
+          mkdir -p dl
+          gh release download "v$VERSION" --pattern "$NAME" --dir dl
+          ACCOUNT="$(printf '%s' "$R2_ACCOUNT_ID" | tr -d '[:space:]' | sed -E 's#^https?://##; s#\.r2\.cloudflarestorage\.com.*$##; s#/.*$##' | LC_ALL=C tr -cd '0-9a-fA-F')"
+          if ! [[ "$ACCOUNT" =~ ^[0-9a-fA-F]{32}$ ]]; then
+            echo "::error::R2_ACCOUNT_ID should be the 32-character account ID from the R2 overview page (it has ${#ACCOUNT} letters and digits; Cloudflare account IDs have 32)."
+            exit 1
+          fi
+          ENDPOINT="https://${ACCOUNT}.r2.cloudflarestorage.com"
+          aws s3 cp "dl/$NAME" "s3://skydrift-downloads/$NAME" --endpoint-url "$ENDPOINT" \
+            --content-type application/x-apple-diskimage
+          if [ "$LATEST" = "true" ]; then
+            aws s3 cp "dl/$NAME" "s3://skydrift-downloads/SkyDrift.dmg" --endpoint-url "$ENDPOINT" \
+              --content-type application/x-apple-diskimage
+          fi
+          OLD="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${NAME}"
+          NEW="https://download.skydriftmac.app/${NAME}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$DEFAULT_BRANCH"
+          git checkout -B "$DEFAULT_BRANCH" "origin/$DEFAULT_BRANCH"
+          if grep -qF "$OLD" site/appcast.xml; then
+            python3 - "$OLD" "$NEW" <<'PY'
+          import sys
+          from pathlib import Path
+          feed = Path("site/appcast.xml")
+          feed.write_text(feed.read_text().replace(sys.argv[1], sys.argv[2]))
+          PY
+            git add site/appcast.xml
+            git commit -m "Appcast: SkyDrift $VERSION downloads from R2"
+            git push origin "$DEFAULT_BRANCH"
+          fi
+          echo "Copied: $NEW"
