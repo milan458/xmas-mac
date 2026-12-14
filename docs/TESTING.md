@@ -241,7 +241,7 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
 ## 12e. Licences (test mode)
 
 Get a test key: open https://dodo.pe/skydrift-2-macs, pay with card 4242 4242 4242 4242 (any future date,
-any CVC); the key is in the email.
+any CVC); the key is shown on the page after paying.
 
 - [ ] First launch with no licence: a "Welcome to SkyDrift" window asks for the key; no snow, and the panel shows
       only the key field and Quit. A key copied to the clipboard is filled in for you.
