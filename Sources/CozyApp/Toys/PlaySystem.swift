@@ -4,7 +4,7 @@ import CoreGraphics
 import Metal
 import QuartzCore
 
-/// The winter toys you play with, shared by every screen's renderer (docs/PLAN.md, step 9):
+/// The winter toys you play with, shared by every screen's renderer (docs/PLAN.md, step 14):
 /// - Control + a flick of the pointer throws a snowball; it bursts on what it hits;
 /// - the fox comes for a snowman's scarf; hit it with a snowball and it drops it;
 /// - Shift + moving over snow runs the snowblower;

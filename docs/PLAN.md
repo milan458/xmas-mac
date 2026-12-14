@@ -152,6 +152,22 @@ Each step ends with something that can be screen-recorded.
 11. **Panel and settings.** Glass panel, courtesy switches, per-display and per-app controls, open at login.
 12. **Other weather.** Rain first (streaks, drops on window edges, puddles), following a real forecast. MET Norway's API needs no key.
 13. **First run, licensing, signing.** Snow visible within seconds of launch; no permission prompt before the first snowfall.
+14. **Winter toys** (owner, 14 Dec 2026: "add all of them" after the CozyMac feature review). `PlaySystem` in
+    CozyApp, logic and tests in `CozyKit/Play.swift`, pictures from the sixth batch (docs/assets.md):
+    - Control + flick throws a snowball; it bursts on window tops, the drift, snowmen and the fox.
+    - The fox comes for a snowman's scarf, gloats, runs off with it; a hit makes it drop it. Back in two minutes.
+    - Shift + moving over snow: snowblower on the window top or ground under the pointer.
+    - Drive: the plough follows the pointer along the surface under it, any window top or the ground.
+    - Gingerbread man along the drift; touch him three times to catch him (count kept).
+    - Snowball fight: two snowmen on the ground throw at each other for 45 seconds.
+    - Snowman dress-up: scarf colour or none, hat, holding a broom, cocoa or a robin (Settings > Toys).
+    - Icicles along the menu bar and the front windows' tops while the Mac is idle (`CGEventSource` idle time, no
+      permission); snow settles 2.5 times faster meanwhile; they drip and melt once someone is back.
+    - Light show: the window lights run chases, pulses, waves and fills on a 116 bpm beat. Not driven by the music:
+      listening to audio would need a permission we do not ask for.
+    - Ice rink: the bottom of a Spotify or Music window freezes over with four skaters the pointer pushes. The app is
+      found from the window's process id (`NSRunningApplication`), not from window titles.
+    - Not done yet: intensity above Blizzard and weather presets; the campfire on the Dock.
 
 ## 8. How to judge "refined enough"
 

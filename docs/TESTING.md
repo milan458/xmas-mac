@@ -180,6 +180,33 @@ Screen saver (packaged app only):
 - [ ] After the screen saver ends, the Mac does not stay busy (Activity Monitor: legacyScreenSaver near 0% CPU).
 - [ ] If it shows black or an error: Console app, search "SkyDrift saver" and send me what it says.
 
+## 12b. Winter toys (step 14)
+
+Settings > Toys has the switches and a "How to play" list. All of these work with snow on.
+- [ ] Control + a quick flick of the pointer throws a snowball along the flick; it bursts on a window top, the
+      drift or a snowman. A slow move with Control does nothing. Control-click still right-clicks.
+- [ ] Panel > Snowman, then wait 20 to 45 seconds: a fox sneaks in from the far side, sits by the snowman looking
+      pleased, takes the scarf and runs. The snowman has no scarf for two minutes. Throw a snowball at the fox
+      while it runs: it tumbles and the scarf is back on the snowman. With Scarf set to None, no fox comes.
+- [ ] Settings > Toys > Snowman: each scarf colour, hat off and on, holding a broom, cocoa and a robin, on a new
+      and an existing snowman. Things sit at the end of the right stick arm.
+- [ ] Hold Shift and move the pointer along a snowy window top, then the drift: the snowblower appears under the
+      pointer, faces the way you move, clears the snow and throws it. Typing with Shift does not show it.
+- [ ] Panel > Drive: the plough appears under the pointer and follows it along the window top or ground below
+      it, smaller on windows, clearing as it goes. Drive again parks it; after 40 s without moving it goes.
+- [ ] Panel > Ginger: a gingerbread man runs in from the left along the drift; he turns away from the pointer.
+      Touch him three times: crumbs each time, then a burst of gold. Untouched, he runs off after 80 s.
+- [ ] Panel > Fight: two snowmen appear (or one more if there is one) and throw at each other for 45 s; balls
+      burst on the other snowman. The button stays lit while it runs.
+- [ ] Leave the Mac alone (display sleep off) for a few minutes: icicles grow under the menu bar (not under
+      the notch) and along the top of up to three front windows; snow piles up faster. Move the mouse: they drip
+      and melt away in about a minute.
+- [ ] Panel > Lights, then Show: the bulbs chase, pulse, wave, alternate and fill in turn on a steady beat.
+- [ ] Panel > Rink with Spotify or Music open: the bottom of its window freezes over in a couple of seconds and
+      four skaters glide; a quick pointer move along them pushes them. Clicks still reach the player. Another
+      window over that part hides the rink; Rink off thaws it.
+- [ ] Activity Monitor with all of these running: CPU stays close to what it is with snow alone.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

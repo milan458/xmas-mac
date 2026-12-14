@@ -98,6 +98,23 @@ name starts with the season. Shared prefix: "Cinematic painterly matte painting,
 | `autumn_lane` | country lane under red and gold trees at golden hour |
 | `autumn_farm` | farmhouse with pumpkins under a harvest moon |
 
+### Sixth batch: winter toys (736 credits, over the 470 approved)
+
+Five sheets (Seedream, 2K 16:9), 14 Dec 2026, for the toys in `PlaySystem`. The owner approved up to 470
+credits; four of the sheets were charged 163.6 credits each instead of the expected 82 (the fox sheet was
+81.8), so the batch cost about 736. The icicle sheet came back on white; its background was removed
+locally (flood fill from the edges on near-white, soft 2.5 pt edge), not with paid background removal.
+Split with the same script; scarf colours are hue shifts of `scarf.png`, made offline.
+
+| Files | Sheet prompt (abridged) | Size |
+|---|---|---|
+| `fox_{sneak,run,hit,smug}.png` | one red fox, four poses: sneaking low, running with a red knitted scarf in its mouth, knocked on its back by a snowball, sitting smug | 256 |
+| `skater_{child,woman,man,penguin}.png` | ice skaters side on, gliding right: child in a red puffer, woman in a green coat and earmuffs, man in a navy coat and striped scarf, a penguin sliding on its belly | 256 |
+| `icicles_{1,2,3}.png`, `broom.png` | three clusters of icicles hanging from a snow cap (wide, long, narrow); a twig broom | 256 |
+| `gingerbread_{run,leap}.png`, `snowblower.png` | a gingerbread man running and leaping; a red snowblower throwing snow | 256 |
+| `ice_rink.png` | seamless scratched ice, cropped square | 512 |
+| `scarf_{green,blue,gold,purple}.png` | made from `scarf.png` by hue shift | 320 |
+
 ## Still drawn in code
 
 | Piece | Where in code | Suggested prompt (after the shared prefix) |
