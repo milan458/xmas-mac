@@ -22,8 +22,6 @@ jobs:
   release:
     runs-on: macos-15
     timeout-minutes: 60
-    env:
-      KEYCHAIN: ${{ runner.temp }}/signing.keychain-db
     steps:
       - uses: actions/checkout@v4
 
@@ -33,6 +31,8 @@ jobs:
           P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
         run: |
           set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
           KC_PASS="$(openssl rand -hex 24)"
           echo "::add-mask::$KC_PASS"
           printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/developer_id.p12"
@@ -91,5 +91,5 @@ jobs:
       - name: Clean up
         if: always()
         run: |
-          security delete-keychain "$KEYCHAIN" || true
+          [ -n "${KEYCHAIN:-}" ] && security delete-keychain "$KEYCHAIN" || true
           rm -f "$RUNNER_TEMP/notary_key.p8" "$RUNNER_TEMP/developer_id.p12"
