@@ -79,7 +79,19 @@ private struct GeneralSettings: View {
                 }
             }
             Section("Sound") {
-                Toggle("Sound", isOn: $settings.soundEnabled)
+                Toggle(isOn: $settings.soundEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sound")
+                        Text("Quiet wind, fire crackle and sleigh bells.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Toggle(isOn: $settings.musicEnabled) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Christmas music")
+                        Text("Jingle Bells, Deck the Halls, We Wish You a Merry Christmas and Silent Night on a music box. Stops in calls and full-screen video.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Slider(value: $settings.soundVolume, in: 0...1) {
                     Text("Volume")
                 } minimumValueLabel: {
@@ -87,7 +99,7 @@ private struct GeneralSettings: View {
                 } maximumValueLabel: {
                     Image(systemName: "speaker.wave.3")
                 }
-                .disabled(!settings.soundEnabled)
+                .disabled(!settings.soundEnabled && !settings.musicEnabled)
             }
         }
         .formStyle(.grouped)
@@ -340,6 +352,10 @@ private struct ToySettings: View {
                     Button("Snowball fight") { AppActions.shared.perform(.snowballFight) }
                     Button("Gingerbread man") { AppActions.shared.perform(.gingerbread) }
                 }
+                HStack {
+                    Button("Send the fox") { AppActions.shared.perform(.sendFox) }
+                    Button("Call Santa") { AppActions.shared.perform(.callSanta) }
+                }
             }
             Section("Toys") {
                 captioned("The fox", "Comes now and then for a snowman's scarf. Hit it with a snowball to make it drop it.",
@@ -361,6 +377,18 @@ private struct ToySettings: View {
                 shortcut("⌥ Option + sweep", "Roll a snowball out of the drift. Push it; it grows as it rolls. Stack three for a snowman.")
                 shortcut("Drive", "In the panel: the plough follows the pointer along the window or ground under it.")
                 shortcut("Gingerbread", "Touch him with the pointer three times to catch him.")
+            }
+            Section {
+                Toggle("Keyboard shortcuts", isOn: $settings.shortcutsEnabled)
+                ForEach(Shortcut.allCases, id: \.self) { item in
+                    shortcut(item.label, item.title)
+                }
+            } header: {
+                Text("Keyboard shortcuts")
+            } footer: {
+                Text("Control, Option and Command together, from any app. SkyDrift hears only these keys, so no permission is needed. If another app already uses one, that app keeps it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

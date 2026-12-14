@@ -124,3 +124,21 @@ final class PlayTests: XCTestCase {
         XCTAssertNil(SnowmanHolding.nothing.file)
     }
 }
+
+final class RopeVisitTests: XCTestCase {
+    func testSantaComesDownGivesAPresentAndLeaves() {
+        var visit = RopeVisit(x: 500, top: 1000, stop: 600)
+        var released = 0
+        var lowest = Double.infinity
+        for _ in 0..<(60 * 60) {
+            if visit.step(dt: 1.0 / 60) == .releasePresent { released += 1 }
+            if let h = visit.santaTop { lowest = min(lowest, h) }
+            XCTAssertLessThanOrEqual(visit.ropeEnd, 1000)
+            if visit.phase == .done { break }
+        }
+        XCTAssertEqual(visit.phase, .done)
+        XCTAssertEqual(released, 1)
+        XCTAssertEqual(lowest, 600, accuracy: 0.001)
+        XCTAssertNil(visit.santaTop)
+    }
+}

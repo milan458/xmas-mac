@@ -431,3 +431,77 @@ public enum SnowmanHolding: String, CaseIterable {
         }
     }
 }
+
+// MARK: Santa on a rope
+
+/// Santa comes down a rope from the menu bar, waves, lowers a present and climbs back up.
+/// Heights are global y (up); `top` is where the rope hangs from. `santaTop` is the top of his
+/// picture (the rope in the picture runs to its top edge, and the drawn rope continues from there);
+/// it comes down to `stop`.
+public struct RopeVisit: Equatable {
+    public enum Phase: Equatable { case ropeDown, climbingDown, waving, giving, climbingUp, ropeUp, done }
+    public enum Event: Equatable { case releasePresent }
+
+    public static let ropeSpeed: Double = 700
+    public static let climbDownSpeed: Double = 120
+    public static let climbUpSpeed: Double = 150
+    public static let waveTime: Double = 2.4
+    public static let giveTime: Double = 1.8
+
+    public let x: Double
+    public let top: Double
+    public let stop: Double
+    public private(set) var phase: Phase = .ropeDown
+    public private(set) var phaseTime: Double = 0
+    /// The rope's lower end.
+    public private(set) var ropeEnd: Double
+    /// The top of Santa's picture (nil before he appears and after he has gone).
+    public private(set) var santaTop: Double?
+    /// His picture's height, points.
+    public static let santaHeight: Double = 210
+
+    public init(x: Double, top: Double, stop: Double) {
+        self.x = x
+        self.top = top
+        self.stop = min(stop, top - 40)
+        ropeEnd = top
+    }
+
+    /// Where the bare rope reaches before he climbs down: the bottom of his picture at the stop.
+    public var ropeTarget: Double { stop - RopeVisit.santaHeight + 6 }
+
+    public mutating func step(dt: Double) -> Event? {
+        phaseTime += dt
+        switch phase {
+        case .ropeDown:
+            ropeEnd = max(ropeTarget, ropeEnd - RopeVisit.ropeSpeed * dt)
+            if ropeEnd <= ropeTarget { next(.climbingDown); santaTop = top + RopeVisit.santaHeight }
+        case .climbingDown:
+            let h = max(stop, (santaTop ?? top) - RopeVisit.climbDownSpeed * dt)
+            santaTop = h
+            if h <= stop { next(.waving) }
+        case .waving:
+            if phaseTime >= RopeVisit.waveTime { next(.giving) }
+        case .giving:
+            if phaseTime >= RopeVisit.giveTime {
+                next(.climbingUp)
+                return .releasePresent
+            }
+        case .climbingUp:
+            let h = (santaTop ?? stop) + RopeVisit.climbUpSpeed * dt
+            santaTop = h
+            if h >= top + RopeVisit.santaHeight + 10 { santaTop = nil; next(.ropeUp) }
+        case .ropeUp:
+            ropeEnd = min(top, ropeEnd + RopeVisit.ropeSpeed * dt)
+            if ropeEnd >= top { next(.done) }
+        case .done:
+            break
+        }
+        return nil
+    }
+
+    private mutating func next(_ p: Phase) {
+        phase = p
+        phaseTime = 0
+    }
+}

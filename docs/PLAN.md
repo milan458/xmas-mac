@@ -167,6 +167,14 @@ Each step ends with something that can be screen-recorded.
       listening to audio would need a permission we do not ask for.
     - Ice rink: the bottom of a Spotify or Music window freezes over with four skaters the pointer pushes. The app is
       found from the window's process id (`NSRunningApplication`), not from window titles.
+    - Santa on a rope (seventh batch): he climbs down from the menu bar onto the front window's top (or the drift),
+      waves, lets go of a present that lands like the sleigh's, and climbs back up. Panel > Call Santa, and every
+      7 to 15 minutes while the Santa decoration is on.
+    - Keyboard shortcuts from any app, Control-Option-Command plus S (Santa), F (fox), D (drive), P (plough),
+      L (lights), B (snowman), G (gingerbread), T (fight), M (music), X (snow). `RegisterEventHotKey` hears only
+      those combinations, so no Accessibility or Input Monitoring permission.
+    - Christmas music: four public-domain carols on a music box made in code (`Jingles`, `MusicBox`), shuffled,
+      paused with the snow in calls and full-screen video.
     - Not done yet: intensity above Blizzard and weather presets; the campfire on the Dock.
 
 ## 8. How to judge "refined enough"

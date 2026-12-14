@@ -368,6 +368,12 @@ final class ToySystem {
         sleigh = run
     }
 
+    /// A present let go at `position` (bottom centre, global): it falls and lands like Santa's from the sleigh.
+    func dropPresent(at position: SIMD2<Double>) {
+        if presents.count >= 3 { presents.removeFirst() }
+        presents.append(Present(position: position, tilt: Float.random(in: -0.15...0.15, using: &rng)))
+    }
+
     private func stepPresents(dt: Double, now: CFTimeInterval) {
         guard !presents.isEmpty else { return }
         let windows = snapshot.windows

@@ -115,6 +115,23 @@ Split with the same script; scarf colours are hue shifts of `scarf.png`, made of
 | `ice_rink.png` | seamless scratched ice, cropped square | 512 |
 | `scarf_{green,blue,gold,purple}.png` | made from `scarf.png` by hue shift | 320 |
 
+### Seventh batch: Santa on a rope (164 credits, owner: "dont worry about the cost", 14 Dec 2026)
+
+One sheet (Seedream 5.5, 2K 16:9), four poses of the same Santa holding a rope that runs to the top edge, split
+at 420 px high. `PlaySystem` places each picture by where its rope meets the top edge (measured at row 2, as a
+fraction of the width: down 0.275, wave 0.759, give 0.336, up 0.345) so the rope stays put between poses.
+
+| Files | Sheet prompt (abridged) | Size |
+|---|---|---|
+| `santa_rope_{down,wave,give,up}.png` | Santa on a rope: climbing down hand over hand, hanging by one hand and waving, holding out a wrapped present, climbing up | 420 high |
+
+## Music (no files, no credits)
+
+`CozyKit/Jingles.swift` holds four carols in the public domain (Jingle Bells, 1857; Deck the Halls, Welsh, 1500s;
+We Wish You a Merry Christmas, English, 1500s; Silent Night, 1818), written out note by note with our own
+chords. `CozyKit/MusicBox.swift` plays them on a music box synthesised in code, and the app adds Apple's
+built-in hall reverb. No recording, sample or generated audio is used, so there is nothing to license.
+
 ## Still drawn in code
 
 | Piece | Where in code | Suggested prompt (after the shared prefix) |

@@ -20,6 +20,10 @@ enum AppAction {
     case snowballFight
     /// Settings > Toys: the icicles that grow while you are away, now.
     case previewIcicles
+    /// Santa comes down a rope from the menu bar with a present.
+    case callSanta
+    /// The fox comes for a snowman's scarf now.
+    case sendFox
 }
 
 /// The panel calls `perform`; the overlay manager handles it and reports which actions are

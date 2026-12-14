@@ -158,6 +158,7 @@ final class OverlayManager {
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
         play.onRunningChange = { [weak self] in self?.refreshRunning() }
+        HotKeys.shared.onShortcut = { [weak self] shortcut in self?.handle(shortcut) }
         scheduleFirstRunPlough()
         // Once a minute: the auto plough, and anything that depends on the date (advent, seasons,
         // Christmas Day, New Year).
@@ -265,6 +266,26 @@ final class OverlayManager {
         refreshRunning()
     }
 
+    /// A Control-Option-Command shortcut, from any app.
+    private func handle(_ shortcut: Shortcut) {
+        switch shortcut {
+        case .santa: perform(.callSanta)
+        case .fox: perform(.sendFox)
+        case .drive: perform(.drivePlough)
+        case .plough: perform(.plough)
+        case .snowman: perform(.snowman)
+        case .gingerbread: perform(.gingerbread)
+        case .fight: perform(.snowballFight)
+        case .lights:
+            if !settings.snowEnabled { settings.snowEnabled = true }
+            settings.showLights.toggle()
+        case .music:
+            if !settings.snowEnabled { settings.snowEnabled = true }
+            settings.musicEnabled.toggle()
+        case .snow: settings.snowEnabled.toggle()
+        }
+    }
+
     private func perform(_ action: AppAction) {
         // Every action needs the overlay on screen.
         if !settings.snowEnabled { settings.snowEnabled = true }
@@ -293,6 +314,11 @@ final class OverlayManager {
         case .gingerbread: play.sendGingerbreadMan()
         case .snowballFight: play.startFight()
         case .previewIcicles: play.growIciclesNow()
+        case .callSanta: play.callSanta()
+        case .sendFox:
+            if !settings.foxEnabled { settings.foxEnabled = true }
+            play.foxEnabled = true
+            play.sendFox()
         }
         refreshRunning()
     }
@@ -333,6 +359,8 @@ final class OverlayManager {
         if play.drive != nil { running.insert(.drivePlough) }
         if play.hasGingerbreadMan { running.insert(.gingerbread) }
         if play.isFighting { running.insert(.snowballFight) }
+        if play.santaOnRope { running.insert(.callSanta) }
+        if play.foxVisiting { running.insert(.sendFox) }
         switch effects.effect {
         case .bury?:
             if effects.cancelledAt == nil { running.insert(.bury) }
@@ -388,11 +416,16 @@ final class OverlayManager {
         extras.fireworksOn = current.fireworks && current.enabled
         extras.advent = current.advent.flatMap { file in Advent.items.first { $0.file == file } }
         updateSound()
+        // Music stops with the snow: in calls, full-screen video, asleep or locked.
+        MusicPlayer.shared.volume = Float(settings.soundVolume)
+        MusicPlayer.shared.setPlaying(settings.musicEnabled && current.enabled)
+        HotKeys.shared.setEnabled(settings.shortcutsEnabled)
         toys.showCampfire = current.showCampfire
         toys.showLights = current.showLights
         toys.behindWindows = current.behindWindows
         toys.lightShow = settings.lightShow
         play.foxEnabled = settings.foxEnabled
+        play.santaVisits = current.showSanta && current.enabled
         play.throwEnabled = settings.throwEnabled
         play.snowblowerEnabled = settings.snowblowerEnabled
         play.iciclesEnabled = settings.iciclesEnabled && current.precipitation == .snow

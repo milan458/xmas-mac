@@ -29,6 +29,14 @@ final class PlaySystem {
     var hat = true
     var holding: SnowmanHolding = .nothing
 
+    /// Santa comes down a rope now and then (with the Santa decoration on).
+    var santaVisits = false {
+        didSet {
+            guard santaVisits != oldValue else { return }
+            nextRopeVisit = santaVisits ? CACurrentMediaTime() + Double.random(in: 150...300, using: &rng) : .infinity
+        }
+    }
+
     /// Called when a lasting toy (the drive, the fight, the gingerbread man) starts or stops.
     var onRunningChange: (() -> Void)?
 
@@ -62,6 +70,8 @@ final class PlaySystem {
     private var fox: FoxRun?
     private var foxTarget: Int?
     private var nextFox: CFTimeInterval = .infinity
+    /// When the fox was called by hand (the shortcut): he comes as soon as there is a snowman.
+    private var foxCalledAt: CFTimeInterval?
     /// Snowmen (by bottom ball id) whose scarf the fox has, until when.
     private var scarfGone: [Int: CFTimeInterval] = [:]
 
@@ -101,6 +111,15 @@ final class PlaySystem {
     /// Settings > Toys > Grow icicles now: full grown until then, whoever is at the Mac.
     private var iciclePreviewUntil: CFTimeInterval = 0
 
+    // Santa on a rope. The rope in each picture runs to its top edge at this fraction of the width.
+    private var ropeVisit: RopeVisit?
+    private var nextRopeVisit: CFTimeInterval = .infinity
+    private static let ropeX: [String: Double] = [
+        "santa_rope_down": 0.275, "santa_rope_wave": 0.759, "santa_rope_give": 0.336, "santa_rope_up": 0.345,
+    ]
+    /// Where the present is in santa_rope_give, as fractions of its width and of its height from the top.
+    private static let presentInHand = SIMD2<Double>(0.66, 0.52)
+
     // The ice rink.
     private var rink: Rink?
     private var rinkWindow: CGWindowID?
@@ -125,6 +144,19 @@ final class PlaySystem {
     }
 
     var isFighting: Bool { fightUntil != nil }
+    var santaOnRope: Bool { ropeVisit != nil }
+    var foxVisiting: Bool { fox != nil }
+
+    /// Calls the fox now. He comes for a snowman's scarf; with no snowman on the ground, one is
+    /// built for him first.
+    func sendFox() {
+        guard fox == nil else { return }
+        let now = CACurrentMediaTime()
+        scarfGone.removeAll()
+        foxCalledAt = now
+        if groundSnowmen().isEmpty { toys.buildSnowman() }
+        nextFox = now + 1.5
+    }
     var hasGingerbreadMan: Bool { gingerbread != nil }
 
     /// How many times the gingerbread man has been caught on this Mac.
@@ -144,6 +176,28 @@ final class PlaySystem {
                           scale: (surface?.id ?? -1) < 0 ? 1 : 0.6)
             lastMove = CACurrentMediaTime()
         }
+        onRunningChange?()
+    }
+
+    /// Santa comes down a rope over the front window (or over the drift) and leaves a present.
+    func callSanta() {
+        guard ropeVisit == nil, let main = screens.first else { return }
+        let frame = main.frame
+        let top = Double(main.visibleFrame.maxY)
+        var x = Double(frame.minX) + Double(frame.width) * Double.random(in: 0.55...0.75, using: &rng)
+        var stop = groundTop(at: x) + RopeVisit.santaHeight + 4
+        for (index, window) in snapshot.windows.enumerated() where window.layer == 0 {
+            let w = window.frame
+            guard w.width >= 300, w.height >= 160, w.midX >= frame.minX, w.midX < frame.maxX,
+                  Double(w.maxY) + RopeVisit.santaHeight + 60 < top else { continue }
+            let spotX = Double(w.minX) + Double(w.width) * Double.random(in: 0.55...0.8, using: &rng)
+            let spot = CGPoint(x: spotX, y: w.maxY + 30)
+            if snapshot.windows[..<index].contains(where: { $0.frame.contains(spot) }) { continue }
+            x = spotX
+            stop = Double(w.maxY) + RopeVisit.santaHeight - 4
+            break
+        }
+        ropeVisit = RopeVisit(x: x, top: top, stop: stop)
         onRunningChange?()
     }
 
@@ -202,6 +256,7 @@ final class PlaySystem {
         stepGingerbread(dt: dt)
         stepFight(now: now)
         stepRink(dt: dt)
+        stepRope(dt: dt, now: now)
         if !bits.isEmpty {
             for i in bits.indices {
                 bits[i].age += dt
@@ -334,14 +389,22 @@ final class PlaySystem {
         guard var run = fox else {
             let candidates = men.filter { scarfGone[$0.id] == nil }
             guard !candidates.isEmpty, scarf != .none, let screen = screens.first?.frame else {
+                // A snowman built for a called fox takes a moment to land.
+                if let called = foxCalledAt, now - called < 10 { return }
+                foxCalledAt = nil
                 nextFox = .infinity
                 return
+            }
+            if foxCalledAt != nil {
+                nextFox = min(nextFox, now + 1.5)
+                foxCalledAt = nil
             }
             // The first visit comes a little while after a snowman is built.
             if nextFox == .infinity { nextFox = now + Double.random(in: 20...45, using: &rng) }
             guard now >= nextFox, let target = candidates.randomElement(using: &rng) else { return }
             fox = FoxRun(targetX: target.x, screenMinX: Double(screen.minX), screenMaxX: Double(screen.maxX))
             foxTarget = target.id
+            onRunningChange?()
             return
         }
         let targetX = men.first { $0.id == foxTarget }?.x
@@ -355,6 +418,7 @@ final class PlaySystem {
             fox = nil
             foxTarget = nil
             nextFox = now + Double.random(in: 150...300, using: &rng)
+            onRunningChange?()
             return
         default:
             break
@@ -545,6 +609,39 @@ final class PlaySystem {
         return types.map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? 0
     }
 
+    // MARK: Santa on a rope
+
+    private func ropeFile(_ phase: RopeVisit.Phase) -> String {
+        switch phase {
+        case .waving: return "santa_rope_wave"
+        case .giving: return "santa_rope_give"
+        case .climbingUp: return "santa_rope_up"
+        default: return "santa_rope_down"
+        }
+    }
+
+    private func stepRope(dt: Double, now: CFTimeInterval) {
+        if ropeVisit == nil, now >= nextRopeVisit {
+            nextRopeVisit = now + Double.random(in: 420...900, using: &rng)
+            callSanta()
+        }
+        guard var visit = ropeVisit else { return }
+        if visit.step(dt: dt) == .releasePresent, let top = visit.santaTop {
+            // Let go of the present where it is in his hand.
+            let h = RopeVisit.santaHeight
+            let w = h * 146 / 420
+            let hand = PlaySystem.presentInHand
+            let ropeX = PlaySystem.ropeX["santa_rope_give"] ?? 0.5
+            toys.dropPresent(at: SIMD2(visit.x + (hand.x - ropeX) * w, top - hand.y * h - ToySystem.presentHeight / 2))
+        }
+        if visit.phase == .done {
+            ropeVisit = nil
+            onRunningChange?()
+        } else {
+            ropeVisit = visit
+        }
+    }
+
     // MARK: The ice rink
 
     private func bundleID(_ pid: pid_t) -> String? {
@@ -614,6 +711,7 @@ final class PlaySystem {
         }
 
         appendRink(screen: screen, now: now, textures: textures, local: local, into: sprites)
+        appendRope(now: now, textures: textures, local: local, into: sprites)
         appendIcicles(screen: screen, now: now, textures: textures, local: local, into: sprites)
         appendClothes(textures: textures, local: local, into: sprites)
 
@@ -794,6 +892,42 @@ final class PlaySystem {
                 return front.contains { $0.contains(point) }
             }
         }
+    }
+
+    private func appendRope(now: CFTimeInterval, textures: TextureLibrary, local: (SIMD2<Double>) -> SIMD2<Float>,
+                            into sprites: SpriteBatch) {
+        guard let visit = ropeVisit else { return }
+        let rope = SIMD4<Float>(0.62, 0.47, 0.3, 1)
+        let shade = SIMD4<Float>(0.42, 0.3, 0.18, 1)
+        // A gentle sway while he hangs there.
+        let hanging = visit.phase == .waving || visit.phase == .giving
+        let sway = hanging ? sin(now * 1.7) * 5 : 0
+        func drawRope(to bottom: Double, endX: Double) {
+            let a = local(SIMD2(visit.x, visit.top + 4)), b = local(SIMD2(endX, bottom))
+            guard a.y - b.y > 0.5 else { return }
+            sprites.add(.line(from: a, to: b, width: 4.2, color: shade))
+            sprites.add(.line(from: a + SIMD2(-0.7, 0), to: b + SIMD2(-0.7, 0), width: 1.6, color: rope))
+        }
+        guard let santaTop = visit.santaTop else {
+            drawRope(to: visit.ropeEnd, endX: visit.x)
+            return
+        }
+        let file = ropeFile(visit.phase)
+        guard let texture = textures.texture(named: file) else {
+            drawRope(to: visit.ropeEnd, endX: visit.x)
+            return
+        }
+        let h = RopeVisit.santaHeight
+        let w = h * Double(texture.width) / Double(texture.height)
+        let climbing = visit.phase == .climbingDown || visit.phase == .climbingUp
+        let jiggle = climbing ? abs(sin(now * 7)) * 3 : 0
+        let topY = santaTop + jiggle
+        let ropeX = visit.x + sway
+        drawRope(to: topY - 1, endX: ropeX)
+        let centre = local(SIMD2(ropeX + (0.5 - (PlaySystem.ropeX[file] ?? 0.5)) * w, topY - h / 2))
+        // The picture turns a little about the rope's top as it sways.
+        sprites.add(SpriteInstance(center: centre, size: SIMD2(Float(w), Float(h)), mode: .texture,
+                                   rotation: Float(-sway * 0.004)), texture: texture)
     }
 
     private func appendRink(screen: CGRect, now: CFTimeInterval, textures: TextureLibrary,

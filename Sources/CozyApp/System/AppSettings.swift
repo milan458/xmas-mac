@@ -38,6 +38,8 @@ final class AppSettings: ObservableObject {
         static let iciclesEnabled = "iciclesEnabled"
         static let lightShow = "lightShow"
         static let iceRink = "iceRink"
+        static let musicEnabled = "musicEnabled"
+        static let shortcutsEnabled = "shortcutsEnabled"
         static let snowmanScarf = "snowmanScarf"
         static let snowmanHat = "snowmanHat"
         static let snowmanHolding = "snowmanHolding"
@@ -209,6 +211,14 @@ final class AppSettings: ObservableObject {
     @Published var iceRink: Bool {
         didSet { defaults.set(iceRink, forKey: Key.iceRink) }
     }
+    /// Christmas carols on a music box (public-domain tunes, sound made in code).
+    @Published var musicEnabled: Bool {
+        didSet { defaults.set(musicEnabled, forKey: Key.musicEnabled) }
+    }
+    /// The Control-Option-Command shortcuts (Santa, fox, plough, lights…) work from any app.
+    @Published var shortcutsEnabled: Bool {
+        didSet { defaults.set(shortcutsEnabled, forKey: Key.shortcutsEnabled) }
+    }
 
     @Published var snowmanScarf: SnowmanScarf {
         didSet { defaults.set(snowmanScarf.rawValue, forKey: Key.snowmanScarf) }
@@ -279,6 +289,8 @@ final class AppSettings: ObservableObject {
             Key.iciclesEnabled: true,
             Key.lightShow: false,
             Key.iceRink: false,
+            Key.musicEnabled: false,
+            Key.shortcutsEnabled: true,
             Key.snowmanHat: true,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
@@ -312,6 +324,8 @@ final class AppSettings: ObservableObject {
         iciclesEnabled = defaults.bool(forKey: Key.iciclesEnabled)
         lightShow = defaults.bool(forKey: Key.lightShow)
         iceRink = defaults.bool(forKey: Key.iceRink)
+        musicEnabled = defaults.bool(forKey: Key.musicEnabled)
+        shortcutsEnabled = defaults.bool(forKey: Key.shortcutsEnabled)
         snowmanScarf = SnowmanScarf(rawValue: defaults.string(forKey: Key.snowmanScarf) ?? "") ?? .red
         snowmanHat = defaults.bool(forKey: Key.snowmanHat)
         snowmanHolding = SnowmanHolding(rawValue: defaults.string(forKey: Key.snowmanHolding) ?? "") ?? .nothing

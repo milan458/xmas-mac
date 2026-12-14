@@ -206,6 +206,17 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
 - [ ] Panel > Rink with Spotify or Music open: the bottom of its window freezes over in a couple of seconds and
       four skaters glide; a quick pointer move along them pushes them. Clicks still reach the player. Another
       window over that part hides the rink; Rink off thaws it.
+- [ ] Panel > Call Santa: a rope drops from the menu bar onto the front window's top (or the drift if no window
+      has room above it); Santa climbs down, waves, lets go of a present that falls and lands, climbs back up and
+      the rope goes. The rope does not jump between poses. With Santa on in Decorations he comes by himself
+      every 7 to 15 minutes.
+- [ ] Panel > Fox with no snowman: one is built and the fox comes within a few seconds.
+- [ ] Panel > Music: a carol on a music box within a second; the next one follows after a short pause. Volume
+      follows Settings > General > Volume. Join a call or play a full-screen video: it stops, and comes back after.
+      Unplug headphones while it plays: it carries on from the speakers.
+- [ ] Shortcuts, from another app (Safari, Finder): ⌃⌥⌘S Santa, ⌃⌥⌘F fox, ⌃⌥⌘D drive (again to park),
+      ⌃⌥⌘P plough, ⌃⌥⌘L lights, ⌃⌥⌘B snowman, ⌃⌥⌘G gingerbread, ⌃⌥⌘T fight, ⌃⌥⌘M music, ⌃⌥⌘X snow off and on.
+      No permission prompt. Settings > Toys > Keyboard shortcuts off: none of them do anything.
 - [ ] Activity Monitor with all of these running: CPU stays close to what it is with snow alone.
 
 ## 13. Release (step 13), only once you have a Developer ID
