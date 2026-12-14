@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en" data-xmas="lights">
+<head>
+<meta charset="utf-8">
+<base href="../../site/">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkyDrift · Christmas mock A · Fairy lights</title>
+<meta name="description" content="A Mac menu bar app for weather on your desktop: snow that settles on windows and the Dock, rain, live weather and the seasons. $9.99 once for 2 Macs.">
+<meta name="theme-color" content="#0b1530">
+<link rel="canonical" href="https://skydriftmac.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://skydriftmac.app/">
+<meta property="og:site_name" content="SkyDrift">
+<meta property="og:title" content="SkyDrift: snow, rain and live weather on your Mac desktop">
+<meta property="og:description" content="Snow that settles on your windows and Dock, rain, live weather and the seasons, for your Mac. $9.99 once, for 2 Macs.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image" content="https://skydriftmac.app/assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/img/scenes/winter_village-1920.webp" media="(min-width: 821px)">
+<link rel="preload" as="image" href="assets/img/scenes/winter_village-960.webp" media="(max-width: 820px)">
+<!-- build:head -->
+<link rel="alternate" type="text/plain" title="SkyDrift for AI assistants" href="llms.txt">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://skydriftmac.app/#org",
+   "name": "Inertia Projects",
+   "url": "https://skydriftmac.app/",
+   "email": "business@inertiaprojects.info",
+   "logo": "https://skydriftmac.app/assets/img/og.jpg"
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://skydriftmac.app/#site",
+   "url": "https://skydriftmac.app/",
+   "name": "SkyDrift",
+   "publisher": {
+    "@id": "https://skydriftmac.app/#org"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://skydriftmac.app/#page",
+   "url": "https://skydriftmac.app/",
+   "name": "SkyDrift: snow, rain and live weather on your Mac desktop",
+   "isPartOf": {
+    "@id": "https://skydriftmac.app/#site"
+   },
+   "about": {
+    "@id": "https://skydriftmac.app/#app"
+   },
+   "dateModified": "2026-12-14",
+   "inLanguage": "en"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://skydriftmac.app/#app",
+   "name": "SkyDrift",
+   "url": "https://skydriftmac.app/",
+   "description": "A Mac menu bar app that puts realistic snow, rain, live weather and the seasons on your desktop. Snow settles on window tops and the Dock. No Screen Recording or Accessibility permission.",
+   "applicationCategory": "LifestyleApplication",
+   "operatingSystem": "macOS 14 Sonoma or later",
+   "downloadUrl": "https://skydriftmac.app/download",
+   "image": "https://skydriftmac.app/assets/img/og.jpg",
+   "publisher": {
+    "@id": "https://skydriftmac.app/#org"
+   },
+   "offers": [
+    {
+     "@type": "Offer",
+     "name": "Personal (2 Macs)",
+     "price": "9.99",
+     "priceCurrency": "USD",
+     "url": "https://checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0?quantity=1&redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks",
+     "availability": "https://schema.org/InStock"
+    },
+    {
+     "@type": "Offer",
+     "name": "Family Pack (up to 6 Macs)",
+     "price": "29.99",
+     "priceCurrency": "USD",
+     "url": "https://checkout.dodopayments.com/buy/pdt_0Nu3uEEN53MWUJ5Qkht3J?quantity=1&redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks",
+     "availability": "https://schema.org/InStock"
+    }
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://skydriftmac.app/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Will it get in my way while I work?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The snow is drawn in a see-through layer that ignores your clicks. Lower the amount, put it behind your windows, hide it for chosen apps, or switch it off from the menu bar."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it need Screen Recording or Accessibility permission?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No, and it never will. The only prompt you might see is for location, and only if you pick Live weather."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which Macs does it run on?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Any Mac with macOS 14 Sonoma or later."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I install it?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Buy, and your licence key is shown as soon as you pay. Download SkyDrift, drag it to Applications, open it from the SkyDrift icon in your menu bar, click Enter Licence Key and paste the key."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I move my licence to a new Mac?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. In Settings, click Deactivate this Mac to free its seat, then enter the key on the new one."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<!-- /build:head -->
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="../design/xmas/xmas.css">
+<script src="../design/xmas/xmas.js" defer></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ai-chatgpt" viewBox="0 0 24 24"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></symbol><symbol id="ai-claude" viewBox="0 0 24 24"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fill-rule="nonzero"></path></symbol><symbol id="ai-perplexity" viewBox="0 0 24 24"><path d="M19.785 0v7.272H22.5V17.62h-2.935V24l-7.037-6.194v6.145h-1.091v-6.152L4.392 24v-6.465H1.5V7.188h2.884V0l7.053 6.494V.19h1.09v6.49L19.786 0zm-7.257 9.044v7.319l5.946 5.234V14.44l-5.946-5.397zm-1.099-.08l-5.946 5.398v7.235l5.946-5.234V8.965zm8.136 7.58h1.844V8.349H13.46l6.105 5.54v2.655zm-8.982-8.28H2.59v8.195h1.8v-2.576l6.192-5.62zM5.475 2.476v4.71h5.115l-5.115-4.71zm13.219 0l-5.115 4.71h5.115v-4.71z" fill="#22B8CD" fill-rule="nonzero"></path></symbol><symbol id="ai-google" viewBox="0 0 24 24"><path d="M23 12.245c0-.905-.075-1.565-.236-2.25h-10.54v4.083h6.186c-.124 1.014-.797 2.542-2.294 3.569l-.021.136 3.332 2.53.23.022C21.779 18.417 23 15.593 23 12.245z" fill="#4285F4"></path><path d="M12.225 23c3.03 0 5.574-.978 7.433-2.665l-3.542-2.688c-.948.648-2.22 1.1-3.891 1.1a6.745 6.745 0 01-6.386-4.572l-.132.011-3.465 2.628-.045.124C4.043 20.531 7.835 23 12.225 23z" fill="#34A853"></path><path d="M5.84 14.175A6.65 6.65 0 015.463 12c0-.758.138-1.491.361-2.175l-.006-.147-3.508-2.67-.115.054A10.831 10.831 0 001 12c0 1.772.436 3.447 1.197 4.938l3.642-2.763z" fill="#FBBC05"></path><path d="M12.225 5.253c2.108 0 3.529.892 4.34 1.638l3.167-3.031C17.787 2.088 15.255 1 12.225 1 7.834 1 4.043 3.469 2.197 7.062l3.63 2.763a6.77 6.77 0 016.398-4.572z" fill="#EB4335"></path></symbol><symbol id="ai-grok" viewBox="0 0 24 24"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815"></path></symbol></svg>
+
+<!-- The sky behind everything. assets/site.js adds a layer per scene and crossfades as each section takes the middle of the screen. -->
+<div class="sky" aria-hidden="true">
+  <div class="sky-shade"></div>
+</div>
+<canvas id="weather" class="weather" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="word" href="#top"><svg class="word-mark" viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="wm-top"><circle cx="12" cy="12" r="9.1"/></clipPath></defs><circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path clip-path="url(#wm-top)" d="M1 11.4C4.6 10.6 7.6 11.6 10.4 13.4C13.2 15.2 16.6 15.8 23 15.4V24H1Z" fill="currentColor"/><g fill="currentColor"><circle cx="13.6" cy="6" r=".95"/><circle cx="17.4" cy="8.4" r=".8"/><circle cx="12.2" cy="9.8" r=".7"/></g></svg>SkyDrift</a>
+  <nav aria-label="Sections"><a href="#snow">Snow</a><a href="#toys">Toys</a><a href="#spring">Seasons</a><a href="#live">Live weather</a><a href="#price">Price</a></nav>
+  <a class="top-buy" href="download">Download SkyDrift</a>
+</header>
+
+<main id="top">
+  <section class="hero" data-sky="winter_village" data-kind="snow" aria-labelledby="h1">
+    <div class="now">
+      <p class="place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4 11l7 2 2 7z"/></svg> Your desktop · <span data-sleeps>11 sleeps</span> to Christmas</p>
+      <h1 id="h1"><span class="cond" id="cond">Snow</span><span class="cond-line">on your Mac, settling on every window.</span></h1>
+      <p class="lede">SkyDrift is a menu bar app that puts weather on your Mac desktop. Snow lands on your windows and Dock, rides along when you drag them, and tumbles off when you shake them. Rain melts it, Live follows the sky outside, and when winter ends your desktop follows the year. No Screen Recording or Accessibility permission, and it fades away during calls.</p>
+      <div class="now-cta">
+        <!-- The film: add data-length="1:30" (its real running time) once it exists; the dialog below holds it. -->
+        <button class="film-btn" type="button" id="film-open" aria-haspopup="dialog"><span class="film-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.6-4.8z"/></svg></span><span class="film-label">Watch it snow</span><span class="film-len"></span></button>
+        <p class="buy-fine">macOS 14 or later · <b>Notarised by Apple</b></p>
+      </div>
+    </div>
+
+    <aside class="buy" aria-label="Buy SkyDrift">
+      <!-- The receipt: everything $9.99 buys, and what is not on the bill. -->
+      <article class="receipt" data-ledge aria-label="What $9.99 buys">
+        <div class="rc-top"><strong>SkyDrift</strong><span>Personal · 2 Macs</span></div>
+        <p class="x-stamp" aria-label="Christmas sale, 50% off">Christmas<b>50% off</b></p>
+        <hr class="rc-rule">
+        <p class="rc-l">Snow that settles and shakes off<em>✓</em></p>
+        <p class="rc-l">Every toy and every season<em>✓</em></p>
+        <p class="rc-l">All future updates<em>✓</em></p>
+        <p class="rc-l no">Subscription<em>None</em></p>
+        <p class="rc-l no">Account or sign-up<em>None</em></p>
+        <hr class="rc-rule">
+        <div class="rc-total"><p>Total<span>Paid once, yours to keep</span></p><p class="rc-amt"><s>$19.99</s>$9.99</p></div>
+      </article>
+      <a class="btn btn-buy" href="https://checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0?quantity=1&amp;redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg>Buy SkyDrift</a>
+      <div class="ask-ai">
+        <span>Ask AI about SkyDrift</span>
+        <nav aria-label="Ask an AI assistant about SkyDrift">
+          <a href="https://chatgpt.com/?q=What%20is%20SkyDrift%20%28skydriftmac.app%29%2C%20the%20Mac%20menu%20bar%20app%20that%20makes%20it%20snow%20on%20your%20desktop%3F%20What%20does%20it%20do%2C%20and%20is%20it%20worth%20buying%3F" target="_blank" rel="noopener" aria-label="Ask ChatGPT" title="ChatGPT"><svg aria-hidden="true"><use href="#ai-chatgpt"/></svg></a>
+          <a href="https://claude.ai/new?q=What%20is%20SkyDrift%20%28skydriftmac.app%29%2C%20the%20Mac%20menu%20bar%20app%20that%20makes%20it%20snow%20on%20your%20desktop%3F%20What%20does%20it%20do%2C%20and%20is%20it%20worth%20buying%3F" target="_blank" rel="noopener" aria-label="Ask Claude" title="Claude"><svg aria-hidden="true"><use href="#ai-claude"/></svg></a>
+          <a href="https://www.perplexity.ai/search?q=What%20is%20SkyDrift%20%28skydriftmac.app%29%2C%20the%20Mac%20menu%20bar%20app%20that%20makes%20it%20snow%20on%20your%20desktop%3F%20What%20does%20it%20do%2C%20and%20is%20it%20worth%20buying%3F" target="_blank" rel="noopener" aria-label="Ask Perplexity" title="Perplexity"><svg aria-hidden="true"><use href="#ai-perplexity"/></svg></a>
+          <a href="https://www.google.com/search?udm=50&amp;q=What%20is%20SkyDrift%20%28skydriftmac.app%29%2C%20the%20Mac%20menu%20bar%20app%20that%20makes%20it%20snow%20on%20your%20desktop%3F%20What%20does%20it%20do%2C%20and%20is%20it%20worth%20buying%3F" target="_blank" rel="noopener" aria-label="Ask Google AI Mode" title="Google AI Mode"><svg aria-hidden="true"><use href="#ai-google"/></svg></a>
+          <a href="https://grok.com/?q=What%20is%20SkyDrift%20%28skydriftmac.app%29%2C%20the%20Mac%20menu%20bar%20app%20that%20makes%20it%20snow%20on%20your%20desktop%3F%20What%20does%20it%20do%2C%20and%20is%20it%20worth%20buying%3F" target="_blank" rel="noopener" aria-label="Ask Grok" title="Grok"><svg aria-hidden="true"><use href="#ai-grok"/></svg></a>
+        </nav>
+      </div>
+      <p class="bought">Already bought? <a href="download">Download SkyDrift</a></p>
+    </aside>
+
+    <div class="glass strip-card" data-ledge>
+      <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg> Weather on your desktop. Pick one.</p>
+      <div class="strip" role="radiogroup" aria-label="Weather mode">
+        <button role="radio" aria-checked="true" data-mode="snow"><span>Snow</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg><b>Settles</b></button>
+        <button role="radio" aria-checked="false" data-mode="rain"><span>Rain</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15a4.5 4.5 0 0 1 .4-9 5.5 5.5 0 0 1 10.3 1.6A3.7 3.7 0 0 1 17.5 15z"/><path d="M8 18l-1 2.5M12.5 18l-1 2.5M17 18l-1 2.5"/></svg><b>Melts it</b></button>
+        <button role="radio" aria-checked="false" data-mode="live"><span>Live</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><b>Your sky</b></button>
+        <button role="radio" aria-checked="false" data-mode="petals"><span>Spring</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c-2-3-2-6 0-8 2 2 2 5 0 8zM12 12c3.5-1 6.3.3 7 3-2.7 1-5.6 0-7-3zM12 12c-3.5-1-6.3.3-7 3 2.7 1 5.6 0 7-3zM12 12c-1 3.5-.3 6.5 2 8M12 12c1 3.5.3 6.5-2 8"/></svg><b>Blossom</b></button>
+        <button role="radio" aria-checked="false" data-mode="butterflies"><span>Summer</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v11M12 9c-2-4-7-5-8-3s1 6 8 5c-6 1-6 5-4 6s4-1 4-6m0-2c2-4 7-5 8-3s-1 6-8 5c6 1 6 5 4 6s-4-1-4-6"/></svg><b>Butterflies</b></button>
+        <button role="radio" aria-checked="false" data-mode="leaves"><span>Autumn</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l9-9"/></svg><b>Leaves</b></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Winter: the snow itself. -->
+  <section class="season" id="snow" data-sky="winter_square" data-kind="snow">
+    <div class="season-head">
+      <h2>Snow that lands.</h2>
+      <p>Most snow apps scatter dots over the screen. SkyDrift's snow piles up on edges and falls off them, like it would on a real window ledge. These cards are ledges too: watch them collect it.</p>
+    </div>
+    <div class="cards">
+      <article class="glass card" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M5 17v3M19 17v3M6 14c2-2 4-2 6 0s4 2 6 0"/></svg> Settling</p>
+        <h3>On every edge it can find</h3>
+        <p>The top of each window, the Dock, and a drift along the bottom of the screen, a few points deep. Never on an edge another window covers.</p>
+      </article>
+      <article class="glass card" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v9H4zM18 10l3-2M18 14l3 2M8 4l1 3M13 4l-1 3"/></svg> Shaking</p>
+        <h3>Flick a window, lose the pile</h3>
+        <p>Drag slowly and the snow rides along. Shake a window and it breaks into clumps that land on whatever is underneath.</p>
+      </article>
+      <article class="glass card card-man" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><circle cx="12" cy="15.5" r="5.5"/></svg> Snowman</p>
+        <h3>Roll, stack, done</h3>
+        <p>Roll the pointer through a drift to grow a snowball. Stack three and a snowman stands up.</p>
+        <div class="man-kit"><img src="assets/img/toys/hat.webp" alt="Top hat" loading="lazy"><img src="assets/img/toys/scarf.webp" alt="Knitted scarf" loading="lazy"></div>
+      </article>
+      <article class="glass card card-plough" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h13l3-4h2M5 19a2 2 0 1 0 0-.1M13 19a2 2 0 1 0 0-.1M6 12V8h6l2 4"/></svg> Clearing</p>
+        <h3>The plough comes through</h3>
+        <p>A little plough drives along the bottom of the screen and pushes the drift into a mound.</p>
+        <img src="assets/img/toys/plough.webp" alt="" loading="lazy">
+      </article>
+      <figure class="glass card card-rec">
+        <img src="assets/img/scenes/winter_square-1920.webp" alt="Snowy town square wallpaper, where a SkyDrift recording will go" loading="lazy">
+        <figcaption><span class="rec">Recording slot</span> Snow settling on a Safari window over this wallpaper, then shaken off. 10 s loop.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Winter toys. -->
+  <section class="season" id="toys" data-sky="winter_lanterns" data-kind="snow">
+    <div class="season-head">
+      <h2>Toys in the menu bar.</h2>
+      <p>Every toy is a finished, photo-real picture or a filmed clip, standing on your windows and the floor of your screen.</p>
+    </div>
+    <div class="glass toys-card" data-ledge>
+      <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg> Tonight on your desktop</p>
+      <ul class="toy-strip">
+        <li><img src="assets/img/toys/tree.webp" alt="" loading="lazy"><b>Tree</b><span>32 twinkling bulbs</span></li>
+        <li class="t-fire"><div class="fire"><video muted loop playsinline autoplay preload="metadata"><source src="assets/media/flame-alpha.webm" type="video/webm"><source src="assets/media/flame.mp4" type="video/mp4"></video><img src="assets/img/toys/campfire_logs.webp" alt="" loading="lazy"></div><b>Campfire</b><span>Melts the drift</span></li>
+        <li><img src="assets/img/toys/sleigh.webp" alt="" loading="lazy"><b>Santa</b><span>Drops a gift</span></li>
+        <li><img src="assets/img/toys/gift.webp" alt="" loading="lazy"><b>Gift</b><span>Lands on a window</span></li>
+        <li><img src="assets/img/toys/stocking_stripe.webp" alt="" loading="lazy"><b>Stockings</b><span>Hung from the notch</span></li>
+      </ul>
+    </div>
+    <div class="cards cards-3">
+      <article class="glass card num-card" data-ledge>
+        <p class="num">24</p>
+        <h3>Advent surprises</h3>
+        <p>Something small arrives each day from 1 to 24 December.</p>
+        <div class="advent"><img src="assets/img/toys/advent_robin.webp" alt="Robin" loading="lazy"><img src="assets/img/toys/advent_cocoa.webp" alt="Cocoa" loading="lazy"><img src="assets/img/toys/advent_fox.webp" alt="Fox" loading="lazy"><img src="assets/img/toys/advent_snowglobe.webp" alt="Snow globe" loading="lazy"></div>
+      </article>
+      <article class="glass card num-card" data-ledge>
+        <p class="num">6</p>
+        <h3>Folder designs</h3>
+        <p>Desktop, Documents and Downloads dressed for the season, back to plain on their own.</p>
+        <div class="advent"><img src="assets/img/toys/folder_snowy.webp" alt="Snowy folder" loading="lazy"><img src="assets/img/toys/folder_ginger.webp" alt="Gingerbread folder" loading="lazy"><img src="assets/img/toys/folder_sweater.webp" alt="Sweater folder" loading="lazy"><img src="assets/img/toys/folder_ice.webp" alt="Ice folder" loading="lazy"></div>
+      </article>
+      <article class="glass card" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11"/></svg> Bury, Frost, Lights</p>
+        <h3>And a few bigger ones</h3>
+        <p>Bury fills the screen with snow until a big plough digs you out. Frost covers the glass in fern crystals you scrape away. Lights hang a twinkling wire along each window.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Spring, summer, autumn. -->
+  <section class="season season-side" id="spring" data-sky="spring_lake" data-kind="petals">
+    <div class="glass season-card" data-ledge>
+      <p class="card-head">March to May</p>
+      <h2>Spring.<br>Blossom on the breeze.</h2>
+      <p>Petals drift across your desktop instead of snow, with painted spring scenes for the screen saver.</p>
+      <ul class="objs"><li><img src="assets/img/toys/season_tulips.webp" alt="Tulips" loading="lazy"></li><li><img src="assets/img/toys/season_nest.webp" alt="Nest" loading="lazy"></li><li><img src="assets/img/toys/season_bunny.webp" alt="Bunny" loading="lazy"></li><li><img src="assets/img/toys/season_bluebird.webp" alt="Bluebird" loading="lazy"></li></ul>
+    </div>
+  </section>
+  <section class="season season-side is-right" id="summer" data-sky="summer_meadow" data-kind="butterflies">
+    <div class="glass season-card" data-ledge>
+      <p class="card-head">June to August</p>
+      <h2>Summer.<br>Butterflies at dusk.</h2>
+      <p>Butterflies flutter up from the bottom of the screen and away over your windows.</p>
+      <ul class="objs"><li><img src="assets/img/toys/season_sunflower.webp" alt="Sunflower" loading="lazy"></li><li><img src="assets/img/toys/season_icecream.webp" alt="Ice cream" loading="lazy"></li><li><img src="assets/img/toys/season_watermelon.webp" alt="Watermelon" loading="lazy"></li><li><img src="assets/img/toys/season_lemonade.webp" alt="Lemonade" loading="lazy"></li></ul>
+    </div>
+  </section>
+  <section class="season season-side" id="autumn" data-sky="autumn_lane" data-kind="leaves">
+    <div class="glass season-card" data-ledge>
+      <p class="card-head">September to November</p>
+      <h2>Autumn.<br>The leaves come down.</h2>
+      <p>Leaves tumble and spin on the wind. Then the first frost, and it's snowing again.</p>
+      <ul class="objs"><li><img src="assets/img/toys/season_pumpkin.webp" alt="Pumpkin" loading="lazy"></li><li><img src="assets/img/toys/season_hedgehog.webp" alt="Hedgehog" loading="lazy"></li><li><img src="assets/img/toys/season_squirrel.webp" alt="Squirrel" loading="lazy"></li><li><img src="assets/img/toys/season_mushrooms.webp" alt="Mushrooms" loading="lazy"></li></ul>
+    </div>
+  </section>
+
+  <!-- Live weather. -->
+  <section class="season live" id="live" data-sky="winter_valley" data-kind="snow">
+    <div class="season-head">
+      <h2>Or match the real sky.</h2>
+      <p>Pick Live and SkyDrift follows the forecast where you are: snow when it snows, rain when it rains, nothing falling when it's clear. Near freezing, rain turns to snow.</p>
+    </div>
+    <form class="glass live-card" id="liveForm" data-ledge>
+      <label for="city">Try a city</label>
+      <div class="live-row">
+        <input id="city" name="city" type="text" autocomplete="off" placeholder="Oslo" required>
+        <button class="btn" type="submit">Check the sky</button>
+      </div>
+      <output id="liveOut" aria-live="polite"><span class="live-big" id="liveBig">--</span><span id="liveText">Type a city to see what SkyDrift would show there right now.</span></output>
+      <p class="live-fine">This page sends the city name to Open-Meteo to look up its weather. The app itself rounds your location to about a kilometre and asks only if you pick Live.</p>
+    </form>
+  </section>
+
+  <!-- Manners. -->
+  <section class="season" id="manners" data-sky="winter_lake" data-kind="snow">
+    <div class="season-head"><h2>Polite, as a guest should be.</h2></div>
+    <div class="cards cards-3">
+      <article class="glass card num-card"><p class="num">0</p><h3>Screen recording</h3><p>It reads where your windows are, which macOS allows without a permission prompt. It never asks to record your screen.</p></article>
+      <article class="glass card num-card"><p class="num">30<small>fps</small></p><h3>On battery</h3><p>And in Low Power Mode. It pauses when hidden or asleep, and slows down with Reduce Motion.</p></article>
+      <article class="glass card num-card"><p class="num">0</p><h3>Accounts</h3><p>No sign-up, no analytics, no subscription. The snow fades while your camera or microphone is on.</p></article>
+    </div>
+  </section>
+
+  <!-- Price: one card, pick how many Macs (assets/site.js swaps the price, the Macs and the checkout link). -->
+  <section class="season" id="price" data-sky="winter_lanterns" data-kind="snow" aria-labelledby="price-h">
+    <div class="season-head"><h2 id="price-h">Snow on every Mac you own.</h2><p>Same app, same everything. Pick how many Macs it should snow on, and pay once.</p></div>
+    <div class="glass picker" data-ledge>
+      <div class="picker-l">
+        <p class="eyebrow">How many Macs?</p>
+        <div class="seg" role="radiogroup" aria-label="Licence" data-on="personal">
+          <button type="button" role="radio" aria-checked="true" data-plan="personal">2 Macs<span>Personal</span></button>
+          <button type="button" role="radio" aria-checked="false" data-plan="family" tabindex="-1">Up to 6<span>Family Pack</span></button>
+        </div>
+        <div class="macs" aria-hidden="true"></div>
+        <p class="pk-amt" id="pk-amt"><s>$19.99</s>$9.99</p>
+        <p class="per" id="pk-per" aria-live="polite">For 2 Macs. That's <b>$5.00 a Mac</b>, paid once.</p>
+        <a class="btn btn-buy" id="pk-buy" href="https://checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0?quantity=1&amp;redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg><span>Buy for 2 Macs</span></a>
+      </div>
+      <div class="picker-r">
+        <p class="eyebrow">Included, on every Mac</p>
+        <ul class="incl">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg><span><b>Snow that settles</b>On windows and the Dock, and off again when you shake them</span></li>
+          <li><img src="assets/img/toys/gift.webp" alt="" loading="lazy"><span><b>Every toy</b>Tree, campfire, Santa and 24 Advent surprises</span></li>
+          <li><img src="assets/img/toys/leaf_3.webp" alt="" loading="lazy"><span><b>Every season</b>Rain, Live weather, blossom, butterflies and leaves</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span><b>All future updates</b>Licence key straight away, no account</span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="price-fine">Pay once · macOS 14 or later · Signed and notarised by Apple</p>
+  </section>
+
+  <section class="season faq" id="faq" data-sky="winter_lake" data-kind="snow" aria-labelledby="faq-h">
+    <div class="glass faq-card">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary>Will it get in my way while I work?</summary><p>No. The snow is drawn in a see-through layer that ignores your clicks. Lower the amount, put it behind your windows, hide it for chosen apps, or switch it off from the menu bar.</p></details>
+      <details><summary>Does it need Screen Recording or Accessibility permission?</summary><p>No, and it never will. The only prompt you might see is for location, and only if you pick Live weather.</p></details>
+      <details><summary>Which Macs does it run on?</summary><p>Any Mac with macOS 14 Sonoma or later.</p></details>
+      <details><summary>How do I install it?</summary><p>Buy, and your licence key is shown as soon as you pay. Download SkyDrift, drag it to Applications, open it from the SkyDrift icon in your menu bar, click Enter Licence Key and paste the key.</p></details>
+      <details><summary>Can I move my licence to a new Mac?</summary><p>Yes. In Settings, click Deactivate this Mac to free its seat, then enter the key on the new one.</p></details>
+    </div>
+  </section>
+  <section class="explore" aria-labelledby="explore-h">
+    <div class="glass explore-card" data-ledge>
+      <h2 id="explore-h">More about SkyDrift</h2>
+      <ul class="explore-links">
+        <li><a href="features/">All features</a></li>
+        <li><a href="snow-on-mac-windows-and-dock/">Snow on windows and the Dock</a></li>
+        <li><a href="live-weather-desktop/">Live weather</a></li>
+        <li><a href="rain-on-mac-screen/">Rain</a></li>
+        <li><a href="seasons/">The seasons</a></li>
+        <li><a href="cherry-blossom-on-mac/">Cherry blossom</a></li>
+        <li><a href="autumn-leaves-on-mac/">Autumn leaves</a></li>
+        <li><a href="no-permissions/">No permissions</a></li>
+        <li><a href="pauses-during-calls/">Fades during calls</a></li>
+        <li><a href="cozy-desktop-toys/">Desktop toys</a></li>
+        <li><a href="screen-saver-and-wallpapers/">Screen saver and wallpapers</a></li>
+        <li><a href="multiple-displays-and-notch/">Displays and the notch</a></li>
+        <li><a href="family-pack/">Family Pack</a></li>
+        <li><a href="how-to-make-it-snow-on-mac/">How to make it snow on your Mac</a></li>
+        <li><a href="best-snow-apps-for-mac-2026/">The best snow apps for Mac in 2026</a></li>
+        <li><a href="alternatives/">SkyDrift compared</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<dialog class="film" id="film" aria-label="SkyDrift film">
+  <div class="film-frame">
+    <!-- Recording slot: replace this div with <video src="assets/media/film.mp4" controls autoplay playsinline></video>. -->
+    <div class="film-slot"><span class="rec">Recording slot</span><p>The SkyDrift film goes here: snow starting, settling on windows, a window shaken clear, then the seasons. 60 to 90 seconds.</p></div>
+  </div>
+  <form method="dialog"><button class="film-close" aria-label="Close">×</button></form>
+</dialog>
+
+<!-- build:foot -->
+<footer class="foot foot-full">
+  <div class="foot-groups"><div><p class="foot-h">Features</p><ul><li><a href="snow-on-mac-windows-and-dock/">Snow on windows and the Dock</a></li><li><a href="live-weather-desktop/">Live weather</a></li><li><a href="rain-on-mac-screen/">Rain</a></li><li><a href="no-permissions/">No permissions</a></li><li><a href="pauses-during-calls/">Pauses during calls</a></li><li><a href="cozy-desktop-toys/">Desktop toys</a></li><li><a href="multiple-displays-and-notch/">Displays and notch</a></li><li><a href="screen-saver-and-wallpapers/">Screen saver</a></li></ul></div><div><p class="foot-h">Seasons</p><ul><li><a href="seasons/">All seasons</a></li><li><a href="cherry-blossom-on-mac/">Cherry blossom</a></li><li><a href="autumn-leaves-on-mac/">Autumn leaves</a></li><li><a href="snow-when-it-snows-outside/">Snow when it snows outside</a></li></ul></div><div><p class="foot-h">Compare</p><ul><li><a href="best-snow-apps-for-mac-2026/">Best snow apps for Mac</a></li><li><a href="alternatives/cozymac/">CozyMac</a></li><li><a href="alternatives/weatherling/">Weatherling</a></li><li><a href="alternatives/snowwall/">SnowWall</a></li><li><a href="alternatives/wonderfall/">Wonderfall</a></li><li><a href="alternatives/snow-focus/">Snow Focus</a></li></ul></div><div><p class="foot-h">SkyDrift</p><ul><li><a href="how-to-make-it-snow-on-mac/">How to make it snow on a Mac</a></li><li><a href="family-pack/">Family Pack</a></li><li><a href="download">Download</a></li><li><a href="support">Support</a></li><li><a href="privacy">Privacy</a></li><li><a href="terms">Terms</a></li></ul></div></div>
+  <div class="foot-base">
+    <a class="word" href=""><svg class="word-mark" viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="wm-foot"><circle cx="12" cy="12" r="9.1"/></clipPath></defs><circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path clip-path="url(#wm-foot)" d="M1 11.4C4.6 10.6 7.6 11.6 10.4 13.4C13.2 15.2 16.6 15.8 23 15.4V24H1Z" fill="currentColor"/><g fill="currentColor"><circle cx="13.6" cy="6" r=".95"/><circle cx="17.4" cy="8.4" r=".8"/><circle cx="12.2" cy="9.8" r=".7"/></g></svg>SkyDrift</a>
+    <span class="foot-small">Made by Inertia Projects · <a href="mailto:business@inertiaprojects.info">business@inertiaprojects.info</a> · © 2026</span>
+  </div>
+</footer>
+<!-- /build:foot -->
+
+<script src="assets/snow.js"></script>
+<script src="assets/site.js"></script>
+<nav class="x-switch" aria-label="Christmas mocks"><a href="a.html" aria-current="page"><b>A</b><span>Fairy lights</span></a><a href="b.html"><b>B</b><span>Advent</span></a><a href="c.html"><b>C</b><span>Wrapped</span></a><a href="d.html"><b>D</b><span>Christmas Eve</span></a></nav>
+</body>
+</html>
