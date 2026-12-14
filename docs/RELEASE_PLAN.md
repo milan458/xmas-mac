@@ -15,13 +15,13 @@ Made by the owner:
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
 | Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
 | Hosting | Cloudflare (Workers static site and R2) and GitHub: section 5 |
+| Refunds | None for now, and no refund wording on the site (owner, 14 Dec 2026). Dodo, as merchant of record, may still ask for a refund policy before approving live mode, and can refund on its own buyer terms or a chargeback. |
 | Intel Macs | Not decided; the build stays universal, which costs nothing so far. |
 
 Still open:
 
 | Decision | Why it blocks | Suggested |
 |---|---|---|
-| Refund window | Website terms; Dodo's brand check wants a refund policy page | 14 days, no questions asked. CozyMac publishes none that we could find; having one builds trust at this price |
 | Apple Developer Program | No notarisation without it | Steps in section 1 |
 
 **About the crossed-out $19.99.** In the EU (Omnibus Directive), the UK and under US FTC guidance, a
@@ -214,7 +214,7 @@ Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
   refund wording anywhere on the site for now, so Terms has none and the FAQ refund question is gone.
 - **Download** (for people who already bought), **Changelog** (from What's New), **Privacy** (no
   account, no analytics; location only for live weather, rounded to about a kilometre, sent only to MET
-  Norway and Open-Meteo; no screen recording, ever), **Terms and refunds** (14 days), **Support**
+  Norway and Open-Meteo; no screen recording, ever), **Terms** (no refund wording), **Support**
   (business@inertiaprojects.info, and how to move a licence to a new Mac).
 
 ## 6. The release workflow (one tag, everything else automatic)
