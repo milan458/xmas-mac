@@ -18,6 +18,8 @@ enum AppAction {
     case drivePlough
     case gingerbread
     case snowballFight
+    /// Settings > Toys: the icicles that grow while you are away, now.
+    case previewIcicles
 }
 
 /// The panel calls `perform`; the overlay manager handles it and reports which actions are

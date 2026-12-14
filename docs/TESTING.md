@@ -198,7 +198,8 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
       Touch him three times: crumbs each time, then a burst of gold. Untouched, he runs off after 80 s.
 - [ ] Panel > Fight: two snowmen appear (or one more if there is one) and throw at each other for 45 s; balls
       burst on the other snowman. The button stays lit while it runs.
-- [ ] Leave the Mac alone (display sleep off) for a few minutes: icicles grow under the menu bar (not under
+- [ ] Settings > Toys > Grow icicles now: full icicles for 30 s, then they drip and melt. Then leave the Mac alone
+      (display sleep off) for a few minutes: icicles grow under the menu bar (not under
       the notch) and along the top of up to three front windows; snow piles up faster. Move the mouse: they drip
       and melt away in about a minute.
 - [ ] Panel > Lights, then Show: the bulbs chase, pulse, wave, alternate and fill in turn on a steady beat.

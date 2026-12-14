@@ -346,6 +346,8 @@ private struct ToySettings: View {
                           isOn: $settings.foxEnabled)
                 captioned("Icicles while you're away", "They grow along the menu bar and window tops when the Mac is left alone, and snow settles faster. They melt when you're back.",
                           isOn: $settings.iciclesEnabled)
+                Button("Grow icicles now") { AppActions.shared.perform(.previewIcicles) }
+                    .help("Shows them fully grown for half a minute, then they drip and melt.")
                 captioned("Light show", "The window lights run chases and pulses on a beat instead of twinkling.",
                           isOn: $settings.lightShow)
                 captioned("Ice rink on Spotify and Music", "The bottom of the player window freezes over, with skaters you can push with the pointer.",

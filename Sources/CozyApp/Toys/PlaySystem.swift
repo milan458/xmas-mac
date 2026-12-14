@@ -98,6 +98,8 @@ final class PlaySystem {
     private var idleSeconds = 0.0
     private var lastIdleCheck: CFTimeInterval = 0
     private var icicleLayouts: [String: [Icicles.Spot]] = [:]
+    /// Settings > Toys > Grow icicles now: full grown until then, whoever is at the Mac.
+    private var iciclePreviewUntil: CFTimeInterval = 0
 
     // The ice rink.
     private var rink: Rink?
@@ -143,6 +145,12 @@ final class PlaySystem {
             lastMove = CACurrentMediaTime()
         }
         onRunningChange?()
+    }
+
+    /// Grows the icicles at once and keeps them for half a minute, then they melt as usual.
+    func growIciclesNow() {
+        iciclePreviewUntil = CACurrentMediaTime() + 30
+        icicleGrowth = 1
     }
 
     func sendGingerbreadMan() {
@@ -514,13 +522,18 @@ final class PlaySystem {
         guard now - lastIdleCheck >= 1 else { return }
         let elapsed = min(now - lastIdleCheck, 5)
         lastIdleCheck = now
-        guard iciclesEnabled else {
+        guard iciclesEnabled || now < iciclePreviewUntil else {
             icicleGrowth = 0
             settled.rateBoost = 1
             return
         }
         idleSeconds = PlaySystem.secondsIdle()
-        icicleGrowth = Icicles.step(growth: icicleGrowth, idleSeconds: idleSeconds, dt: elapsed)
+        if now < iciclePreviewUntil {
+            icicleGrowth = 1
+            idleSeconds = Icicles.startAfter
+        } else {
+            icicleGrowth = Icicles.step(growth: icicleGrowth, idleSeconds: idleSeconds, dt: elapsed)
+        }
         // While nobody is here, the snow settles faster too.
         settled.rateBoost = idleSeconds >= Icicles.startAfter ? 2.5 : 1
     }
@@ -719,7 +732,7 @@ final class PlaySystem {
 
     private func appendIcicles(screen: CGRect, now: CFTimeInterval, textures: TextureLibrary,
                                local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
-        guard iciclesEnabled, icicleGrowth > 0.002,
+        guard iciclesEnabled || CACurrentMediaTime() < iciclePreviewUntil, icicleGrowth > 0.002,
               let index = screens.firstIndex(where: { $0.frame == screen }) else { return }
         let ns = screens[index]
         let kinds = (1...3).map { textures.texture(named: "icicles_\($0)") }

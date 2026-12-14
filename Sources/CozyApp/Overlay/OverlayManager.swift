@@ -292,6 +292,7 @@ final class OverlayManager {
         case .drivePlough: play.toggleDrive()
         case .gingerbread: play.sendGingerbreadMan()
         case .snowballFight: play.startFight()
+        case .previewIcicles: play.growIciclesNow()
         }
         refreshRunning()
     }
