@@ -240,6 +240,22 @@ Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
 
 ## 6. The release workflow (one tag, everything else automatic)
 
+**How releases work now (14 Dec 2026).** 1.0.0 shipped this way (build 4).
+
+1. Changes are pushed; CI makes a test build; the owner tries it.
+2. Add the version's entry to `Packaging/WhatsNew.json` (3-5 short lines; they are the update window's notes).
+3. Actions > Release > Run workflow, version `1.0.1` (fixes) or `1.1.0` (features). Or push a tag `v1.0.1`.
+4. The workflow tests, builds, signs, notarises, signs the DMG for Sparkle, uploads it to R2
+   (`SkyDrift-1.0.1.dmg` and `SkyDrift.dmg`), makes the GitHub release, and commits the appcast entry;
+   Cloudflare republishes the site within a minute or two. Installed copies offer the update within a
+   day, or at once from Check for Updates.
+
+Build numbers come from the run number, so they always go up. Never reuse a version number.
+`Copy a release to R2` (`.github/workflows/r2-upload.yml`) moves a release that went to GitHub (before
+R2 existed, like 1.0.0) onto R2 and points its appcast entry there.
+
+The plan as first written:
+
 `git tag v1.2.0 && git push --tags` runs `.github/workflows/release.yml`:
 
 1. Run the tests.
