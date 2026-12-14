@@ -107,4 +107,13 @@
       out.textContent = "The weather service didn't answer. In the app, Live asks MET Norway first and Open-Meteo second.";
     }
   });
+
+  // Hero: the film dialog.
+  const film = document.getElementById('film');
+  const filmOpen = document.getElementById('film-open');
+  if (film && filmOpen && film.showModal) {
+    filmOpen.addEventListener('click', () => { film.showModal(); const v = film.querySelector('video'); if (v) v.play().catch(() => {}); });
+    film.addEventListener('click', (e) => { if (e.target === film) film.close(); });
+    film.addEventListener('close', () => { const v = film.querySelector('video'); if (v) v.pause(); });
+  }
 })();

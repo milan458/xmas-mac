@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkyDrift · Pricing section options</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../../site/assets/site.css">
+<style>
+/* Mock page only: each option is a full section over its own scene. Base tokens, .glass and .btn come from site.css. */
+body { background: #0b1530; }
+.opt { position: relative; min-height: 100svh; padding: 120px 0 110px; display: grid; align-content: center; overflow: hidden; isolation: isolate; }
+.opt-bg { position: absolute; inset: 0; z-index: -1; background-size: cover; background-position: center; }
+.opt-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 14, 36, 0.55), rgba(8, 14, 36, 0.25) 40%, rgba(8, 14, 36, 0.7)); }
+.opt-tag { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; gap: 10px; align-items: center; padding: 8px 16px 8px 8px; border-radius: 999px;
+  background: rgba(8, 16, 38, 0.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); font-size: 14px; font-weight: 550; white-space: nowrap; }
+.opt-tag b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #0b1530; font-size: 13px; }
+.opt-tag span { color: var(--ink-3); font-weight: 450; }
+.wrap { width: var(--wrap); margin: 0 auto; }
+.head { text-align: center; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45); }
+.head h2 { font: 250 clamp(44px, 6vw, 84px)/0.98 var(--font); font-stretch: 118%; letter-spacing: -0.035em; }
+.head p { margin: 18px auto 0; max-width: 34em; color: var(--ink-2); font-size: clamp(17px, 1.3vw, 20px); }
+.fine { margin-top: 26px; text-align: center; color: var(--ink-3); font-size: 14px; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); }
+.fine b { color: var(--ink-2); font-weight: 550; }
+.amt { font: 250 72px/1 var(--font); font-stretch: 120%; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.amt s { font-size: 0.32em; font-weight: 450; color: var(--ink-3); margin-right: 10px; vertical-align: 1em; font-stretch: 100%; letter-spacing: 0; }
+.eyebrow { font-size: 12.5px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.btn svg { width: 18px; height: 18px; margin-right: 10px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* ---------- 1 · Lift pass ---------- */
+.passes { display: flex; justify-content: center; gap: 56px; margin-top: 8px; }
+.pass-hang { position: relative; padding-top: 96px; transform-origin: 167px 0; animation: sway 7s ease-in-out infinite alternate; }
+.pass-hang:nth-child(2) { animation-delay: -3.5s; animation-duration: 8s; }
+@keyframes sway { from { transform: rotate(-2.2deg); } to { transform: rotate(1.6deg); } }
+.lanyard { position: absolute; top: 0; left: 167px; width: 14px; height: 116px; margin-left: -7px; border-radius: 3px; -webkit-mask: linear-gradient(transparent, #000 60%); mask: linear-gradient(transparent, #000 60%);
+  background: repeating-linear-gradient(180deg, #1b3a7a 0 10px, #24489a 10px 20px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.clip { position: absolute; top: 100px; left: 167px; width: 30px; height: 30px; margin-left: -15px; border-radius: 9px 9px 14px 14px; z-index: 2;
+  background: linear-gradient(135deg, #f4f7fb, #9aa7bd 55%, #e8edf5); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45); }
+.pass { position: relative; width: 420px; display: grid; grid-template-columns: 1fr 86px; border-radius: 26px; overflow: hidden;
+  -webkit-mask: radial-gradient(circle at calc(100% - 86px) 0, #0000 11px, #000 12px) top / 100% 51% no-repeat, radial-gradient(circle at calc(100% - 86px) 100%, #0000 11px, #000 12px) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle at calc(100% - 86px) 0, #0000 11px, #000 12px) top / 100% 51% no-repeat, radial-gradient(circle at calc(100% - 86px) 100%, #0000 11px, #000 12px) bottom / 100% 51% no-repeat; }
+.pass::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 45%, rgba(170, 220, 255, 0.12) 52%, transparent 65%) 0 0 / 300% 100%; transition: background-position 1.2s var(--ease); }
+.pass-hang:hover .pass::after { background-position: 100% 0; }
+.pass-main { padding: 46px 28px 28px; }
+.pass-main h3 { margin-top: 6px; font: 600 26px/1.1 var(--font); font-stretch: 110%; }
+.pass-main .amt { margin-top: 18px; }
+.pass-valid { margin-top: 10px; color: var(--ink-2); font-size: 15px; }
+.pass-main ul { list-style: none; padding: 0; margin: 20px 0 24px; display: grid; gap: 8px; font-size: 15px; color: var(--ink-2); }
+.pass-main li::before { content: "✳"; margin-right: 10px; color: #fff; font-size: 12px; }
+.pass-main .btn { width: 100%; }
+.pass-stub { position: relative; border-left: 2px dashed rgba(255, 255, 255, 0.28); display: grid; justify-items: center; align-content: space-between; padding: 30px 0 24px; background: rgba(255, 255, 255, 0.06); }
+.pass-stub p { writing-mode: vertical-rl; font: 700 15px/1 var(--font); font-stretch: 125%; letter-spacing: 0.22em; text-transform: uppercase; }
+.pass-stub i { display: block; width: 40px; height: 120px; opacity: 0.8;
+  background: repeating-linear-gradient(180deg, #fff 0 2px, transparent 2px 5px, #fff 5px 6px, transparent 6px 9px, #fff 9px 12px, transparent 12px 14px); }
+.pass-fam .pass { background: rgba(14, 26, 60, 0.55); }
+.pass-hole { position: absolute; top: 14px; left: 167px; width: 40px; height: 10px; margin-left: -20px; border-radius: 6px; background: rgba(4, 8, 22, 0.75); box-shadow: inset 0 1px 3px #000; }
+
+/* ---------- 2 · Seat picker ---------- */
+.picker { display: grid; grid-template-columns: 1.08fr 1fr; margin: 56px auto 0; max-width: 1040px; }
+.picker-l { padding: 36px; border-right: 1px solid var(--line); }
+.picker-r { padding: 36px; }
+.seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 5px; margin-top: 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.seg::before { content: ""; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 999px; background: #fff; transition: transform 0.45s var(--ease); }
+.seg[data-on="family"]::before { transform: translateX(100%); }
+.seg button { position: relative; z-index: 1; border: 0; background: none; padding: 12px 10px; font: 600 15px/1.2 var(--font); color: #fff; cursor: pointer; transition: color 0.3s; }
+.seg button span { display: block; font-weight: 450; font-size: 12.5px; opacity: 0.75; margin-top: 2px; }
+.seg button[aria-checked="true"] { color: #0b1530; }
+.macs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 30px; }
+.mac { position: relative; aspect-ratio: 4 / 3; transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); opacity: 0.25; transform: translateY(4px); }
+.mac.is-on { opacity: 1; transform: none; }
+.mac svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; }
+.mac .scr { fill: rgba(140, 190, 255, 0.18); }
+.mac.is-on .scr { fill: rgba(150, 200, 255, 0.45); }
+.mac .cap { fill: #fff; stroke: none; opacity: 0; transition: opacity 0.5s 0.15s; }
+.mac.is-on .cap { opacity: 1; }
+.picker .amt { margin-top: 30px; }
+.per { margin-top: 10px; color: var(--ink-2); font-size: 16px; }
+.per b { color: #fff; font-weight: 600; }
+.picker-l .btn { width: 100%; margin-top: 26px; }
+.incl { list-style: none; margin: 18px 0 0; padding: 0; }
+.incl li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); font-size: 15.5px; color: var(--ink-2); }
+.incl li:first-child { border-top: 0; }
+.incl b { display: block; color: #fff; font-weight: 600; }
+.incl img, .incl svg { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4)); }
+.incl svg { padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.12); fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: none; }
+
+/* ---------- 3 · The year ---------- */
+.year { display: grid; grid-template-columns: 1.35fr repeat(4, 1fr); gap: 14px; margin-top: 60px; }
+.tile { position: relative; min-height: 380px; border-radius: 24px; overflow: hidden; display: grid; align-content: end; padding: 20px; background-size: cover; background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 24px 60px -30px #000; }
+.tile::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(6, 12, 30, 0) 30%, rgba(6, 12, 30, 0.85)); }
+.tile > * { position: relative; }
+.tile .when { font-size: 13px; color: var(--ink-2); }
+.tile h3 { font: 600 21px/1.15 var(--font); font-stretch: 108%; margin-top: 2px; }
+.tile .pay { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.25); font: 250 46px/1 var(--font); font-stretch: 120%; letter-spacing: -0.03em; }
+.tile.now { box-shadow: inset 0 0 0 2px #fff, 0 30px 80px -30px #000; }
+.tile.now .pay { font-size: 64px; }
+.chip { position: absolute; top: 18px; left: 18px; padding: 6px 12px; border-radius: 999px; background: #fff; color: #0b1530; font-size: 12.5px; font-weight: 700; }
+.tile:not(.now) .pay { color: rgba(255, 255, 255, 0.92); }
+.year-line { position: relative; height: 2px; margin: 26px 0 0; background: linear-gradient(90deg, #fff 0 22%, rgba(255, 255, 255, 0.25) 22%); border-radius: 2px; }
+.year-line::before { content: ""; position: absolute; left: 0; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.year-cta { display: flex; justify-content: center; gap: 14px; margin-top: 36px; flex-wrap: wrap; }
+.year-cta .btn { min-width: 270px; }
+.year-cta .btn small { margin-left: 10px; font-weight: 450; opacity: 0.7; }
+
+/* ---------- 4 · Receipt ---------- */
+.rc-row { display: grid; grid-template-columns: 440px 320px; justify-content: center; align-items: center; gap: 56px; margin-top: 56px; }
+.receipt { position: relative; color: #1a2238; background: #f8f6f1; padding: 34px 32px 52px; border-radius: 6px 6px 0 0; font-size: 15px; font-variant-numeric: tabular-nums;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.8);
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 12px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 12px repeat-x;
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - 12px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 20px 12px repeat-x; }
+.receipt::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.012) 0 2px, transparent 2px 4px); }
+.rc-top { text-align: center; }
+.rc-top strong { display: block; font: 700 30px/1 var(--font); font-stretch: 115%; letter-spacing: -0.01em; }
+.rc-top span { display: block; margin-top: 8px; font-size: 13px; color: #5b6377; }
+.rc-rule { border: 0; border-top: 2px dashed #c9cbd2; margin: 20px 0 14px; }
+.rc-h { font-size: 11.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #8a90a0; margin: 6px 0 6px; }
+.rc-l { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; }
+.rc-l::after { content: ""; order: 1; flex: 1; border-bottom: 2px dotted #c9cbd2; transform: translateY(-4px); }
+.rc-l em { order: 2; font-style: normal; font-weight: 600; }
+.rc-l.no em { color: #b0283a; }
+.rc-total { display: flex; justify-content: space-between; align-items: end; margin-top: 4px; }
+.rc-total p { font-weight: 700; font-size: 17px; }
+.rc-total p span { display: block; font-weight: 450; font-size: 13px; color: #5b6377; }
+.rc-total .amt { font-size: 60px; color: #0b1530; }
+.rc-total .amt s { color: #8a90a0; }
+.rc-bar { height: 44px; margin-top: 22px; background: repeating-linear-gradient(90deg, #1a2238 0 2px, transparent 2px 4px, #1a2238 4px 7px, transparent 7px 8px, #1a2238 8px 9px, transparent 9px 13px); opacity: 0.85; }
+.rc-thanks { margin-top: 10px; text-align: center; font-size: 13px; color: #5b6377; letter-spacing: 0.08em; }
+.rc-side h3 { font: 250 44px/1.02 var(--font); font-stretch: 115%; letter-spacing: -0.03em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.5); }
+.rc-side p { margin-top: 14px; color: var(--ink-2); }
+.rc-side .btn { width: 100%; margin-top: 26px; }
+.rc-fam { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 14px; padding: 16px 18px; text-decoration: none; color: #fff; }
+.rc-fam small { display: block; color: var(--ink-3); font-size: 13.5px; }
+.rc-fam strong { font-size: 20px; font-weight: 600; }
+
+@media (max-width: 980px) {
+  .passes { flex-direction: column; align-items: center; gap: 0; }
+  .pass-hang + .pass-hang { margin-top: -40px; }
+  .picker { grid-template-columns: 1fr; }
+  .picker-l { border-right: 0; border-bottom: 1px solid var(--line); }
+  .year { grid-template-columns: 1fr 1fr; }
+  .tile.now { grid-column: 1 / -1; min-height: 320px; }
+  .tile { min-height: 220px; }
+  .rc-row { grid-template-columns: minmax(0, 440px); }
+}
+@media (max-width: 480px) {
+  .pass { width: calc(100vw - 32px); grid-template-columns: 1fr 64px; }
+  .pass-hang { transform-origin: 50% 0; }
+  .lanyard, .clip, .pass-hole { left: calc(50% - 32px); }
+  .pass-main { padding: 42px 20px 22px; }
+  .amt { font-size: 58px; }
+  .picker-l, .picker-r { padding: 24px 20px; }
+  .receipt { padding: 28px 22px 48px; }
+  .macs { gap: 6px; }
+  .opt-tag span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pass-hang { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="weather" class="weather" aria-hidden="true"></canvas>
+
+<!-- 1 · Lift pass -->
+<section class="opt" id="o1" aria-labelledby="o1h">
+  <div class="opt-bg" style="background-image:url(../../site/assets/img/scenes/winter_valley-1920.webp)"></div>
+  <p class="opt-tag"><b>1</b> Lift pass <span>Two season passes on lanyards</span></p>
+  <div class="wrap">
+    <div class="head"><h2 id="o1h">One pass. Every winter.</h2><p>Buy it once and SkyDrift is yours: no subscription, no account, no expiry date on the pass.</p></div>
+    <div class="passes">
+      <div class="pass-hang">
+        <span class="lanyard" aria-hidden="true"></span><span class="clip" aria-hidden="true"></span>
+        <article class="glass pass">
+          <span class="pass-hole" aria-hidden="true"></span>
+          <div class="pass-main">
+            <p class="eyebrow">SkyDrift · Season pass</p>
+            <h3>Personal</h3>
+            <p class="amt"><s>$19.99</s>$9.99</p>
+            <p class="pass-valid">Launch price · valid on 2 Macs</p>
+            <ul><li>Every toy, weather and season</li><li>Every 1.x update</li><li>Licence key by email</li></ul>
+            <a class="btn" href="https://dodo.pe/skydrift-2-macs">Buy for 2 Macs</a>
+          </div>
+          <div class="pass-stub" aria-hidden="true"><p>Admit 2 Macs</p><i></i></div>
+        </article>
+      </div>
+      <div class="pass-hang pass-fam">
+        <span class="lanyard" aria-hidden="true"></span><span class="clip" aria-hidden="true"></span>
+        <article class="glass pass">
+          <span class="pass-hole" aria-hidden="true"></span>
+          <div class="pass-main">
+            <p class="eyebrow">SkyDrift · Family pass</p>
+            <h3>Family Pack</h3>
+            <p class="amt">$29.99</p>
+            <p class="pass-valid">Valid on up to 6 Macs</p>
+            <ul><li>Every Mac in the house</li><li>Every 1.x update</li><li>Move a seat to a new Mac any time</li></ul>
+            <a class="btn btn-ghost" href="https://dodo.pe/skydrift-family">Buy the Family Pack</a>
+          </div>
+          <div class="pass-stub" aria-hidden="true"><p>Admit 6 Macs</p><i></i></div>
+        </article>
+      </div>
+    </div>
+    <p class="fine">macOS 14 or later · <b>Notarised by Apple</b></p>
+  </div>
+</section>
+
+<!-- 2 · Seat picker -->
+<section class="opt" id="o2" aria-labelledby="o2h">
+  <div class="opt-bg" style="background-image:url(../../site/assets/img/scenes/winter_lanterns-1920.webp)"></div>
+  <p class="opt-tag"><b>2</b> Seat picker <span>One card, choose how many Macs</span></p>
+  <div class="wrap">
+    <div class="head"><h2 id="o2h">Snow on every Mac you own.</h2><p>Same app, same everything. Pick how many Macs it should snow on.</p></div>
+    <div class="glass picker" data-ledge>
+      <div class="picker-l">
+        <p class="eyebrow">How many Macs?</p>
+        <div class="seg" role="radiogroup" aria-label="Plan" data-on="personal">
+          <button role="radio" aria-checked="true" data-plan="personal">2 Macs<span>Personal</span></button>
+          <button role="radio" aria-checked="false" data-plan="family">Up to 6<span>Family Pack</span></button>
+        </div>
+        <div class="macs" aria-hidden="true"></div>
+        <p class="amt" id="pk-amt"><s>$19.99</s>$9.99</p>
+        <p class="per" id="pk-per">Launch price. That's <b>$5.00 a Mac</b>, paid once.</p>
+        <a class="btn" id="pk-buy" href="https://dodo.pe/skydrift-2-macs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></svg>Buy for 2 Macs</a>
+      </div>
+      <div class="picker-r">
+        <p class="eyebrow">Included, on every Mac</p>
+        <ul class="incl">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg><span><b>Snow that settles</b>On windows and the Dock, and off again when you shake them</span></li>
+          <li><img src="../../site/assets/img/toys/gift.webp" alt=""><span><b>Every toy</b>Tree, campfire, Santa and 24 Advent surprises</span></li>
+          <li><img src="../../site/assets/img/toys/leaf_3.webp" alt=""><span><b>Every season</b>Rain, Live weather, blossom, butterflies and leaves</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg><span><b>Every 1.x update</b>Licence key by email, no account</span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine">Pay once · macOS 14 or later · <b>Notarised by Apple</b></p>
+  </div>
+</section>
+
+<!-- 3 · The year -->
+<section class="opt" id="o3" aria-labelledby="o3h">
+  <div class="opt-bg" style="background-image:url(../../site/assets/img/scenes/winter_lake-1920.webp)"></div>
+  <p class="opt-tag"><b>3</b> The year <span>What you pay, season by season</span></p>
+  <div class="wrap">
+    <div class="head"><h2 id="o3h">Pay this winter.<br>That's it.</h2><p>SkyDrift follows the year on your desktop. You pay for it once, at the start.</p></div>
+    <div class="year">
+      <article class="tile now" style="background-image:url(../../site/assets/img/scenes/winter_village-960.webp)"><span class="chip">Today</span><p class="when">December to February</p><h3>Winter: snow</h3><p class="pay">$9.99</p></article>
+      <article class="tile" style="background-image:url(../../site/assets/img/scenes/spring_lake-960.webp)"><p class="when">March to May</p><h3>Blossom</h3><p class="pay">$0</p></article>
+      <article class="tile" style="background-image:url(../../site/assets/img/scenes/summer_meadow-960.webp)"><p class="when">June to August</p><h3>Butterflies</h3><p class="pay">$0</p></article>
+      <article class="tile" style="background-image:url(../../site/assets/img/scenes/autumn_lane-960.webp)"><p class="when">September to November</p><h3>Leaves</h3><p class="pay">$0</p></article>
+      <article class="tile" style="background-image:url(../../site/assets/img/scenes/winter_square-960.webp)"><p class="when">Next December</p><h3>Snow again</h3><p class="pay">$0</p></article>
+    </div>
+    <div class="year-line" aria-hidden="true"></div>
+    <div class="year-cta">
+      <a class="btn" href="https://dodo.pe/skydrift-2-macs">Buy for 2 Macs<small>$9.99</small></a>
+      <a class="btn btn-ghost" href="https://dodo.pe/skydrift-family">Family Pack, 6 Macs<small>$29.99</small></a>
+    </div>
+    <p class="fine">Launch price, usually $19.99 · Every 1.x update included · macOS 14 or later · <b>Notarised by Apple</b></p>
+  </div>
+</section>
+
+<!-- 4 · Receipt -->
+<section class="opt" id="o4" aria-labelledby="o4h">
+  <div class="opt-bg" style="background-image:url(../../site/assets/img/scenes/winter_village-1920.webp)"></div>
+  <p class="opt-tag"><b>4</b> Receipt <span>Everything itemised, with what's not on the bill</span></p>
+  <div class="wrap">
+    <div class="rc-row">
+      <article class="receipt" data-ledge aria-label="What $9.99 buys">
+        <div class="rc-top"><strong>SkyDrift</strong><span>skydriftmac.app · Personal · 2 Macs</span></div>
+        <hr class="rc-rule">
+        <p class="rc-h">Included</p>
+        <p class="rc-l">Snow that settles and shakes off<em>✓</em></p>
+        <p class="rc-l">Rain and Live weather<em>✓</em></p>
+        <p class="rc-l">Spring, summer and autumn<em>✓</em></p>
+        <p class="rc-l">Tree, campfire, Santa<em>✓</em></p>
+        <p class="rc-l">24 Advent surprises<em>✓</em></p>
+        <p class="rc-l">Every 1.x update<em>✓</em></p>
+        <hr class="rc-rule">
+        <p class="rc-h">Not on the bill</p>
+        <p class="rc-l no">Subscription<em>None</em></p>
+        <p class="rc-l no">Account or sign-up<em>None</em></p>
+        <p class="rc-l no">Screen Recording permission<em>Never</em></p>
+        <hr class="rc-rule">
+        <div class="rc-total"><p>Total<span>Paid once, launch price</span></p><p class="amt"><s>$19.99</s>$9.99</p></div>
+        <div class="rc-bar" aria-hidden="true"></div>
+        <p class="rc-thanks">THANK YOU · IT'S SNOWING</p>
+      </article>
+      <div class="rc-side">
+        <h3 id="o4h">The whole bill.</h3>
+        <p>One payment covers everything SkyDrift does, on 2 Macs. Nothing renews.</p>
+        <a class="btn" href="https://dodo.pe/skydrift-2-macs">Buy SkyDrift · $9.99</a>
+        <a class="glass rc-fam" href="https://dodo.pe/skydrift-family"><span><small>More Macs at home?</small>Family Pack, up to 6</span><strong>$29.99 →</strong></a>
+        <p class="fine" style="text-align:left">macOS 14 or later · <b>Notarised by Apple</b></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="../../site/assets/snow.js"></script>
+<script>
+SkyDriftSnow({ canvas: document.getElementById('weather'), density: 0.7, cap: 10, preSettle: 0.5 });
+
+// Option 2: seat picker.
+(function () {
+  const seg = document.querySelector('.seg'), macs = document.querySelector('.macs');
+  const mac = '<svg viewBox="0 0 48 36"><rect class="scr" x="7" y="5" width="34" height="22" rx="2.5"/><path d="M2 30h44l-3 3H5z"/><path class="cap" d="M6.4 6.4c0-2 1.4-3.2 3.2-3 1-1.6 3.4-2 4.8-.6 1.6-1.4 4.4-1.2 5.4.4 1.8-1 4.4-.6 5.4 1 1.8-1.2 4.6-.8 5.6.8 1.8-.8 4.2-.2 4.8 1.4 1.2.2 2 1 2 2.2H6.4z"/></svg>';
+  macs.innerHTML = Array.from({ length: 6 }, () => '<span class="mac">' + mac + '</span>').join('');
+  const plans = {
+    personal: { n: 2, amt: '<s>$19.99</s>$9.99', per: "Launch price. That's <b>$5.00 a Mac</b>, paid once.", buy: 'Buy for 2 Macs', href: 'https://dodo.pe/skydrift-2-macs' },
+    family: { n: 6, amt: '$29.99', per: "For every Mac at home. That's <b>$5.00 a Mac</b>, paid once.", buy: 'Buy for 6 Macs', href: 'https://dodo.pe/skydrift-family' },
+  };
+  const buy = document.getElementById('pk-buy');
+  function set(k) {
+    const p = plans[k]; seg.dataset.on = k;
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', b.dataset.plan === k));
+    macs.querySelectorAll('.mac').forEach((m, i) => { m.classList.toggle('is-on', i < p.n); m.style.transitionDelay = (i * 60) + 'ms'; });
+    document.getElementById('pk-amt').innerHTML = p.amt;
+    document.getElementById('pk-per').innerHTML = p.per;
+    buy.lastChild.textContent = p.buy; buy.href = p.href;
+  }
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) set(b.dataset.plan); });
+  seg.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const k = seg.dataset.on === 'personal' ? 'family' : 'personal'; set(k); seg.querySelector('[data-plan="' + k + '"]').focus();
+  });
+  set('personal');
+})();
+</script>
+</body>
+</html>
