@@ -12,7 +12,7 @@
       <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<h2>SkyDrift 1.0</h2><ul><li>Snow that settles on your windows, the Dock and the menu bar, with seasons and live weather.</li><li>Santa on his sleigh and down a rope, the fox, snowmen, gingerbread, lights and icicles.</li><li>Keyboard shortcuts with Control-Option-Command, and Christmas music on a music box.</li><li>Twelve painted scenes in 5K for your wallpaper and screen saver, from Settings &gt; Scenes.</li><li>Updates itself: checks once a day, or use Check for Updates in Settings.</li></ul>]]></description>
-      <enclosure url="https://github.com/milan458/xmas-mac/releases/download/v1.0.0/SkyDrift-1.0.0.dmg" length="45264609" type="application/octet-stream" sparkle:edSignature="aYiBno5lJLJzFj5lNcAf1GbAb359NAVBj7aJTxTYwpLvy/1mKBAdJpgTxmFLxOArTMzSxluR3R3BPoUGe0+CCA=="/>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.0.0.dmg" length="45264609" type="application/octet-stream" sparkle:edSignature="aYiBno5lJLJzFj5lNcAf1GbAb359NAVBj7aJTxTYwpLvy/1mKBAdJpgTxmFLxOArTMzSxluR3R3BPoUGe0+CCA=="/>
     </item>
   </channel>
 </rss>
