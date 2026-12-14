@@ -144,12 +144,12 @@ public enum DodoLicenceAPI {
         case "LICENSE_KEY_LIMIT_REACHED":
             return "This key is already in use on all the Macs it covers. Deactivate it on one of them (Settings > Licence), or write to us."
         case "NOT_FOUND":
-            return "That key wasn't found. Check it against the email from Dodo Payments."
+            return "That key wasn't found. Check it against the one Dodo Payments showed you."
         default:
             break
         }
         switch status {
-        case 404: return "That key wasn't found. Check it against the email from Dodo Payments."
+        case 404: return "That key wasn't found. Check it against the one Dodo Payments showed you."
         case 422, 400: return failure?.message ?? "That key can't be activated."
         case 429: return "Too many tries. Wait a minute and try again."
         case 500...599: return "The licence server is having trouble. Try again in a few minutes."

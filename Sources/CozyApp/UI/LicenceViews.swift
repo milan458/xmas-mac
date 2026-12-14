@@ -78,7 +78,7 @@ struct LicenceEntryView: View {
         if case .needsCheck = licence.state {
             return "SkyDrift hasn't been able to check your licence for 30 days. Connect to the internet and check now."
         }
-        return "Paste the key from your Dodo Payments email to start the snow."
+        return "Paste the licence key Dodo Payments showed you after paying, and the snow starts."
     }
 
     private func activate() {

@@ -71,7 +71,7 @@ final class LicenceManager: ObservableObject {
     func activate(_ text: String) {
         let key = LicencePolicy.normalise(text)
         guard LicencePolicy.looksLikeKey(key) else {
-            error = "That doesn't look like a SkyDrift licence key. It's in the email from Dodo Payments and looks like 1a2b3c4d-…"
+            error = "That doesn't look like a SkyDrift licence key. Dodo Payments showed it after you paid; it looks like 1a2b3c4d-…"
             return
         }
         busy = true

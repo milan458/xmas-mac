@@ -462,13 +462,13 @@ Buy the Family Pack
 
 ## How it works
 
-- Buy once: Checkout is handled by Dodo Payments. Your licence key arrives by email.
+- Buy once: Checkout is handled by Dodo Payments. Your licence key is shown as soon as you pay.
 - Install on each Mac: Download SkyDrift on each Mac, open it from the snowflake in the menu bar and choose Enter Licence Key.
 - Move seats any time: Replacing a Mac? In Settings, click Deactivate this Mac to free its seat, then enter the key on the new one.
 
 ## As a gift
 
-The key comes by email, so you can buy it and pass the key on: to a partner, a parent, or a whole household of Macs. The person you give it to downloads SkyDrift from this site and enters the key.
+The key is yours to pass on, so you can buy it and give it: to a partner, a parent, or a whole household of Macs. The person you give it to downloads SkyDrift from this site and enters the key.
 
 SkyDrift needs macOS 14 Sonoma or later on each Mac. There's no free trial, so check that the Macs you're buying for are on Sonoma or later first (Apple menu > About This Mac).
 
@@ -481,7 +481,7 @@ Q: Is SkyDrift a subscription?
 A: No. You pay once and get every 1.x update.
 
 Q: Can I give SkyDrift as a gift?
-A: Yes. The licence key arrives by email, so you can pass it on. The person you give it to downloads SkyDrift and enters the key.
+A: Yes. You get the licence key as soon as you pay, so you can pass it on. The person you give it to downloads SkyDrift and enters the key.
 
 Q: What if I replace one of my Macs?
 A: In SkyDrift's Settings, click Deactivate this Mac to free the seat, then enter the key on the new Mac. If the old Mac is gone, write to support and we'll free it.
@@ -965,7 +965,7 @@ To make it snow on your Mac desktop, install a snow app; macOS has no built-in s
 ## Step by step
 
 - 1. Check your macOS: Apple menu > About This Mac. SkyDrift needs macOS 14 Sonoma or later.
-- 2. Buy and download: Buy SkyDrift ($9.99 once for 2 Macs, or $29.99 for 6). Your licence key arrives by email. Then download SkyDrift.dmg.
+- 2. Buy and download: Buy SkyDrift ($9.99 once for 2 Macs, or $29.99 for 6). Your licence key is shown as soon as you pay. Then download SkyDrift.dmg.
 - 3. Install: Open the .dmg and drag SkyDrift into Applications. It's signed and notarised by Apple, so it opens without warnings. It isn't on the Mac App Store.
 - 4. Open it and enter your key: Open SkyDrift from Applications. It lives in the menu bar as a snowflake, not in the Dock. Click it, choose Enter Licence Key and paste the key.
 - 5. Pick Snow: Click the snowflake and choose Snow. Within a minute the snow starts piling up on window tops, the Dock and the bottom of the screen.

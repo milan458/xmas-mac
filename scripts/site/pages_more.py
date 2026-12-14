@@ -143,7 +143,7 @@ MORE = [
                 ("Check your macOS", "Open the Apple menu, choose About This Mac, and check that it says macOS 14 Sonoma or later."),
                 ("Buy and download", "Buy SkyDrift for $9.99 (2 Macs), then download SkyDrift.dmg from skydriftmac.app/download."),
                 ("Install", "Open the .dmg and drag SkyDrift into Applications. It's signed and notarised by Apple, so it opens normally."),
-                ("Open it and enter your key", "Open SkyDrift. A snowflake appears in the menu bar. Click it, choose Enter Licence Key, and paste the key from your email."),
+                ("Open it and enter your key", "Open SkyDrift. A snowflake appears in the menu bar. Click it, choose Enter Licence Key, and paste the key you got when you paid."),
                 ("Pick Snow", "Click the snowflake and choose Snow. Snow starts falling and settles on window tops, the Dock and the bottom of the screen."),
                 ("Adjust it", "Use the amount slider, put the snow behind windows if you prefer, and turn on Open at login in Settings so it starts with your Mac."),
             ],
@@ -152,7 +152,7 @@ MORE = [
             "<h2>Step by step</h2>",
             "<ol class=\"steps\">"
             "<li><h3>1. Check your macOS</h3><p>Apple menu › About This Mac. SkyDrift needs macOS 14 Sonoma or later.</p></li>"
-            "<li><h3>2. Buy and download</h3><p>Buy SkyDrift ($9.99 once for 2 Macs, or $29.99 for 6). Your licence key arrives by email. Then <a href=\"/download\">download SkyDrift.dmg</a>.</p></li>"
+            "<li><h3>2. Buy and download</h3><p>Buy SkyDrift ($9.99 once for 2 Macs, or $29.99 for 6). Your licence key is shown as soon as you pay. Then <a href=\"/download\">download SkyDrift.dmg</a>.</p></li>"
             "<li><h3>3. Install</h3><p>Open the .dmg and drag SkyDrift into Applications. It's signed and notarised by Apple, so it opens without warnings. It isn't on the Mac App Store.</p></li>"
             "<li><h3>4. Open it and enter your key</h3><p>Open SkyDrift from Applications. It lives in the menu bar as a snowflake, not in the Dock. Click it, choose Enter Licence Key and paste the key.</p></li>"
             "<li><h3>5. Pick Snow</h3><p>Click the snowflake and choose Snow. Within a minute the snow starts piling up on window tops, the Dock and the bottom of the screen.</p></li>"
