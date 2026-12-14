@@ -270,6 +270,13 @@ Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
    Cloudflare republishes the site within a minute or two. Installed copies offer the update within a
    day, or at once from Check for Updates.
 
+**Repositories (14 Dec 2026, owner: "same process as FileCaddy").** `milan458/xmas-mac` is private: the
+source, the site and the workflows. `milan458/skydrift-releases` is public: each version as a GitHub release
+with its DMG and notes, published by the Release workflow with the `RELEASES_TOKEN` secret (a fine-grained
+token with Contents read and write on that repo only). Buyers still download from R2 and update through
+the appcast on the site; the DMG needs a licence key, so the public copy gives nothing away. CI builds
+only when app code changes (site, docs and Markdown pushes are skipped) to save Actions minutes.
+
 Build numbers come from the run number, so they always go up. Never reuse a version number.
 `Copy a release to R2` (`.github/workflows/r2-upload.yml`) moves a release that went to GitHub (before
 R2 existed, like 1.0.0) onto R2 and points its appcast entry there.

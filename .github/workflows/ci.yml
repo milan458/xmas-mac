@@ -1,8 +1,24 @@
 name: CI
 
+# Mac runners use Actions minutes ten times as fast in a private repo, so pushes that only touch the
+# website or the docs don't build the app.
 on:
   push:
+    paths-ignore:
+      - "site/**"
+      - "docs/**"
+      - "scripts/site/**"
+      - "design/**"
+      - "**/*.md"
+      - "wrangler.jsonc"
   pull_request:
+    paths-ignore:
+      - "site/**"
+      - "docs/**"
+      - "scripts/site/**"
+      - "design/**"
+      - "**/*.md"
+      - "wrangler.jsonc"
   workflow_dispatch:
 
 jobs:

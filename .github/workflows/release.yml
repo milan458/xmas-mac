@@ -127,6 +127,8 @@ jobs:
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          RELEASES_REPO: milan458/skydrift-releases
         run: |
           set -euo pipefail
           VERSION="${VERSION#v}"
@@ -160,6 +162,27 @@ jobs:
               --notes "SkyDrift $VERSION (build $BUILD_NUMBER)." \
               || gh release upload "v$VERSION" "build/$NAME" --clobber
             URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${NAME}"
+          fi
+
+          # The public releases repo (like FileCaddy's): each version with its DMG and notes. Needs the
+          # RELEASES_TOKEN secret, a fine-grained token that can write to that repo's contents.
+          if [ -n "$RELEASES_TOKEN" ]; then
+            python3 - "$VERSION" > "$RUNNER_TEMP/notes.md" <<'PY'
+          import json, sys
+          version = sys.argv[1]
+          entries = json.load(open("Packaging/WhatsNew.json"))
+          entry = next((e for e in entries if e.get("version") == version), None)
+          if entry:
+              print("\n".join("- " + item for item in entry.get("items", [])))
+          else:
+              print(f"SkyDrift {version}.")
+          print("\nNeeds macOS 14 Sonoma or later and a licence key from https://skydriftmac.app")
+          PY
+            GH_TOKEN="$RELEASES_TOKEN" gh release create "v$VERSION" "build/$NAME" --repo "$RELEASES_REPO" \
+              --title "SkyDrift $VERSION" --notes-file "$RUNNER_TEMP/notes.md" \
+              || GH_TOKEN="$RELEASES_TOKEN" gh release upload "v$VERSION" "build/$NAME" --repo "$RELEASES_REPO" --clobber
+          else
+            echo "::warning::RELEASES_TOKEN is not set: nothing was published to $RELEASES_REPO."
           fi
 
           # The feed lives in the site; commit it to the default branch, which Cloudflare publishes.
