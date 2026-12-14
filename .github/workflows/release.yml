@@ -137,7 +137,12 @@ jobs:
           echo "$SPARKLE"
 
           if [ -n "$R2_ACCOUNT_ID" ]; then
-            ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+            ACCOUNT="$(printf '%s' "$R2_ACCOUNT_ID" | tr -d '[:space:]' | sed -E 's#^https?://##; s#\.r2\.cloudflarestorage\.com.*$##; s#/.*$##')"
+            if ! [[ "$ACCOUNT" =~ ^[0-9a-fA-F]{32}$ ]]; then
+              echo "::error::R2_ACCOUNT_ID should be the 32-character account ID from the R2 overview page (it has ${#ACCOUNT} characters after tidying)."
+              exit 1
+            fi
+            ENDPOINT="https://${ACCOUNT}.r2.cloudflarestorage.com"
             aws s3 cp "build/$NAME" "s3://skydrift-downloads/$NAME" --endpoint-url "$ENDPOINT" --content-type application/x-apple-diskimage
             aws s3 cp "build/$NAME" "s3://skydrift-downloads/SkyDrift.dmg" --endpoint-url "$ENDPOINT" --content-type application/x-apple-diskimage
             URL="https://download.skydriftmac.app/$NAME"
