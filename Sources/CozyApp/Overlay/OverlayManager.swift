@@ -157,6 +157,7 @@ final class OverlayManager {
         rebuildOverlays()
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
+        toys.onBlowLeaves = { [weak self] nozzle, direction in self?.extras.blowLeaves(nozzle: nozzle, direction: direction) }
         play.onRunningChange = { [weak self] in self?.refreshRunning() }
         HotKeys.shared.onShortcut = { [weak self] shortcut in self?.handle(shortcut) }
         scheduleFirstRunPlough()
@@ -432,6 +433,7 @@ final class OverlayManager {
             settled.meltAll(1000)
         }
         extras.season = current.season
+        toys.autumn = current.season == .autumn
         extras.intensity = current.intensity
         extras.cursorPlay = current.cursorPlay
         extras.snowing = current.enabled && current.precipitation == .snow

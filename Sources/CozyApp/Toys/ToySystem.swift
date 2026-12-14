@@ -135,10 +135,20 @@ final class ToySystem {
         var bladeX: Double
         var screenMaxX: Double
         var screenMinX: Double
+        /// Autumn: a gardener with a leaf blower walks along instead, blowing the fallen leaves away.
+        var leafBlower = false
     }
     static let ploughSize = SIMD2<Double>(170, 170 * 259.0 / 480.0)
     static let ploughSpeed: Double = 170
+    /// The leaf blower picture (184 x 300) and where its nozzle is, as a fraction of the picture.
+    static let leafBlowerSize = SIMD2<Double>(118 * 184.0 / 300.0, 118)
+    static let leafBlowerNozzle = SIMD2<Double>(0.99, 0.325)
+    static let leafBlowerSpeed: Double = 95
     private(set) var plough: PloughRun?
+    /// Set from the season: in autumn, "Plough" sends the leaf blower.
+    var autumn = false
+    /// The leaf blower's nozzle each frame (global point, direction): ExtrasSystem blows the leaves there.
+    var onBlowLeaves: ((SIMD2<Double>, Double) -> Void)?
     /// Called when a plough run has left the screen.
     var onPloughFinished: (() -> Void)?
     private var lastPointer: SIMD2<Double>?
@@ -297,14 +307,28 @@ final class ToySystem {
     /// Sends the plough along the bottom of the main screen from left to right.
     func startPlough() {
         guard plough == nil, let screen = screens.first else { return }
-        let half = ToySystem.ploughSize.x / 2
+        let half = (autumn ? ToySystem.leafBlowerSize.x : ToySystem.ploughSize.x) / 2
         let x = Double(screen.minX) - half - 20
         plough = PloughRun(x: x, baseY: Double(screen.minY), direction: 1, bladeX: x + half,
-                           screenMaxX: Double(screen.maxX), screenMinX: Double(screen.minX))
+                           screenMaxX: Double(screen.maxX), screenMinX: Double(screen.minX), leafBlower: autumn)
     }
 
     private func stepPlough(dt: Double) {
         guard var run = plough else { return }
+        if run.leafBlower {
+            let size = ToySystem.leafBlowerSize
+            run.x += ToySystem.leafBlowerSpeed * run.direction * dt
+            let nozzle = SIMD2(run.x + (ToySystem.leafBlowerNozzle.x - 0.5) * size.x * run.direction,
+                               run.baseY + ToySystem.leafBlowerNozzle.y * size.y)
+            onBlowLeaves?(nozzle, run.direction)
+            if run.x - size.x / 2 > run.screenMaxX + 40 {
+                plough = nil
+                onPloughFinished?()
+                return
+            }
+            plough = run
+            return
+        }
         let half = ToySystem.ploughSize.x / 2
         run.x += ToySystem.ploughSpeed * run.direction * dt
         let blade = run.x + half * run.direction

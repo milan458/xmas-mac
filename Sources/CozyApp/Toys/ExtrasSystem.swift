@@ -145,6 +145,20 @@ final class ExtrasSystem {
         }
     }
 
+    /// The leaf blower's nozzle (global point): the fallen leaves ahead of it lift and tumble away.
+    func blowLeaves(nozzle: SIMD2<Double>, direction: Double) {
+        guard season == .autumn else { return }
+        for (index, screen) in screens.enumerated() {
+            let frame = screen.frame
+            guard nozzle.x > Double(frame.minX) - 200, nozzle.x < Double(frame.maxX) + 200,
+                  nozzle.y >= Double(frame.minY) - 10, nozzle.y < Double(frame.maxY),
+                  var fall = falls[index] else { continue }
+            let local = nozzle - SIMD2(Double(frame.minX), Double(frame.minY))
+            fall.blow(nozzle: local, direction: direction, reach: 170, strength: 240)
+            falls[index] = fall
+        }
+    }
+
     private static func makeFall(for season: Season) -> FlutterFall {
         switch season {
         case .autumn:

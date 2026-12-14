@@ -255,6 +255,13 @@ any CVC); the key is shown on the page after paying.
 - [ ] Refund the test payment in Dodo, then quit and relaunch after a week's check is due (or delete the
       `licence` default's lastValidated): SkyDrift asks for a key again and keeps your settings.
 
+## 12f. Autumn leaf blower
+
+- [ ] Weather > Seasons, season Autumn: the panel's Plough button reads Leaf Blower with a wind icon.
+- [ ] Let leaves settle, then click it (or ⌃⌥⌘P): a gardener walks in from the left, a rush of air at the nozzle,
+      and the leaves ahead lift, tumble and fly off the right edge. Leaves behind stay put.
+- [ ] Back in winter, the same button sends the snowcat plough.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

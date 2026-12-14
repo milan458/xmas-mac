@@ -244,7 +244,9 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             // Hat, scarf and whatever the snowman holds are drawn by PlaySystem, after every ball.
         }
         appendSanta(toys: toys, screen: screen, now: now)
-        if let run = toys.plough, let art = ploughArt {
+        if let run = toys.plough, run.leafBlower {
+            appendLeafBlower(run, screen: screen, now: now)
+        } else if let run = toys.plough, let art = ploughArt {
             let size = SIMD2(Float(ToySystem.ploughSize.x), Float(ToySystem.ploughSize.y))
             let x = Float(run.x - Double(screen.minX)), y = Float(run.baseY - Double(screen.minY))
             let bounce = Float(sin(now * 19) * 0.6)
@@ -289,6 +291,31 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     }
 
     /// The snowcat picture, or the drawn stand-in if the picture is missing.
+    /// Autumn's "plough": a gardener walking along the bottom with a leaf blower, two steps a second.
+    private func appendLeafBlower(_ run: ToySystem.PloughRun, screen: CGRect, now: CFTimeInterval) {
+        let library = pipeline.textures
+        let step = Int(now * 3.4) % 2
+        guard let art = library.texture(named: step == 0 ? "leafblower_walk1" : "leafblower_walk2")
+                ?? library.texture(named: "leafblower_walk1") else { return }
+        let size = SIMD2(Float(ToySystem.leafBlowerSize.x), Float(ToySystem.leafBlowerSize.y))
+        let x = Float(run.x - Double(screen.minX)), y = Float(run.baseY - Double(screen.minY))
+        let bob = Float(abs(sin(now * .pi * 3.4)) * 1.6)
+        let facing = Float(run.direction)
+        sprites.add(SpriteInstance(center: SIMD2(x, y + 2), size: SIMD2(size.x * 0.9, 9), mode: .shadow,
+                                   color: SIMD4(0, 0, 0, 0.4)))
+        sprites.add(SpriteInstance(center: SIMD2(x, y + size.y / 2 + bob), size: SIMD2(size.x * facing, size.y),
+                                   mode: .texture), texture: art)
+        // A faint rush of air from the nozzle, flickering.
+        let nozzle = SIMD2(x + (Float(ToySystem.leafBlowerNozzle.x) - 0.5) * size.x * facing,
+                           y + Float(ToySystem.leafBlowerNozzle.y) * size.y + bob)
+        for i in 0..<5 {
+            let t = Float((now * 2.6 + Double(i) * 0.2).truncatingRemainder(dividingBy: 1))
+            let p = nozzle + SIMD2(facing * (8 + t * 70), -t * 26 + Float(sin(now * 9 + Double(i))) * 3)
+            sprites.add(SpriteInstance(center: p, size: SIMD2(repeating: 10 + t * 26), mode: .glow,
+                                       color: SIMD4(0.92, 0.95, 1, 0.16 * (1 - t))))
+        }
+    }
+
     private var ploughArt: MTLTexture? {
         pipeline.textures.texture(named: "plough") ?? ProceduralArt.plough(pipeline.textures)
     }

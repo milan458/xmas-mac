@@ -130,6 +130,16 @@ fraction of the width: down 0.275, wave 0.759, give 0.336, up 0.345) so the rope
 |---|---|---|
 | `santa_rope_{down,wave,give,up}.png` | Santa on a rope: climbing down hand over hand, hanging by one hand and waving, holding out a wrapped present, climbing up | 420 high |
 
+### Eighth batch: autumn leaf blower (164 credits, owner approved up to 170, 14 Dec 2026)
+
+One sheet (Seedream 5.5, 2K 16:9), came back transparent. Split on empty columns and scaled to 300 px high.
+In autumn the Plough button sends this gardener instead of the snowcat (`ToySystem.PloughRun.leafBlower`); the
+nozzle is at (0.99, 0.325) of the picture, where `FlutterFall.blow` lifts the fallen leaves.
+
+| Files | Sheet prompt (abridged) | Size |
+|---|---|---|
+| `leafblower_{walk1,walk2,blow}.png` | a gardener in a mustard quilted jacket, rust beanie, cords and green wellies with an orange backpack leaf blower, side on facing right: two walking steps and one braced, blowing | 300 high |
+
 ## Music (no files, no credits)
 
 `CozyKit/Jingles.swift` holds four carols in the public domain (Jingle Bells, 1857; Deck the Halls, Welsh, 1500s;

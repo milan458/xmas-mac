@@ -193,9 +193,12 @@ struct MenuPanel: View {
                         .help("Christmas carols on a music box. Volume is in Settings. ⌃⌥⌘M")
                 }
                 HStack(spacing: 8) {
-                    ActionButton(title: "Plough", systemImage: "truck.box",
+                    ActionButton(title: nonWinterSeason == .autumn ? "Leaf Blower" : "Plough",
+                                 systemImage: nonWinterSeason == .autumn ? "wind" : "truck.box",
                                  isOn: actions.running.contains(.plough)) { AppActions.shared.perform(.plough) }
-                        .help("Clears the snow along the bottom of the screen. ⌃⌥⌘P")
+                        .help(nonWinterSeason == .autumn
+                              ? "A gardener blows the fallen leaves off the bottom of the screen. ⌃⌥⌘P"
+                              : "Clears the snow along the bottom of the screen. ⌃⌥⌘P")
                     ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward",
                                  isOn: actions.running.contains(.bury)) { performClosingPanel(.bury) }
                         .help(actions.running.contains(.bury) ? "Dig out now." : "Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
