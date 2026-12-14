@@ -370,11 +370,21 @@ def llms_txt():
     return "\n".join(out) + "\n"
 
 
+def li_text(inner):
+    """A list item may hold a title and a description in separate tags; keep them apart."""
+    marked = re.sub(r"</(?:span|p|div|h3|h4|b|strong)>", "\x00", inner)
+    pieces = [re.sub(r"\s+", " ", html.unescape(strip_tags(x))).strip() for x in marked.split("\x00")]
+    pieces = [x for x in pieces if x]
+    if not pieces:
+        return ""
+    return pieces[0] + (": " + " ".join(pieces[1:]) if len(pieces) > 1 else "")
+
+
 def to_text(fragment):
     s = fragment
+    s = re.sub(r"<li[^>]*>(.*?)</li>", lambda m: "\n- " + li_text(m.group(1)), s, flags=re.S)
     s = re.sub(r"<h2[^>]*>(.*?)</h2>", lambda m: "\n\n## " + strip_tags(m.group(1)) + "\n\n", s, flags=re.S)
     s = re.sub(r"<h3[^>]*>(.*?)</h3>", lambda m: "\n\n### " + strip_tags(m.group(1)) + "\n\n", s, flags=re.S)
-    s = re.sub(r"<li[^>]*>(.*?)</li>", lambda m: "\n- " + strip_tags(m.group(1)), s, flags=re.S)
     s = re.sub(r"<tr[^>]*>(.*?)</tr>", lambda m: "\n| " + " | ".join(strip_tags(c) for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", m.group(1), flags=re.S)) + " |", s, flags=re.S)
     s = re.sub(r"<figure.*?</figure>", "", s, flags=re.S)
     s = re.sub(r"</p>\s*", "\n\n", s)
@@ -452,14 +462,27 @@ def patch_static():
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
 
+ASCII_MAP = {"×": "x", "·": "-", "›": ">", "…": "...", " °C": " degrees C", "°C": " degrees C", "°": " degrees", "€": "EUR ",
+             "’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-", "\u00a0": " "}
+
+
+def ascii_text(text):
+    """Plain-text files are served without a charset, so keep them ASCII."""
+    for k, v in ASCII_MAP.items():
+        text = text.replace(k, v)
+    bad = sorted({c for c in text if ord(c) > 127})
+    assert not bad, f"non-ASCII left in a text file: {bad}"
+    return text
+
+
 def main():
     patch_static()
     for p in C.PAGES:
         write(os.path.join(p["slug"], "index.html"), page_html(p))
     write("sitemap.xml", sitemap())
     write("robots.txt", C.ROBOTS)
-    write("llms.txt", llms_txt())
-    write("llms-full.txt", llms_full())
+    write("llms.txt", ascii_text(llms_txt()))
+    write("llms-full.txt", ascii_text(llms_full()))
     print(f"Built {len(C.PAGES)} pages, sitemap.xml, robots.txt, llms.txt, llms-full.txt")
 
 
