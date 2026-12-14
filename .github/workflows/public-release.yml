@@ -1,0 +1,52 @@
+name: Post a release to skydrift-releases
+
+# Posts a version that is already released (on R2 at download.skydriftmac.app) to the public
+# milan458/skydrift-releases repo, with its DMG and its notes from Packaging/WhatsNew.json. The release
+# workflow does this by itself for new versions; this is for versions released before the repo existed.
+# Needs the RELEASES_TOKEN secret: a fine-grained token with Contents read and write on that repo only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to post, e.g. 1.0.2"
+        required: true
+        default: "1.0.2"
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          RELEASES_REPO: milan458/skydrift-releases
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION#v}"
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Add the RELEASES_TOKEN secret first (docs/RELEASE_PLAN.md, section 6)."
+            exit 1
+          fi
+          NAME="SkyDrift-${VERSION}.dmg"
+          curl -fSL -o "$NAME" "https://download.skydriftmac.app/$NAME"
+          python3 - "$VERSION" > notes.md <<'PY'
+          import json, sys
+          version = sys.argv[1]
+          entries = json.load(open("Packaging/WhatsNew.json"))
+          entry = next((e for e in entries if e.get("version") == version), None)
+          if entry:
+              print("\n".join("- " + item for item in entry.get("items", [])))
+          else:
+              print(f"SkyDrift {version}.")
+          print("\nNeeds macOS 14 Sonoma or later and a licence key from https://skydriftmac.app")
+          PY
+          gh release create "v$VERSION" "$NAME" --repo "$RELEASES_REPO" \
+            --title "SkyDrift $VERSION" --notes-file notes.md \
+            || gh release upload "v$VERSION" "$NAME" --repo "$RELEASES_REPO" --clobber
+          echo "Posted: https://github.com/$RELEASES_REPO/releases/tag/v$VERSION"
