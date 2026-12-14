@@ -13,6 +13,11 @@ enum AppAction {
     case previewNewYear
     case previewChristmas
     case previewNotchPuff
+    /// Winter toys: the plough follows the pointer; the gingerbread man runs along the drift; two
+    /// snowmen have a snowball fight.
+    case drivePlough
+    case gingerbread
+    case snowballFight
 }
 
 /// The panel calls `perform`; the overlay manager handles it and reports which actions are

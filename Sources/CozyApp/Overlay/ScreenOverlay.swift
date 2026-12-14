@@ -12,7 +12,7 @@ final class ScreenOverlay {
     private let screenID: String
 
     init?(screen: NSScreen, pipeline: SnowPipeline, settled: SettledSnow, toys: ToySystem, effects: EffectsSystem,
-          extras: ExtrasSystem) {
+          extras: ExtrasSystem, play: PlaySystem) {
         let window = OverlayWindow(screen: screen)
         screenID = screen.stableID
         let view = OverlayView(frame: NSRect(origin: .zero, size: screen.frame.size), device: pipeline.device)
@@ -28,6 +28,7 @@ final class ScreenOverlay {
         renderer.toys = toys
         renderer.effects = effects
         renderer.extras = extras
+        renderer.play = play
         view.onDrag = { [weak renderer] from, to in renderer?.scrape(from: from, to: to) }
         view.onClick = { [weak effects] in
             // A click stops the bury; during frost a click is a scrape.

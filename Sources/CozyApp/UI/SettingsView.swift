@@ -1,4 +1,5 @@
 import AppKit
+import CozyKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -16,6 +17,8 @@ struct SettingsView: View {
                 .tabItem { Label("Apps", systemImage: "app.badge.checkmark") }
             FolderIconSettings()
                 .tabItem { Label("Folders", systemImage: "folder") }
+            ToySettings(settings: settings)
+                .tabItem { Label("Toys", systemImage: "snowflake") }
             HolidaySettings(settings: settings)
                 .tabItem { Label("Holidays", systemImage: "star") }
         }
@@ -314,6 +317,72 @@ private struct FolderIconSettings: View {
             message = panel.urls.count == 1 ? "Done." : "Done: \(panel.urls.count) folders."
         } else {
             message = "Couldn't change \(failed.map(\.lastPathComponent).joined(separator: ", ")). Some system folders can't have their icon changed."
+        }
+    }
+}
+
+/// Winter toys: what the snowman wears, which toys are on, and how to play with them.
+private struct ToySettings: View {
+    @ObservedObject var settings: AppSettings
+
+    var body: some View {
+        Form {
+            Section("Snowman") {
+                Picker("Scarf", selection: $settings.snowmanScarf) {
+                    ForEach(SnowmanScarf.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                Toggle("Hat", isOn: $settings.snowmanHat)
+                Picker("Holding", selection: $settings.snowmanHolding) {
+                    ForEach(SnowmanHolding.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                HStack {
+                    Button("Build a snowman") { AppActions.shared.perform(.snowman) }
+                    Button("Snowball fight") { AppActions.shared.perform(.snowballFight) }
+                    Button("Gingerbread man") { AppActions.shared.perform(.gingerbread) }
+                }
+            }
+            Section("Toys") {
+                captioned("The fox", "Comes now and then for a snowman's scarf. Hit it with a snowball to make it drop it.",
+                          isOn: $settings.foxEnabled)
+                captioned("Icicles while you're away", "They grow along the menu bar and window tops when the Mac is left alone, and snow settles faster. They melt when you're back.",
+                          isOn: $settings.iciclesEnabled)
+                captioned("Light show", "The window lights run chases and pulses on a beat instead of twinkling.",
+                          isOn: $settings.lightShow)
+                captioned("Ice rink on Spotify and Music", "The bottom of the player window freezes over, with skaters you can push with the pointer.",
+                          isOn: $settings.iceRink)
+                captioned("Throw snowballs", "Hold Control and flick the pointer.", isOn: $settings.throwEnabled)
+                captioned("Snowblower", "Hold Shift and move the pointer over snow.", isOn: $settings.snowblowerEnabled)
+            }
+            Section("How to play") {
+                shortcut("⌃ Control + flick", "Throw a snowball where you flick.")
+                shortcut("⇧ Shift + move", "Run the snowblower over snow on a window top or the ground.")
+                shortcut("⌥ Option + sweep", "Roll a snowball out of the drift. Push it; it grows as it rolls. Stack three for a snowman.")
+                shortcut("Drive", "In the panel: the plough follows the pointer along the window or ground under it.")
+                shortcut("Gingerbread", "Touch him with the pointer three times to catch him.")
+            }
+        }
+        .formStyle(.grouped)
+        .frame(minHeight: 420)
+    }
+
+    private func captioned(_ title: String, _ caption: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(caption).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func shortcut(_ keys: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(keys)
+                .font(.callout.weight(.semibold))
+                .frame(width: 130, alignment: .leading)
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

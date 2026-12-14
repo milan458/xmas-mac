@@ -32,6 +32,15 @@ final class AppSettings: ObservableObject {
         static let holidayExtras = "holidayExtras"
         static let southernHemisphere = "southernHemisphere"
         static let seasonChoice = "seasonChoice"
+        static let foxEnabled = "foxEnabled"
+        static let throwEnabled = "throwEnabled"
+        static let snowblowerEnabled = "snowblowerEnabled"
+        static let iciclesEnabled = "iciclesEnabled"
+        static let lightShow = "lightShow"
+        static let iceRink = "iceRink"
+        static let snowmanScarf = "snowmanScarf"
+        static let snowmanHat = "snowmanHat"
+        static let snowmanHolding = "snowmanHolding"
     }
 
     private let defaults: UserDefaults
@@ -169,6 +178,50 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(seasonChoice.rawValue, forKey: Key.seasonChoice) }
     }
 
+    // Winter toys (Settings > Toys).
+
+    /// A fox comes now and then for a snowman's scarf.
+    @Published var foxEnabled: Bool {
+        didSet { defaults.set(foxEnabled, forKey: Key.foxEnabled) }
+    }
+
+    /// Control + a flick of the pointer throws a snowball.
+    @Published var throwEnabled: Bool {
+        didSet { defaults.set(throwEnabled, forKey: Key.throwEnabled) }
+    }
+
+    /// Shift + moving the pointer over snow runs the snowblower.
+    @Published var snowblowerEnabled: Bool {
+        didSet { defaults.set(snowblowerEnabled, forKey: Key.snowblowerEnabled) }
+    }
+
+    /// Icicles grow while the Mac is left alone.
+    @Published var iciclesEnabled: Bool {
+        didSet { defaults.set(iciclesEnabled, forKey: Key.iciclesEnabled) }
+    }
+
+    /// The lights run their show instead of twinkling.
+    @Published var lightShow: Bool {
+        didSet { defaults.set(lightShow, forKey: Key.lightShow) }
+    }
+
+    /// Spotify and Music freeze over, with skaters.
+    @Published var iceRink: Bool {
+        didSet { defaults.set(iceRink, forKey: Key.iceRink) }
+    }
+
+    @Published var snowmanScarf: SnowmanScarf {
+        didSet { defaults.set(snowmanScarf.rawValue, forKey: Key.snowmanScarf) }
+    }
+
+    @Published var snowmanHat: Bool {
+        didSet { defaults.set(snowmanHat, forKey: Key.snowmanHat) }
+    }
+
+    @Published var snowmanHolding: SnowmanHolding {
+        didSet { defaults.set(snowmanHolding.rawValue, forKey: Key.snowmanHolding) }
+    }
+
     /// The season Seasons mode shows now.
     func currentSeason(at date: Date = Date()) -> Season {
         if let chosen = seasonChoice.season { return chosen }
@@ -220,6 +273,13 @@ final class AppSettings: ObservableObject {
             Key.cursorPlay: true,
             Key.holidayExtras: true,
             Key.southernHemisphere: AppSettings.guessSouthernHemisphere,
+            Key.foxEnabled: true,
+            Key.throwEnabled: true,
+            Key.snowblowerEnabled: true,
+            Key.iciclesEnabled: true,
+            Key.lightShow: false,
+            Key.iceRink: false,
+            Key.snowmanHat: true,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
@@ -246,5 +306,14 @@ final class AppSettings: ObservableObject {
         holidayExtras = defaults.bool(forKey: Key.holidayExtras)
         southernHemisphere = defaults.bool(forKey: Key.southernHemisphere)
         seasonChoice = SeasonChoice(rawValue: defaults.string(forKey: Key.seasonChoice) ?? "") ?? .auto
+        foxEnabled = defaults.bool(forKey: Key.foxEnabled)
+        throwEnabled = defaults.bool(forKey: Key.throwEnabled)
+        snowblowerEnabled = defaults.bool(forKey: Key.snowblowerEnabled)
+        iciclesEnabled = defaults.bool(forKey: Key.iciclesEnabled)
+        lightShow = defaults.bool(forKey: Key.lightShow)
+        iceRink = defaults.bool(forKey: Key.iceRink)
+        snowmanScarf = SnowmanScarf(rawValue: defaults.string(forKey: Key.snowmanScarf) ?? "") ?? .red
+        snowmanHat = defaults.bool(forKey: Key.snowmanHat)
+        snowmanHolding = SnowmanHolding(rawValue: defaults.string(forKey: Key.snowmanHolding) ?? "") ?? .nothing
     }
 }

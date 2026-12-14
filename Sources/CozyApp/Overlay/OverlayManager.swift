@@ -108,6 +108,7 @@ final class OverlayManager {
     private let toys: ToySystem
     private let effects = EffectsSystem()
     private let extras: ExtrasSystem
+    private let play: PlaySystem
     private var minuteTimer: Timer?
     private var soundTimer: Timer?
     private var lastAutoPlough = CACurrentMediaTime()
@@ -130,6 +131,7 @@ final class OverlayManager {
         self.pipeline = pipeline
         self.toys = ToySystem(settled: settled, device: pipeline.device)
         self.extras = ExtrasSystem(settled: settled)
+        self.play = PlaySystem(settled: settled, toys: toys)
     }
 
     deinit {
@@ -149,11 +151,13 @@ final class OverlayManager {
             self?.settled.update(snapshot: snapshot)
             self?.toys.update(snapshot: snapshot)
             self?.extras.update(snapshot: snapshot)
+            self?.play.update(snapshot: snapshot)
         }
         settled.start()
         rebuildOverlays()
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
+        play.onRunningChange = { [weak self] in self?.refreshRunning() }
         scheduleFirstRunPlough()
         // Once a minute: the auto plough, and anything that depends on the date (advent, seasons,
         // Christmas Day, New Year).
@@ -285,6 +289,9 @@ final class OverlayManager {
             toys.sendSantaSoon()
         case .previewNotchPuff:
             extras.puffFromNotch()
+        case .drivePlough: play.toggleDrive()
+        case .gingerbread: play.sendGingerbreadMan()
+        case .snowballFight: play.startFight()
         }
         refreshRunning()
     }
@@ -322,6 +329,9 @@ final class OverlayManager {
     private func refreshRunning() {
         var running: Set<AppAction> = []
         if toys.plough != nil { running.insert(.plough) }
+        if play.drive != nil { running.insert(.drivePlough) }
+        if play.hasGingerbreadMan { running.insert(.gingerbread) }
+        if play.isFighting { running.insert(.snowballFight) }
         switch effects.effect {
         case .bury?:
             if effects.cancelledAt == nil { running.insert(.bury) }
@@ -341,11 +351,13 @@ final class OverlayManager {
     private func rebuildOverlays() {
         overlays.forEach { $0.tearDown() }
         overlays = NSScreen.screens.compactMap {
-            ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys, effects: effects, extras: extras)
+            ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys, effects: effects, extras: extras,
+                          play: play)
         }
         settled.updateScreens()
         toys.updateScreens()
         extras.updateScreens()
+        play.updateScreens()
         applyConfig()
     }
 
@@ -378,6 +390,16 @@ final class OverlayManager {
         toys.showCampfire = current.showCampfire
         toys.showLights = current.showLights
         toys.behindWindows = current.behindWindows
+        toys.lightShow = settings.lightShow
+        play.foxEnabled = settings.foxEnabled
+        play.throwEnabled = settings.throwEnabled
+        play.snowblowerEnabled = settings.snowblowerEnabled
+        play.iciclesEnabled = settings.iciclesEnabled && current.precipitation == .snow
+        play.iceRinkEnabled = settings.iceRink
+        play.behindWindows = current.behindWindows
+        play.scarf = settings.snowmanScarf
+        play.hat = settings.snowmanHat
+        play.holding = settings.snowmanHolding
 
         // Window positions are only needed while it snows.
         if current.enabled != trackerRunning {

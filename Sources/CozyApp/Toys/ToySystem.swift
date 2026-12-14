@@ -70,6 +70,8 @@ final class ToySystem {
     }
 
     var showLights = false { didSet { if showLights != oldValue { layout() } } }
+    /// The lights run their show (chases and pulses on a beat) instead of twinkling.
+    var lightShow = false
     /// Lights hang in front of windows, so they are skipped while snow is drawn behind windows.
     var behindWindows = false { didSet { if behindWindows != oldValue { layout() } } }
 
@@ -256,10 +258,10 @@ final class ToySystem {
         snowballs.add(at: SIMD2(x, y), radius: 9, seed: Float.random(in: 0..<1, using: &rng))
     }
 
-    /// Three balls dropped in a stack on the ground: a snowman.
-    func buildSnowman() {
+    /// Three balls dropped in a stack on the ground: a snowman, `fraction` of the way across the main screen.
+    func buildSnowman(atFraction fraction: Double = 0.36) {
         guard let screen = screens.first else { return }
-        let x = Double(screen.minX) + Double(screen.width) * 0.36
+        let x = Double(screen.minX) + Double(screen.width) * fraction
         let ground = Double(screen.minY) + (settled.groundHeight(atGlobalX: x) ?? 0)
         for (radius, lift) in [(34.0, 60.0), (25.0, 170.0), (17.0, 270.0)] {
             snowballs.add(at: SIMD2(x + Double.random(in: -2...2, using: &rng), ground + lift), radius: radius,

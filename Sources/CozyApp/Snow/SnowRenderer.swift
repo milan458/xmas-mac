@@ -29,6 +29,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     var effects: EffectsSystem?
     /// Stockings, advent surprise, seasons, fireworks and the pointer.
     var extras: ExtrasSystem?
+    /// The winter toys you play with (fox, throwing, icicles, rink...), drawn after the extras.
+    var play: PlaySystem?
     var screenFrame: CGRect = .zero
 
     private let pipeline: SnowPipeline
@@ -135,6 +137,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             extras?.step(now: now)
             buildToySprites(now: now)
             extras?.appendSprites(into: sprites, screen: screenFrame, now: now, textures: pipeline.textures)
+            play?.step(now: now)
+            play?.appendSprites(into: sprites, screen: screenFrame, now: now, textures: pipeline.textures)
             drawSprites(encoder: encoder, time: now)
             drawChunks(encoder: encoder)
         }
@@ -216,7 +220,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                     let age = now - string.timestamp
                     if age < SnowRenderer.maxExtrapolation { origin += string.velocity * Float(age + SnowRenderer.displayLead) }
                 }
-                ToySprites.appendLights(string, origin: origin, time: now, bulb: bulb, into: sprites)
+                ToySprites.appendLights(string, origin: origin, time: now, bulb: bulb, show: toys.lightShow, into: sprites)
             }
         }
         if !toys.snowballs.isEmpty {
@@ -228,7 +232,6 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 parts[stack[2]] = .head
             }
             let carrot = snowmen.isEmpty ? nil : ProceduralArt.carrot(pipeline.textures)
-            var heads: [(centre: SIMD2<Float>, radius: Float)] = []
             for ball in toys.snowballs.balls {
                 let centre = SIMD2(Float(ball.position.x - Double(screen.minX)), Float(ball.position.y - Double(screen.minY)))
                 let r = Float(ball.radius) * 3
@@ -237,15 +240,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 if case .surface? = ball.support { onSurface = true }
                 ToySprites.appendSnowball(ball, centre: centre, part: parts[ball.id] ?? .none, onSurface: onSurface,
                                           carrot: carrot, into: sprites)
-                if parts[ball.id] == .head { heads.append((centre, Float(ball.radius))) }
             }
-            // Hat and scarf go on after every ball, so no ball is drawn over them.
-            if !heads.isEmpty {
-                let hat = pipeline.textures.texture(named: "hat"), scarf = pipeline.textures.texture(named: "scarf")
-                for (centre, radius) in heads {
-                    ToySprites.appendSnowmanClothes(centre: centre, radius: radius, hat: hat, scarf: scarf, into: sprites)
-                }
-            }
+            // Hat, scarf and whatever the snowman holds are drawn by PlaySystem, after every ball.
         }
         appendSanta(toys: toys, screen: screen, now: now)
         if let run = toys.plough, let art = ploughArt {

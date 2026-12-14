@@ -173,6 +173,22 @@ struct MenuPanel: View {
                                  isOn: actions.running.contains(.frost)) { performClosingPanel(.frost) }
                         .help(actions.running.contains(.frost) ? "Thaw now." : "Frost covers the screen. Drag to scrape it off; it thaws by itself.")
                 }
+                HStack(spacing: 8) {
+                    ActionButton(title: "Drive", systemImage: "steeringwheel",
+                                 isOn: actions.running.contains(.drivePlough)) { AppActions.shared.perform(.drivePlough) }
+                        .help(actions.running.contains(.drivePlough) ? "Park the plough."
+                              : "The plough follows the pointer along the window top or ground under it, clearing the snow.")
+                    ActionButton(title: "Ginger", systemImage: "figure.run",
+                                 isOn: actions.running.contains(.gingerbread)) { AppActions.shared.perform(.gingerbread) }
+                        .help("A gingerbread man runs along the snow. Touch him with the pointer three times to catch him.")
+                    ActionButton(title: "Fight", systemImage: "circle.circle",
+                                 isOn: actions.running.contains(.snowballFight)) { AppActions.shared.perform(.snowballFight) }
+                        .help("Two snowmen have a snowball fight. Join in: hold Control and flick the pointer.")
+                    ToyToggle(title: "Show", systemImage: "music.note", isOn: $settings.lightShow)
+                        .help("The window lights dance: chases and pulses on a beat.")
+                    ToyToggle(title: "Rink", systemImage: "figure.skating", isOn: $settings.iceRink)
+                        .help("Spotify and Music freeze over, with skaters to push.")
+                }
             }
             .disabled(!settings.snowEnabled)
 

@@ -88,6 +88,8 @@ final class SettledSnow {
 
     // Inputs
     var intensity: Double = 0.6
+    /// Extra settling while nobody is at the Mac (PlaySystem's away mode).
+    var rateBoost: Float = 1
     var snowing = true {
         didSet { updateTimer() }
     }
@@ -191,7 +193,7 @@ final class SettledSnow {
     private func tick() {
         let now = CACurrentMediaTime()
         let boost = now - startTime < SettledSnow.launchBoostDuration ? SettledSnow.launchBoost : 1
-        let rate = SettledSnow.baseRate * Float(intensity) * boost
+        let rate = SettledSnow.baseRate * Float(intensity) * boost * rateBoost
         let dt = Float(SettledSnow.tickInterval)
         switch precipitation {
         case .snow: break
@@ -439,6 +441,31 @@ final class SettledSnow {
         }
         if removed > 0 { publish() }
         return removed
+    }
+
+    /// The surface a toy driving at the pointer stands on: the highest one at `x` whose top is at or
+    /// below `y + slack` (a window top or the bottom of a screen).
+    func surface(under point: SIMD2<Double>, slack: Double) -> LandingSurface? {
+        var best: LandingSurface?
+        for surface in surfaces where surface.cell(at: point.x) != nil && surface.y <= point.y + slack {
+            if best.map({ surface.y > $0.y }) ?? true { best = surface }
+        }
+        return best
+    }
+
+    /// Removes `fraction` of the snow on one surface between two global x positions (the driven
+    /// plough, the snowblower). Returns the area removed, square points.
+    @discardableResult
+    func clearSurface(id: Int, fromGlobalX x0: Double, toGlobalX x1: Double, fraction: Float = 1) -> Float {
+        guard let key = surfaceKeys[id], let surface = surfaces.first(where: { $0.id == id }),
+              let count = pile(for: key)?.heights.count else { return 0 }
+        let lower = max(0, Int((min(x0, x1) - surface.minX) / surface.cellWidth))
+        let upper = min(count, Int((max(x0, x1) - surface.minX) / surface.cellWidth) + 1)
+        guard lower < upper else { return 0 }
+        var taken: Float = 0
+        modifyPile(key) { taken = $0.take(lower..<upper, fraction: fraction) }
+        if taken > 0 { needsPublish = true }
+        return taken * Float(surface.cellWidth)
     }
 
     /// Removes every pile's snow (after the bury effect, or Clear).
