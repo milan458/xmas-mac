@@ -11,16 +11,33 @@
 html, body { width: 1200px; height: 630px; overflow: hidden; background: #0b1630; }
 .bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .shade { position: absolute; inset: 0; background: radial-gradient(60% 55% at 50% 50%, rgba(8,16,40,.42), rgba(8,16,40,.12) 70%, rgba(8,16,40,0)); }
+canvas.snow { position: absolute; inset: 0; }
 .name { position: absolute; inset: 0; display: grid; place-items: center; }
 .name img { width: 600px; filter: drop-shadow(0 4px 30px rgba(0,0,0,.45)); }
 </style>
 </head>
 <body>
 <div class="bg" id="bg"></div><div class="shade"></div>
+<canvas class="snow" id="snow"></canvas>
 <div class="name"><img src="../logo/final/skydrift-logo-white.svg" alt="SkyDrift"></div>
 <script>
 const scene = (location.hash || '#winter_village').slice(1);
-document.getElementById('bg').style.backgroundImage = `url("../../site/assets/img/scenes/${scene}-1920.webp")`;
+const src = scene.startsWith('file:') ? scene.slice(5) : `../../site/assets/img/scenes/${scene}-1920.webp`;
+document.getElementById('bg').style.backgroundImage = `url("${src}")`;
+// Medium snow, seeded so every render is the same: far flakes small and faint, near ones larger and soft.
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const c = document.getElementById('snow'), dpr = window.devicePixelRatio || 1;
+c.width = 1200 * dpr; c.height = 630 * dpr;
+const g = c.getContext('2d'); g.scale(dpr, dpr);
+const layers = [[420, 0.9, 1.6, 0.6], [190, 1.7, 3.0, 0.85], [48, 3.2, 5.6, 0.9]];
+for (const [n, r0, r1, a] of layers) for (let i = 0; i < n; i++) {
+  const x = rnd() * 1200, y = rnd() * 630, r = r0 + rnd() * (r1 - r0);
+  const grad = g.createRadialGradient(x, y, 0, x, y, r);
+  grad.addColorStop(0, `rgba(255,255,255,${a * (0.7 + rnd() * 0.3)})`);
+  grad.addColorStop(0.6, `rgba(255,255,255,${a * 0.5})`);
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
 </script>
 </body>
 </html>
