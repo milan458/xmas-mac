@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.0.2</title>
+      <pubDate>Mon, 14 Dec 2026 14:30:17 GMT</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.0.2</h2><ul><li>A new SkyDrift icon, in the menu bar and in Finder.</li><li>In autumn, the plough is a leaf blower that sends the fallen leaves flying.</li><li>Clearer steps for entering your licence key after you buy.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.0.2.dmg" length="46286240" type="application/octet-stream" sparkle:edSignature="xikOpv/i3x4rPPK6GUhCecmOXTubIxF2F4uOK36a+D39Qg+x+5MIKtIr8GKd1u9ARGn3PyOlp8DTeazQGIlODw=="/>
+    </item>
+    <item>
       <title>Version 1.0.1</title>
       <pubDate>Mon, 14 Dec 2026 11:47:29 GMT</pubDate>
       <sparkle:version>5</sparkle:version>
