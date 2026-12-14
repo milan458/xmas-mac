@@ -377,6 +377,28 @@ final class OverlayManager {
         observers.append((center, token))
     }
 
+    /// Takes everything off the screen and stops all work: the licence was removed while running.
+    func shutDown() {
+        minuteTimer?.invalidate()
+        minuteTimer = nil
+        soundTimer?.invalidate()
+        soundTimer = nil
+        for (center, token) in observers { center.removeObserver(token) }
+        observers = []
+        cancellables = []
+        overlays.forEach { $0.tearDown() }
+        overlays = []
+        if trackerRunning { tracker.stop() }
+        trackerRunning = false
+        settled.stop()
+        AppActions.shared.handler = nil
+        HotKeys.shared.onShortcut = nil
+        HotKeys.shared.setEnabled(false)
+        MusicPlayer.shared.setPlaying(false)
+        WeatherService.shared.active = false
+        SoundSystem.shared.update(enabled: false, wind: 0, gust: 0, rain: 0, fire: 0, bells: 0)
+    }
+
     private func rebuildOverlays() {
         overlays.forEach { $0.tearDown() }
         overlays = NSScreen.screens.compactMap {

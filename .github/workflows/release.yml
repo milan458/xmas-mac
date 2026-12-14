@@ -16,6 +16,11 @@ on:
         description: "Version shown to users, e.g. 1.0.0"
         required: true
         default: "0.1.0"
+      licence_mode:
+        description: "Licences: test (Dodo test mode) or live (real purchases; needs the live product ids in CozyKit/Licence.swift)"
+        type: choice
+        options: [test, live]
+        default: test
   push:
     tags: ["v*"]
 
@@ -96,6 +101,7 @@ jobs:
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
           VERSION: ${{ github.event.inputs.version || github.ref_name }}
           BUILD_NUMBER: ${{ github.run_number }}
+          LICENCE_MODE: ${{ github.event.inputs.licence_mode || 'test' }}
         run: |
           set -euo pipefail
           export VERSION="${VERSION#v}"

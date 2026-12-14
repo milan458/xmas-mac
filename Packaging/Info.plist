@@ -30,6 +30,8 @@
 	<string>Live forecast uses your approximate location to show the weather where you are. It is rounded to about a kilometre and sent only to the weather forecast services MET Norway and Open-Meteo.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>SDLicenceMode</key>
+	<string>__LICENCE_MODE__</string>
 	<key>SUFeedURL</key>
 	<string>__FEED_URL__</string>
 	<key>SUPublicEDKey</key>

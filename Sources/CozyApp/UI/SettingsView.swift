@@ -23,6 +23,8 @@ struct SettingsView: View {
                 .tabItem { Label("Scenes", systemImage: "photo.on.rectangle") }
             HolidaySettings(settings: settings)
                 .tabItem { Label("Holidays", systemImage: "star") }
+            LicenceSettings()
+                .tabItem { Label("Licence", systemImage: "key") }
         }
         .frame(width: 460)
         .onAppear { NSApp.activate() }

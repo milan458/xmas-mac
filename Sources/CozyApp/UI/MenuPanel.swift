@@ -12,7 +12,28 @@ struct MenuPanel: View {
     @ObservedObject var wallpapers = Wallpapers.shared
     @State private var cityDraft = ""
 
+    @ObservedObject var licence = LicenceManager.shared
+
     var body: some View {
+        if licence.isActive {
+            panel
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                LicenceEntryView(compact: true)
+                Divider()
+                HStack {
+                    Spacer()
+                    Button("Quit") { NSApp.terminate(nil) }
+                        .keyboardShortcut("q")
+                }
+            }
+            .padding(16)
+            .frame(width: 320)
+            .background(PanelShaper(radius: 18))
+        }
+    }
+
+    private var panel: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Label("Snow", systemImage: "snowflake")

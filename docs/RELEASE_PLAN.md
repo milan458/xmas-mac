@@ -130,7 +130,18 @@ pages, the same brand, entitlements, products and checkout links are created in 
 if the connected account has live access, otherwise from the dashboard with the values above). The app
 and the website then switch to the live ids.
 
-### In the app (I build this)
+### In the app
+
+**Built 14 Dec 2026.** `CozyKit/Licence.swift` (plans, products per mode, weekly check, 30-day offline
+grace; tested in `LicenceTests`), `CozyApp/System/LicenceManager.swift` (Dodo's public activate,
+validate and deactivate endpoints), `CozyApp/UI/LicenceViews.swift` (first-launch window, the panel
+while unlicensed, Settings > Licence). Snow, toys, music and shortcuts start only with an active
+licence. A key for another product of the business (FileCaddy) is refused and its seat given back at
+once. The record is kept in UserDefaults, not the Keychain (no password prompts on test builds).
+Builds choose the server with `LICENCE_MODE` (bundle.sh; the Release workflow's `licence_mode`
+input): `test` now; `live` once the live product ids are in `LicenceMode.products`.
+
+As first planned:
 
 - First launch, before snow: a small window with "Enter Licence Key", a field, **Activate**, and
   "Buy a licence" (opens the website).
