@@ -1,0 +1,48 @@
+# SkyDrift
+
+> SkyDrift is a Mac menu bar app (macOS 14 Sonoma or later) that puts realistic snow, rain, live weather and the seasons on a normal desktop. Snow falls over everything and settles on window tops, the Dock and the bottom of the screen. It needs no Screen Recording or Accessibility permission, fades while a camera or microphone is in use, and costs $9.99 once for 2 Macs (launch price, regular $19.99) or $29.99 for up to 6 Macs. Sold directly at skydriftmac.app as a signed and notarised download, not on the Mac App Store. Made by Inertia Projects.
+
+Key facts:
+- Weather modes: Snow, Rain, Live (follows the real forecast where you are, from MET Norway with Open-Meteo as a fallback; location rounded to about 1 km and asked for only when Live is picked, or type a city instead) and Seasons.
+- Seasons: spring blossom petals, summer butterflies and fireflies, autumn leaves, winter snow; Auto follows the calendar (with a southern hemisphere switch) or you pick one.
+- Toys: Christmas tree with twinkling bulbs, campfire that melts the drift, window lights, snowballs and snowman, plough, bury-and-dig-out, frost to scrape, Santa's sleigh, stockings under the notch, 24 advent surprises, New Year fireworks, seasonal folder icons.
+- Screen saver and wallpapers: 12 painted season scenes at 5440 × 3072.
+- Polite: no account, no analytics, pauses when hidden or asleep, 30 fps on battery and in Low Power Mode, slower with Reduce Motion, per-display and per-app switches, and a switch that keeps the snow out of screenshots and screen sharing.
+- It does not draw fog, thunder or lightning.
+
+## Features
+
+- [Everything SkyDrift does](https://skydriftmac.app/features/): A tour of every feature, with a page for each.
+- [Snow that settles on your Mac's windows and Dock](https://skydriftmac.app/snow-on-mac-windows-and-dock/): Snow piles on window tops, the Dock and the screen bottom, and falls off when you shake a window.
+- [Live weather on your Mac desktop](https://skydriftmac.app/live-weather-desktop/): Your desktop follows the real forecast: snow when it snows, rain when it rains.
+- [Rain on your Mac screen](https://skydriftmac.app/rain-on-mac-screen/): Fine rain over your desktop that melts the settled snow.
+- [No Screen Recording. No Accessibility. No account.](https://skydriftmac.app/no-permissions/): Why SkyDrift needs no Screen Recording or Accessibility access, and what that means for privacy.
+- [It fades away during your calls](https://skydriftmac.app/pauses-during-calls/): Fades while your camera or mic is in use, and can stay out of screen sharing.
+- [A Christmas tree, a campfire and a snowman on your desktop](https://skydriftmac.app/cozy-desktop-toys/): Tree, campfire, lights, snowman, Santa, advent surprises: all photo-real.
+- [Snow on every display, and on the notch](https://skydriftmac.app/multiple-displays-and-notch/): Every screen at once, a switch per display, and snow along the notch.
+- [A painted screen saver and 12 season wallpapers](https://skydriftmac.app/screen-saver-and-wallpapers/): 12 painted season scenes in 5K, as wallpaper or a slow, panning screen saver.
+- [Family Pack: up to 6 Macs, $29.99 once](https://skydriftmac.app/family-pack/): One key for up to 6 Macs, $29.99 once. Personal covers 2 Macs for $9.99.
+
+## Seasons
+
+- [A desktop that follows the seasons](https://skydriftmac.app/seasons/): Blossom, butterflies, leaves and snow, changing with the date.
+- [Cherry blossom falling on your Mac desktop](https://skydriftmac.app/cherry-blossom-on-mac/): Sakura petals that flutter down and settle along the bottom of the screen.
+- [Autumn leaves falling on your Mac desktop](https://skydriftmac.app/autumn-leaves-on-mac/): Eight kinds of painted leaves that tumble down and gather at the bottom of the screen.
+- [Snow on your Mac only when it's snowing outside](https://skydriftmac.app/snow-when-it-snows-outside/): Your desktop snows when the forecast says snow, and stops when it stops.
+
+## Guides and comparisons
+
+- [How to make it snow on your Mac desktop](https://skydriftmac.app/how-to-make-it-snow-on-mac/): Step by step, from download to snow settling on your windows, plus the free options.
+- [The best snow apps for Mac in 2026](https://skydriftmac.app/best-snow-apps-for-mac-2026/): Eleven Mac snow apps, checked on their own pages, with who each one suits.
+- [SkyDrift and the other Mac snow apps](https://skydriftmac.app/alternatives/): Side-by-side comparisons with five other Mac snow apps.
+- [SkyDrift vs CozyMac](https://skydriftmac.app/alternatives/cozymac/): Both $9.99 and sold direct. Scenes and Windows vs 2 Macs and call fading.
+- [SkyDrift vs Weatherling](https://skydriftmac.app/alternatives/weatherling/): Weatherling is cheaper with fog and thunder; SkyDrift adds the Dock, seasons, toys and call fading.
+- [SkyDrift vs SnowWall](https://skydriftmac.app/alternatives/snowwall/): SnowWall is free to start and needs macOS 26; SkyDrift runs on macOS 14 and fades during calls.
+- [SkyDrift vs Wonderfall](https://skydriftmac.app/alternatives/wonderfall/): Wonderfall is $3.99 with custom images; SkyDrift adds the Dock, toys and call fading.
+- [SkyDrift vs Snow Focus](https://skydriftmac.app/alternatives/snow-focus/): Snow Focus is free and runs on macOS 13; SkyDrift adds the Dock, seasons, toys and call fading.
+
+## Optional
+
+- [Full text of every page](https://skydriftmac.app/llms-full.txt): all pages above as plain text in one file
+- [Support](https://skydriftmac.app/support): licences, moving to a new Mac, common questions
+- [Privacy](https://skydriftmac.app/privacy): what the app and the site collect
