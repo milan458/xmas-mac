@@ -112,23 +112,39 @@ final class Wallpapers: ObservableObject {
         defaults.removeObject(forKey: Key.current)
     }
 
-    /// A small picture of the scene for the menu.
-    func thumbnail(for id: String) -> NSImage? {
-        if let cached = thumbnails[id] { return cached }
+    /// A picture of the scene `width` points wide: 48 for the menu, larger for Settings.
+    func thumbnail(for id: String, width: CGFloat = 48) -> NSImage? {
+        let key = "\(id)@\(Int(width))"
+        if let cached = thumbnails[key] { return cached }
         guard let url = sourceURL(for: id), let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: 96,
+            kCGImageSourceThumbnailMaxPixelSize: Int(width * 2),
         ]
         guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        let image = NSImage(cgImage: cg, size: NSSize(width: 48, height: 27))
-        thumbnails[id] = image
+        let image = NSImage(cgImage: cg, size: NSSize(width: width, height: width * CGFloat(cg.height) / CGFloat(cg.width)))
+        thumbnails[key] = image
         return image
+    }
+
+    /// On launch: a desktop still showing an older copy of a scene gets the one in this version
+    /// (sharper pictures arrive with the update). A desktop the user has changed is left alone.
+    func upgradeInstalledCopies() {
+        guard let id = current, let source = sourceURL(for: id), let target = try? installedCopy(of: source, id: id) else { return }
+        for screen in NSScreen.screens {
+            guard let shown = NSWorkspace.shared.desktopImageURL(for: screen),
+                  shown.path.hasPrefix(Wallpapers.folder.path), shown.standardizedFileURL != target.standardizedFileURL,
+                  shown.lastPathComponent == "\(id).jpg" || shown.lastPathComponent.hasPrefix("\(id)-") else { continue }
+            try? NSWorkspace.shared.setDesktopImageURL(target, for: screen, options: [
+                .imageScaling: NSImageScaling.scaleProportionallyUpOrDown.rawValue,
+                .allowClipping: true,
+            ])
+        }
     }
 
     // MARK: Files
 
-    private static var folder: URL {
+    static var folder: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("SkyDrift/Wallpapers", isDirectory: true)
     }
@@ -142,9 +158,18 @@ final class Wallpapers: ObservableObject {
     private func installedCopy(of source: URL, id: String) throws -> URL {
         let manager = FileManager.default
         try manager.createDirectory(at: Wallpapers.folder, withIntermediateDirectories: true)
-        let target = Wallpapers.folder.appendingPathComponent("\(id).jpg")
+        // The size is in the name: a scene that changes in an update gets a new file, so macOS
+        // (which caches desktop pictures by path) shows the new one.
+        let size = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let target = Wallpapers.folder.appendingPathComponent("\(id)-\(size).jpg")
         if !manager.fileExists(atPath: target.path) {
             try manager.copyItem(at: source, to: target)
+            // Older copies of this scene are no longer needed.
+            let others = (try? manager.contentsOfDirectory(at: Wallpapers.folder, includingPropertiesForKeys: nil)) ?? []
+            for other in others where other != target
+                && (other.lastPathComponent == "\(id).jpg" || other.lastPathComponent.hasPrefix("\(id)-")) {
+                try? manager.removeItem(at: other)
+            }
         }
         return target
     }

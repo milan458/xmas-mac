@@ -175,6 +175,9 @@ Each step ends with something that can be screen-recorded.
       those combinations, so no Accessibility or Input Monitoring permission.
     - Christmas music: four public-domain carols on a music box made in code (`Jingles`, `MusicBox`), shuffled,
       paused with the snow in calls and full-screen video.
+    - Settings > Scenes: the twelve scenes as wallpaper with one click, and the screen saver installed, updated,
+      started and removed from there. macOS keeps choosing the active screen saver to System Settings, which
+      the tab opens. Scenes upscaled to 5440x3072 (docs/assets.md).
     - Not done yet: intensity above Blizzard and weather presets; the campfire on the Dock.
 
 ## 8. How to judge "refined enough"

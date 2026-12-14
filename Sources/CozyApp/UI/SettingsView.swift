@@ -19,6 +19,8 @@ struct SettingsView: View {
                 .tabItem { Label("Folders", systemImage: "folder") }
             ToySettings(settings: settings)
                 .tabItem { Label("Toys", systemImage: "snowflake") }
+            SceneSettings()
+                .tabItem { Label("Scenes", systemImage: "photo.on.rectangle") }
             HolidaySettings(settings: settings)
                 .tabItem { Label("Holidays", systemImage: "star") }
         }
@@ -417,9 +419,133 @@ private struct ToySettings: View {
     }
 }
 
+/// The painted scenes: on the desktop as wallpaper, and in the screen saver.
+private struct SceneSettings: View {
+    @ObservedObject private var wallpapers = Wallpapers.shared
+    @ObservedObject private var saver = ScreenSaverInstaller.shared
+    private let columns = [GridItem(.adaptive(minimum: 120), spacing: 10)]
+
+    var body: some View {
+        Form {
+            Section {
+                if wallpapers.available {
+                    ForEach(Season.allCases, id: \.self) { season in
+                        let scenes = Wallpapers.scenes.filter { $0.season == season }
+                        if !scenes.isEmpty {
+                            Text(season.rawValue.capitalized)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
+                                ForEach(scenes) { scene in
+                                    SceneTile(title: scene.title,
+                                              image: wallpapers.thumbnail(for: scene.id, width: 128),
+                                              isCurrent: wallpapers.current == scene.id) {
+                                        wallpapers.apply(scene.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    HStack {
+                        Button("Your own wallpaper") { wallpapers.restore() }
+                            .disabled(wallpapers.current == nil)
+                        Spacer()
+                        Text(wallpapers.current == nil ? "Your own picture is on the desktop." : "Click another scene to change it.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let error = wallpapers.lastError {
+                        Text(error).font(.caption).foregroundStyle(.red)
+                    }
+                } else {
+                    Text("The scenes are only in the packaged app.").foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Wallpaper")
+            } footer: {
+                Text("Click a scene to put it on the desktop of every display, under the snow. \"Your own wallpaper\" puts back the picture you had.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section {
+                LabeledContent("Status") {
+                    Text(saverStatus)
+                }
+                HStack {
+                    switch saver.state {
+                    case .notInstalled:
+                        Button("Install Screen Saver") { if saver.install() { saver.openSystemSettings() } }
+                    case .outdated:
+                        Button("Update Screen Saver") { saver.install() }
+                    case .installed:
+                        Button("Choose in System Settings…") { saver.openSystemSettings() }
+                        Button("Start Now") { saver.startNow() }
+                    case .unavailable:
+                        EmptyView()
+                    }
+                    Spacer()
+                    if saver.state == .installed || saver.state == .outdated {
+                        Button("Remove") { saver.uninstall() }
+                    }
+                }
+                if let message = saver.message {
+                    Text(message).font(.caption).foregroundStyle(.red)
+                }
+            } header: {
+                Text("Screen saver")
+            } footer: {
+                Text("The same scenes, with snow, petals, fireflies or leaves falling, when your Mac is idle. Install puts it in your Screen Savers; then pick SkyDrift in System Settings (macOS only lets you choose the screen saver there). Its Options… button there chooses the scenes and how often they change. Start Now shows whichever screen saver is chosen.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(minHeight: 520)
+        .onAppear { saver.refresh() }
+    }
+
+    private var saverStatus: String {
+        switch saver.state {
+        case .unavailable: return "Only in the packaged app"
+        case .notInstalled: return "Not installed"
+        case .outdated: return "An older version is installed"
+        case .installed: return "Installed"
+        }
+    }
+}
+
+private struct SceneTile: View {
+    let title: String
+    let image: NSImage?
+    let isCurrent: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 4) {
+                Group {
+                    if let image {
+                        Image(nsImage: image).resizable().aspectRatio(16 / 9, contentMode: .fill)
+                    } else {
+                        Rectangle().fill(.quaternary).aspectRatio(16 / 9, contentMode: .fit)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(isCurrent ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isCurrent ? 3 : 1)
+                )
+                Text(title)
+                    .font(.caption)
+                    .lineLimit(1)
+                    .foregroundStyle(isCurrent ? .primary : .secondary)
+            }
+        }
+        .buttonStyle(.plain)
+        .help(isCurrent ? "On your desktop now" : "Put \(title) on the desktop")
+    }
+}
+
 private struct HolidaySettings: View {
     @ObservedObject var settings: AppSettings
-    @State private var saverMessage: String?
 
     var body: some View {
         Form {
@@ -441,31 +567,9 @@ private struct HolidaySettings: View {
                     Button("Notch snow puff") { AppActions.shared.perform(.previewNotchPuff) }
                 }
             }
-            Section {
-                HStack {
-                    Button("Install Screen Saver…", action: installSaver)
-                    Spacer()
-                }
-                if let saverMessage {
-                    Text(saverMessage).font(.caption).foregroundStyle(.secondary)
-                }
-            } header: {
-                Text("Screen saver")
-            } footer: {
-                Text("Painted scenes with snow, petals, fireflies or leaves when your Mac is idle. macOS asks to install it; then pick it in System Settings > Screen Saver, and click Options… there to choose the scenes and how often they change.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
         }
         .formStyle(.grouped)
         .frame(minHeight: 300)
     }
 
-    private func installSaver() {
-        guard let url = Bundle.main.url(forResource: "SkyDrift", withExtension: "saver") else {
-            saverMessage = "The screen saver is only in the packaged app (scripts/bundle.sh)."
-            return
-        }
-        NSWorkspace.shared.open(url)
-        saverMessage = "Follow the prompt to install it."
-    }
 }

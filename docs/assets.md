@@ -98,6 +98,11 @@ name starts with the season. Shared prefix: "Cinematic painterly matte painting,
 | `autumn_lane` | country lane under red and gold trees at golden hour |
 | `autumn_farm` | farmhouse with pumpkins under a harvest moon |
 
+Upscaled 14 Dec 2026 (owner chose 2x after a 2x/3x side by side): Topaz Image Upscale, High Fidelity V3, 2x,
+from 2720x1536 to 5440x3072, saved as JPEG quality 88 (about 2.5 MB each, 30.5 MB for the twelve). 485 credits
+a scene; with the 3x sample, 6,790 credits in all. Sharp on every Mac display up to 5K; Pro Display XDR (6K)
+scales them up slightly.
+
 ### Sixth batch: winter toys (736 credits, over the 470 approved)
 
 Five sheets (Seedream, 2K 16:9), 14 Dec 2026, for the toys in `PlaySystem`. The owner approved up to 470

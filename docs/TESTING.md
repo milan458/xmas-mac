@@ -219,6 +219,16 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
       No permission prompt. Settings > Toys > Keyboard shortcuts off: none of them do anything.
 - [ ] Activity Monitor with all of these running: CPU stays close to what it is with snow alone.
 
+## 12c. Scenes tab (wallpaper and screen saver)
+
+- [ ] Settings > Scenes: twelve scene pictures by season. Click one: it is on the desktop of every display and has
+      a blue outline. "Your own wallpaper" puts your picture back.
+- [ ] On a Retina display the desktop scene is sharp (5440 px wide), not soft.
+- [ ] Screen saver, not installed: Install Screen Saver puts it in ~/Library/Screen Savers with no prompt and opens
+      System Settings > Screen Saver, where SkyDrift is in the list. Pick it, then Start Now in SkyDrift shows it.
+- [ ] Install an older build's saver, then launch this build: the status says Installed (it was updated at launch),
+      and the saver shows the sharp scenes. Remove moves it to the Bin.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash
