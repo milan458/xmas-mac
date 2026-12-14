@@ -116,7 +116,7 @@ entitlement, so this follows the same pattern.
 | Checkout, 2 Macs | https://dodo.pe/skydrift-2-macs | then back to https://skydriftmac.app/thanks |
 | Checkout, Family Pack | https://dodo.pe/skydrift-family | then back to https://skydriftmac.app/thanks |
 
-The licence email says: "Open SkyDrift from the snowflake in your menu bar, click Enter Licence Key, and
+The licence email says: "Open SkyDrift from its icon in your menu bar, click Enter Licence Key, and
 paste this key. Need help? business@inertiaprojects.info"
 
 Owner, to check test mode: open a checkout link, pay with card 4242 4242 4242 4242 (any future date,

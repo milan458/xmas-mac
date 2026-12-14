@@ -21,6 +21,8 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/CozyApp" "$APP/Contents/MacOS/$APP_NAME"
 # Finished pictures and clips (docs/assets.md). Loaded from Contents/Resources/Toys.
 cp -R Sources/CozyApp/Resources/Toys "$APP/Contents/Resources/Toys"
+# App icon, made by design/logo (brand.py, render.js, pack.py).
+cp Packaging/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 sed -e "s/__APP_NAME__/${APP_NAME}/g" \
     -e "s/__BUNDLE_ID__/${BUNDLE_ID}/g" \
     -e "s/__VERSION__/${VERSION}/g" \
