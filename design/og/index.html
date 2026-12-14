@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>SkyDrift share image</title>
 <!-- The 1200 x 630 image X, iMessage and others show for a skydriftmac.app link: one of the site's
-     scenes with the SkyDrift name in the middle. #<scene> picks the scene, e.g. #winter_village.
+     scenes with the SkyDrift name in the middle. #<scene> picks the scene, e.g. #winter_village, or a file next to this page such as #village-lights-1.jpg.
      Render: node design/og/render.js (mocks) or node design/og/render.js <scene> (writes site/assets/img/og.jpg). -->
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -22,7 +22,7 @@ canvas.snow { position: absolute; inset: 0; }
 <div class="name"><img src="../logo/final/skydrift-logo-white.svg" alt="SkyDrift"></div>
 <script>
 const scene = (location.hash || '#winter_village').slice(1);
-const src = scene.startsWith('file:') ? scene.slice(5) : `../../site/assets/img/scenes/${scene}-1920.webp`;
+const src = scene.startsWith('file:') ? scene.slice(5) : scene.includes('.') ? scene : `../../site/assets/img/scenes/${scene}-1920.webp`;
 document.getElementById('bg').style.backgroundImage = `url("${src}")`;
 // Medium snow, seeded so every render is the same: far flakes small and faint, near ones larger and soft.
 let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
