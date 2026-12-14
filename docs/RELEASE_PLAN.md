@@ -127,7 +127,10 @@ disabled.
 
 Live products, from the owner (14 Dec 2026): `pdt_0Nu3uEIG4IaBDBlscnsF0` SkyDrift · 2 Macs,
 `pdt_0Nu3uEEN53MWUJ5Qkht3J` Family Pack (6 Macs). In `LicenceMode.live.products`. A build made with
-`licence_mode: live` accepts only these.
+`licence_mode: live` accepts only these. Live checkouts (on the site since 14 Dec 2026, returning to
+https://skydriftmac.app/thanks):
+`https://checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0?quantity=1` (2 Macs) and
+`https://checkout.dodopayments.com/buy/pdt_0Nu3uEEN53MWUJ5Qkht3J?quantity=1` (Family Pack).
 
 As first planned:
 
