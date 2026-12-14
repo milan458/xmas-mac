@@ -868,16 +868,21 @@ final class PlaySystem {
             }
         }
 
-        // Under the menu bar, leaving the notch (and the stockings under it) clear.
+        // Under the menu bar, leaving the notch (and the stockings under it) clear. When the front window on
+        // this screen is full screen the menu bar is hidden, so they hang from the very top of the screen,
+        // which is that window's top edge. (visibleFrame keeps the menu bar's room even then.)
+        let windows = snapshot.windows
+        let frontHere = windows.first { $0.layer == 0 && $0.frame.midX >= screen.minX && $0.frame.midX < screen.maxX }
+        let fullScreen = frontHere.map { PlaySystem.coversScreen($0.frame, screen) } ?? false
         let notch = ExtrasSystem.notchEdge(of: ns)
-        let menuY = Double(ns.visibleFrame.maxY)
+        let menuY = fullScreen ? Double(screen.maxY) : Double(ns.visibleFrame.maxY)
         hang(edgeMinX: Double(screen.minX), edgeY: menuY, width: Double(screen.width),
              key: "menu\(index)-\(Int(screen.width))", maxHeight: 64) { x in
             x > notch.minX - 30 && x < notch.maxX + 30
         }
 
-        // Along the top of the front windows on this screen.
-        let windows = snapshot.windows
+        // Along the top of the front windows on this screen. A window whose top is at the menu bar (zoomed,
+        // or full screen) already has the row above.
         var hung = 0
         for (i, window) in windows.enumerated() where window.layer == 0 {
             guard hung < 3 else { break }
@@ -892,6 +897,12 @@ final class PlaySystem {
                 return front.contains { $0.contains(point) }
             }
         }
+    }
+
+    /// True when a window fills the screen: a full-screen app, whose Space hides the menu bar.
+    static func coversScreen(_ frame: CGRect, _ screen: CGRect) -> Bool {
+        frame.minX <= screen.minX + 1 && frame.maxX >= screen.maxX - 1 &&
+            frame.minY <= screen.minY + 1 && frame.maxY >= screen.maxY - 1
     }
 
     private func appendRope(now: CFTimeInterval, textures: TextureLibrary, local: (SIMD2<Double>) -> SIMD2<Float>,
