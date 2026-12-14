@@ -111,7 +111,7 @@ def topbar():
 <header class="top">
   <a class="word" href="/">{word_mark("wm-top")}SkyDrift</a>
   <nav aria-label="Main">{links}</nav>
-  <a class="top-buy" href="{BUY_H}">Buy · $9.99</a>
+  <a class="top-buy" href="/download">Download SkyDrift</a>
 </header>
 """
 
