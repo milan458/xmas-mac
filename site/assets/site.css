@@ -242,7 +242,8 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 62ch; }
 .page-sky { background-image: var(--sky); }
 .page .page-card { max-width: 880px; }
 .crumbs { max-width: 880px; margin: 0 0 14px; font-size: 14px; color: var(--ink-3); }
-.crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.crumbs li { margin: 0 !important; padding: 0; line-height: 1.4; }
 .crumbs li + li::before { content: "›"; margin-right: 8px; color: var(--ink-3); }
 .crumbs a { color: var(--ink-2); text-decoration: none; }
 .crumbs a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
