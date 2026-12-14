@@ -137,9 +137,9 @@ jobs:
           echo "$SPARKLE"
 
           if [ -n "$R2_ACCOUNT_ID" ]; then
-            ACCOUNT="$(printf '%s' "$R2_ACCOUNT_ID" | tr -d '[:space:]' | sed -E 's#^https?://##; s#\.r2\.cloudflarestorage\.com.*$##; s#/.*$##')"
+            ACCOUNT="$(printf '%s' "$R2_ACCOUNT_ID" | tr -d '[:space:]' | sed -E 's#^https?://##; s#\.r2\.cloudflarestorage\.com.*$##; s#/.*$##' | LC_ALL=C tr -cd '0-9a-fA-F')"
             if ! [[ "$ACCOUNT" =~ ^[0-9a-fA-F]{32}$ ]]; then
-              echo "::error::R2_ACCOUNT_ID should be the 32-character account ID from the R2 overview page (it has ${#ACCOUNT} characters after tidying)."
+              echo "::error::R2_ACCOUNT_ID should be the 32-character account ID from the R2 overview page (it has ${#ACCOUNT} letters and digits; Cloudflare account IDs have 32)."
               exit 1
             fi
             ENDPOINT="https://${ACCOUNT}.r2.cloudflarestorage.com"
