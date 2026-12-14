@@ -229,6 +229,15 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
 - [ ] Install an older build's saver, then launch this build: the status says Installed (it was updated at launch),
       and the saver shows the sharp scenes. Remove moves it to the Bin.
 
+## 12d. Icicles over full-screen apps, and updates
+
+- [ ] Put Chrome (or any app) in full screen: the icicles hang from the very top edge of the screen, not a
+      menu bar's height below it. Leave full screen: they are back under the menu bar.
+- [ ] Notarised build: Settings > General > Updates shows the version and Check for Updates…; the arrow in the
+      panel's footer does the same. With no newer release it says you are up to date.
+- [ ] Install release N, publish N+1 (Run workflow again with a higher version), then Check for Updates: Sparkle
+      shows the notes from WhatsNew.json, installs, and SkyDrift reopens as N+1.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

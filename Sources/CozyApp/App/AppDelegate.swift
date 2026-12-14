@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         FolderIcons.shared.start()
         // An installed screen saver and a scene on the desktop follow the app's updates.
         ScreenSaverInstaller.shared.updateIfInstalled()
+        Updater.shared.start()
         Wallpapers.shared.upgradeInstalledCopies()
         guard let manager = OverlayManager(settings: .shared, conditions: .shared) else {
             NSLog("SkyDrift: Metal is unavailable, snow is disabled")

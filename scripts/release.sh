@@ -10,8 +10,8 @@
 #   NOTARY_KEY_PATH (the .p8 file), NOTARY_KEY_ID, NOTARY_ISSUER_ID
 # Optional: BUNDLE_ID, VERSION, BUILD_NUMBER (passed to bundle.sh).
 #
-# Licence checks and the update feed (Sparkle) are still to come (docs/RELEASE_PLAN.md); this script
-# only signs and notarises what bundle.sh builds.
+# Optional: SPARKLE_PUBLIC_KEY, so the app can update itself (bundle.sh). Signing the update and the
+# appcast happen in .github/workflows/release.yml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -2,8 +2,12 @@ name: Release
 
 # Signed and notarised SkyDrift.app and SkyDrift.dmg, from the Actions tab (Run workflow) or a v* tag.
 # Needs the repository secrets in docs/RELEASE_PLAN.md: DEVELOPER_ID_P12, DEVELOPER_ID_P12_PASSWORD,
-# NOTARY_KEY_P8, NOTARY_KEY_ID, NOTARY_ISSUER_ID. The result is attached to the run; uploading it to
-# download.skydriftmac.app comes later.
+# NOTARY_KEY_P8, NOTARY_KEY_ID, NOTARY_ISSUER_ID.
+#
+# Updates (Sparkle): with SPARKLE_PRIVATE_KEY set, the app carries the matching public key, the DMG is
+# signed for Sparkle, published (to R2 at download.skydriftmac.app when the R2_* secrets are set, else
+# as a GitHub release), and site/appcast.xml gets the new entry, committed to the default branch so
+# Cloudflare publishes it. Without SPARKLE_PRIVATE_KEY the build has no updater and nothing is published.
 
 on:
   workflow_dispatch:
@@ -16,7 +20,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write   # to commit site/appcast.xml and make the GitHub release
 
 jobs:
   release:
@@ -68,6 +72,21 @@ jobs:
           printf '%s' "$P8" | base64 --decode > "$RUNNER_TEMP/notary_key.p8"
           echo "NOTARY_KEY_PATH=$RUNNER_TEMP/notary_key.p8" >> "$GITHUB_ENV"
 
+      - name: Update key
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+            echo "::warning::SPARKLE_PRIVATE_KEY is not set: this build will not update itself and nothing is published."
+            exit 0
+          fi
+          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle_key"
+          PUBLIC="$(swift scripts/sparkle_public_key.swift "$RUNNER_TEMP/sparkle_key")"
+          echo "Sparkle public key: $PUBLIC"
+          echo "SPARKLE_KEY_PATH=$RUNNER_TEMP/sparkle_key" >> "$GITHUB_ENV"
+          echo "SPARKLE_PUBLIC_KEY=$PUBLIC" >> "$GITHUB_ENV"
+
       - name: Test
         run: swift test
 
@@ -88,8 +107,63 @@ jobs:
           path: build/SkyDrift.dmg
           if-no-files-found: error
 
+      - name: Publish the update
+        if: env.SPARKLE_KEY_PATH != ''
+        env:
+          VERSION: ${{ github.event.inputs.version || github.ref_name }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION#v}"
+          NAME="SkyDrift-${VERSION}.dmg"
+          cp build/SkyDrift.dmg "build/$NAME"
+          SIGN_UPDATE="$(find .build/artifacts -type f -name sign_update -perm -u+x | head -1)"
+          if [ -z "$SIGN_UPDATE" ]; then
+            curl -fsSL -o "$RUNNER_TEMP/sparkle.tar.xz" \
+              https://github.com/sparkle-project/Sparkle/releases/download/2.6.4/Sparkle-2.6.4.tar.xz
+            mkdir -p "$RUNNER_TEMP/sparkle" && tar -xf "$RUNNER_TEMP/sparkle.tar.xz" -C "$RUNNER_TEMP/sparkle"
+            SIGN_UPDATE="$RUNNER_TEMP/sparkle/bin/sign_update"
+          fi
+          SPARKLE="$("$SIGN_UPDATE" --ed-key-file "$SPARKLE_KEY_PATH" "build/$NAME")"
+          echo "$SPARKLE"
+
+          if [ -n "$R2_ACCOUNT_ID" ]; then
+            ENDPOINT="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+            aws s3 cp "build/$NAME" "s3://skydrift-downloads/$NAME" --endpoint-url "$ENDPOINT"
+            aws s3 cp "build/$NAME" "s3://skydrift-downloads/SkyDrift.dmg" --endpoint-url "$ENDPOINT"
+            URL="https://download.skydriftmac.app/$NAME"
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "SkyDrift $VERSION" \
+              --notes "SkyDrift $VERSION (build $BUILD_NUMBER)." || true
+          else
+            echo "::warning::R2 is not set up; the update is published as a GitHub release."
+            gh release create "v$VERSION" "build/$NAME" --target "$GITHUB_SHA" --title "SkyDrift $VERSION" \
+              --notes "SkyDrift $VERSION (build $BUILD_NUMBER)." \
+              || gh release upload "v$VERSION" "build/$NAME" --clobber
+            URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/${NAME}"
+          fi
+
+          # The feed lives in the site; commit it to the default branch, which Cloudflare publishes.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin "$DEFAULT_BRANCH"
+            git checkout -B "$DEFAULT_BRANCH" "origin/$DEFAULT_BRANCH"
+            python3 scripts/appcast.py --version "$VERSION" --build "$BUILD_NUMBER" --url "$URL" --sparkle "$SPARKLE"
+            git add site/appcast.xml
+            git commit -m "Appcast: SkyDrift $VERSION (build $BUILD_NUMBER)"
+            if git push origin "$DEFAULT_BRANCH"; then break; fi
+            [ "$attempt" = 3 ] && exit 1
+            git reset --hard "origin/$DEFAULT_BRANCH"
+          done
+
       - name: Clean up
         if: always()
         run: |
           [ -n "${KEYCHAIN:-}" ] && security delete-keychain "$KEYCHAIN" || true
-          rm -f "$RUNNER_TEMP/notary_key.p8" "$RUNNER_TEMP/developer_id.p12"
+          rm -f "$RUNNER_TEMP/notary_key.p8" "$RUNNER_TEMP/developer_id.p12" "$RUNNER_TEMP/sparkle_key"

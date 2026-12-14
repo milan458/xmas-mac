@@ -217,6 +217,14 @@ struct MenuPanel: View {
                 Button("Copy Diagnostics") { Diagnostics.copyToPasteboard() }
                     .help("Copies screen, Dock and window-position details (no window titles or contents) for bug reports.")
                 Spacer()
+                if Updater.shared.isAvailable {
+                    Button {
+                        Updater.shared.checkForUpdates()
+                    } label: {
+                        Image(systemName: "arrow.down.circle")
+                    }
+                    .help("Check for Updates…")
+                }
                 Button("Quit") { NSApp.terminate(nil) }
                     .keyboardShortcut("q")
             }

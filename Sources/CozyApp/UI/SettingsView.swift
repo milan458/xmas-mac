@@ -31,6 +31,7 @@ struct SettingsView: View {
 
 private struct GeneralSettings: View {
     @ObservedObject var settings: AppSettings
+    @ObservedObject private var updater = Updater.shared
     @State private var openAtLogin = LoginItem.isEnabled
     @State private var loginError: String?
 
@@ -78,6 +79,35 @@ private struct GeneralSettings: View {
                         Text("A quick pointer parts the falling snow; resting it on the drift melts a dip.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                }
+            }
+            Section("Updates") {
+                if updater.isAvailable {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("SkyDrift \(updater.currentVersion)")
+                            if let checked = updater.lastChecked {
+                                Text("Last checked \(checked.formatted(.relative(presentation: .named))).")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Button("Check for Updates…") { updater.checkForUpdates() }
+                            .disabled(!updater.canCheck)
+                    }
+                    Toggle("Check for updates automatically", isOn: Binding(
+                        get: { updater.automaticallyChecks }, set: { updater.automaticallyChecks = $0 }))
+                    Toggle(isOn: Binding(get: { updater.automaticallyDownloads },
+                                         set: { updater.automaticallyDownloads = $0 })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Download and install updates automatically")
+                            Text("Installed the next time SkyDrift quits.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .disabled(!updater.automaticallyChecks)
+                } else {
+                    Text("SkyDrift \(updater.currentVersion). This build does not update itself.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             Section("Sound") {

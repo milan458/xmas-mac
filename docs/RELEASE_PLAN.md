@@ -150,6 +150,27 @@ and the website then switch to the live ids.
 
 Sparkle is the standard for apps sold outside the App Store.
 
+**Built 14 Dec 2026.** `Sources/CozyApp/System/Updater.swift`; Settings > General > Updates (Check for
+Updates…, check automatically, download and install automatically) and an arrow button in the panel's
+footer. `bundle.sh` embeds and signs `Sparkle.framework`; `SUFeedURL` is
+`https://skydriftmac.app/appcast.xml` and `SUPublicEDKey` comes from the `SPARKLE_PRIVATE_KEY` secret
+(CI derives it with `scripts/sparkle_public_key.swift`). The release workflow signs the DMG with
+`sign_update`, publishes it (R2 when the `R2_*` secrets exist, else a GitHub release) and commits the
+entry to `site/appcast.xml` with `scripts/appcast.py`, notes from `Packaging/WhatsNew.json`.
+
+**Owner, once, on the Mac** (makes the key, keeps it in your login keychain as the backup):
+
+    cd ~/Downloads
+    curl -LO https://github.com/sparkle-project/Sparkle/releases/download/2.6.4/Sparkle-2.6.4.tar.xz
+    mkdir -p sparkle && tar -xf Sparkle-2.6.4.tar.xz -C sparkle
+    ./sparkle/bin/generate_keys
+    ./sparkle/bin/generate_keys -x sparkle_private_key.txt && pbcopy < sparkle_private_key.txt && rm sparkle_private_key.txt
+
+Then GitHub > the repo > Settings > Secrets and variables > Actions > New repository secret, name
+`SPARKLE_PRIVATE_KEY`, paste. Never lose this key: without it no installed copy can be updated.
+
+Plan as written before it was built:
+
 - Added as a Swift package. `bundle.sh` copies `Sparkle.framework` into `Contents/Frameworks` and signs
   it before the app.
 - One EdDSA key pair (Sparkle's `generate_keys`): the public key goes in Info.plist (`SUPublicEDKey`),
