@@ -5,9 +5,12 @@ struct CozyAppMain: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     var body: some Scene {
-        // The menu bar icon is an SF Symbol, which macOS treats as a single-colour template image.
-        MenuBarExtra("SkyDrift", systemImage: "snowflake") {
+        // The menu bar icon is the SkyDrift mark, a template image that macOS tints for the menu bar.
+        MenuBarExtra {
             MenuPanel(settings: .shared, conditions: .shared)
+        } label: {
+            Image(nsImage: MenuBarIcon.image)
+                .accessibilityLabel("SkyDrift")
         }
         .menuBarExtraStyle(.window)
 
