@@ -138,3 +138,14 @@ photographic sky. The weather canvas is fixed above the content (`z-index: 2`, n
 - Image provenance: scenes and toys are the app's own assets (`Assets/SaverScenes`,
   `Sources/CozyApp/Resources/Toys`), resized to WebP; `assets/img/og.jpg` is a screenshot of this page.
   Nothing was generated for the site.
+
+## Christmas dress (December 2026)
+
+From 15 Dec 2026 the home page wears a Christmas theme, picked by the owner from the mocks in `design/xmas`:
+D's stage (the app's tree and gifts in the hero, stockings hung from the nav, Santa's sleigh crossing the sky),
+B's countdown in place of the big "Snow" and 24 advent doors in place of the weather strip, A's fairy lights
+along the top of the page and every card, and C's gift wrap on the price (bow, ribbon, To/From tag, red Buy).
+It lives in `site/assets/xmas.css` and `site/assets/xmas.js`, keyed on `<html data-xmas>` in `site/index.html`;
+`.x-only` elements show only with it, `.x-off` elements hide. `xmas.js` drops the attribute outside December.
+To take it down early, delete `data-xmas` from the `<html>` tag. The advent doors show the four advent pictures
+in rotation; they are not a day-by-day list of what the app delivers.
