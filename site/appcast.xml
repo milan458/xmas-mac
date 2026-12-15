@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.1.1</title>
+      <pubDate>Tue, 15 Dec 2026 08:02:20 GMT</pubDate>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>1.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.1.1</h2><ul><li>Snow on the Dock fits the Dock&#x27;s width better.</li><li>No more line of snow where the Dock would be over full-screen apps.</li><li>The drift at the bottom no longer covers the Dock&#x27;s first and last icons.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.1.1.dmg" length="46360030" type="application/octet-stream" sparkle:edSignature="cNX2dYaIeanSn5v1z09vnKMqy3+EfOgO2z2NhL/HwybvszPGpjFFLkoM14kKhBdLisRLpqDTSlEgMtAu+3UNCQ=="/>
+    </item>
+    <item>
       <title>Version 1.1.0</title>
       <pubDate>Tue, 15 Dec 2026 07:45:34 GMT</pubDate>
       <sparkle:version>7</sparkle:version>
