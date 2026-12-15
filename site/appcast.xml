@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.1.6</title>
+      <pubDate>Tue, 15 Dec 2026 16:31:43 GMT</pubDate>
+      <sparkle:version>14</sparkle:version>
+      <sparkle:shortVersionString>1.1.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.1.6</h2><ul><li>The drift at the bottom now runs right up to the Dock and carries on behind it, with no bare strip either side.</li><li>When the Dock grows or shrinks, the drift beside it stays put.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.1.6.dmg" length="46612791" type="application/octet-stream" sparkle:edSignature="2C8hZo2nM71Qub6iw4RQKCWN8qKFRu8uoSxQzrKn/wX8bFH47VLx/IrgX/87CmLzBt5G/udhVpd+1AZABaGqBA=="/>
+    </item>
+    <item>
       <title>Version 1.1.5</title>
       <pubDate>Tue, 15 Dec 2026 15:13:08 GMT</pubDate>
       <sparkle:version>13</sparkle:version>
