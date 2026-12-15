@@ -31,9 +31,18 @@ final class SettledSnow {
             switch self {
             case .window(let id): return Int(id)
             case .ground(let index): return -1 - index
-            case .dock: return -1000
+            case .dock: return SettledSnow.dockSurfaceID
             }
         }
+    }
+
+    /// The Dock's landing surface id. Window tops use their window id; the bottoms of the screens
+    /// use -1 - screen index.
+    static let dockSurfaceID = -1000
+
+    /// Whether a landing surface is the bottom of a screen.
+    static func isGround(surface id: Int) -> Bool {
+        id < 0 && id > dockSurfaceID
     }
 
     private struct Host {
@@ -122,6 +131,7 @@ final class SettledSnow {
     private var visible: [Key: [Range<Int>]] = [:]
     private var surfaces: [LandingSurface] = []
     private var surfaceKeys: [Int: Key] = [:]
+    private var surfaceVelocities: [Int: SIMD2<Float>] = [:]
     private var chunkSystem = ChunkSystem()
     private var lastChunkStep: CFTimeInterval = 0
     private var rng = SplitMix64(seed: UInt64.random(in: 0...UInt64.max))
@@ -291,6 +301,7 @@ final class SettledSnow {
         var visible: [Key: [Range<Int>]] = [:]
         var surfaces: [LandingSurface] = []
         var surfaceKeys: [Int: Key] = [:]
+        var surfaceVelocities: [Int: SIMD2<Float>] = [:]
         for host in hosts {
             guard let pile = pile(for: host.key) else { continue }
             let runs = EdgeVisibility.visibleCells(
@@ -301,11 +312,13 @@ final class SettledSnow {
             surfaces.append(LandingSurface(id: id, minX: host.minX, y: host.edgeY, cellWidth: Double(pile.cellWidth),
                                            cellCount: pile.heights.count, visible: runs))
             surfaceKeys[id] = host.key
+            if host.velocity != .zero { surfaceVelocities[id] = host.velocity }
         }
         self.hosts = hosts
         self.visible = visible
         self.surfaces = surfaces
         self.surfaceKeys = surfaceKeys
+        self.surfaceVelocities = surfaceVelocities
 
         for (id, fraction) in shaken {
             knockOff(window: id, fraction: fraction)
@@ -473,6 +486,12 @@ final class SettledSnow {
 
     /// Edges a snowball can stand on, and the snow on them.
     var landingSurfaces: [LandingSurface] { surfaces }
+
+    /// How fast a landing surface's window is moving (points per second), as of the latest snapshot.
+    func velocity(surface id: Int) -> SIMD2<Double> {
+        guard let v = surfaceVelocities[id] else { return .zero }
+        return SIMD2(Double(v.x), Double(v.y))
+    }
 
     func snowHeight(surface id: Int, cell: Int) -> Float? {
         guard let key = surfaceKeys[id], let pile = pile(for: key), pile.heights.indices.contains(cell) else { return nil }

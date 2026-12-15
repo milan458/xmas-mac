@@ -287,6 +287,18 @@ Snowballs (panel > Snowball, or Option + sweep through the drift):
 - [ ] Flick a carried ball and let go while moving: it is thrown, and lands where it falls.
 - [ ] Clear while carrying: the ball goes and clicks go through again.
 
+Leaves and petals (Weather > Seasons, season Autumn, then Spring):
+- [ ] About half the leaves falling onto a window top stay on it; the rest fall on to the bottom. Most of those
+      falling onto the Dock stay on its top edge, and none lie over the Dock's icons at the bottom (when the Dock
+      has snow in winter, see section 3).
+- [ ] Drag a window slowly: its leaves ride along. Fling it: they fly off. Put another window over its top:
+      those leaves vanish, and come back when you move it away. Close or minimise it: they fall.
+- [ ] Move the pointer through the leaves on a window top or the Dock: the ones it touches fall, and do not land
+      on that edge again on the way down. Moving along the title bar, just under the top edge, leaves them be.
+- [ ] A quick sweep along the bottom kicks fallen leaves up and along; a slow one does not.
+- [ ] The leaf blower also takes leaves off the Dock's top. Spring petals and blossoms do all of the above too.
+- [ ] Behind-windows mode, or Pile on windows off: leaves only settle on the Dock and the bottom.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash
