@@ -34,8 +34,11 @@ defaults delete app.skydriftmac.skydrift
 
 - [ ] Leave it for 5 minutes. Window tops gain an uneven strip; it is not patchy or blocky.
 - [ ] A window partly covered by another: snow only on the uncovered part of its top edge.
-- [ ] The Dock gets snow along its top, the right width, in the right place (bottom, left and right Dock;
-      magnification on and off; auto-hide on and off). Paste Copy Diagnostics if it is wrong.
+- [ ] The Dock gets snow along its top, the right width, in the right place. The width is an estimate from the
+      Dock's settings, so check it with a few Dock sizes, with apps that are not kept in the Dock opening and
+      quitting (the snow stretches to follow within two seconds), and with recent apps on and off. A Dock on the
+      left or right, or hidden, gets none. If the snow overhangs the Dock's ends or stops well short, send a
+      screenshot of the bottom of the screen and paste Copy Diagnostics.
 - [ ] The bottom of each screen fills with a drift that keeps growing to about 80 pt.
 
 ## 4. Shake and drag (step 3)

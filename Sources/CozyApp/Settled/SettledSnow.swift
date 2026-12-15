@@ -124,6 +124,9 @@ final class SettledSnow {
     private var snapshot = WindowSnapshot.empty
     private var screens: [CGRect] = []
     private var dockEdge: DockGeometry.Edge?
+    private var dockSettings: DockSettings.Reading?
+    private var dockSettingsReadAt: CFTimeInterval = 0
+    private static let dockSettingsInterval: CFTimeInterval = 2
     private var windowPiles: [CGWindowID: WindowEntry] = [:]
     private var groundPiles: [Int: SnowPile] = [:]
     private var dockPile: SnowPile?
@@ -155,16 +158,34 @@ final class SettledSnow {
             screens = frames
             groundPiles.removeAll()
         }
-        dockEdge = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: snapshot.dockWindows)
+        updateDock(force: true)
         rebuild()
     }
 
     func update(snapshot: WindowSnapshot) {
         self.snapshot = snapshot
-        let dock = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: snapshot.dockWindows)
-        if dock?.width != dockEdge?.width || dock?.minX != dockEdge?.minX { dockPile = nil }
-        dockEdge = dock
+        updateDock(force: false)
         rebuild()
+    }
+
+    /// Finds the Dock's top edge again. Its settings and the open apps are read at most every few
+    /// seconds. When the Dock grows or shrinks (an app opens or quits), its snow stretches to fit.
+    private func updateDock(force: Bool) {
+        let now = CACurrentMediaTime()
+        if force || dockSettings == nil || now - dockSettingsReadAt > SettledSnow.dockSettingsInterval {
+            dockSettings = DockSettings.read()
+            dockSettingsReadAt = now
+        }
+        let dock = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: snapshot.dockWindows, settings: dockSettings)
+        if let dock, dockEdge != nil, var pile = dockPile {
+            if dock.width != dockEdge?.width {
+                pile.resize(toWidth: Double(dock.width), anchor: .stretch)
+                dockPile = pile
+            }
+        } else {
+            dockPile = nil
+        }
+        dockEdge = dock
     }
 
     /// Advances falling clumps to `now`. Every screen's renderer calls this each frame; only the

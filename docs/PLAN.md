@@ -69,7 +69,7 @@ Worth building in from the start, because users or rivals point at them:
 - Low Power Mode and Reduce Motion handling.
 - Snow already on the user's windows within seconds of first launch, with no setup screen.
 
-Not verified, needs an engineering test: whether Dock snow can work without the Accessibility permission on current macOS. Four of five rivals ask for it. Try deriving the Dock's frame from `NSScreen.frame` versus `visibleFrame` first.
+Dock snow without the Accessibility permission (four of five rivals ask for it): the Dock's height comes from `NSScreen.frame` versus `visibleFrame`, exactly. Its width cannot be measured: on current macOS the Dock's window in the window list covers the whole screen (Apple Developer Forums thread 747148). So the width is estimated from the Dock's own settings and the open apps (`DockLayout`, `DockSettings`), centred on its screen. The estimate's spacing constants still need checking against a screenshot of a real Dock (docs/TESTING.md, section 3).
 
 Research limits: nothing was installed or run; rival pages were read as text; user feedback was thin (about 25 comments).
 
