@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.1.0",
+    "title": "SkyDrift 1.1",
+    "items": [
+      "Pick up a snowball with the pointer and drop it on a bigger one. Stack three for a snowman as big as its snowballs.",
+      "Move the pointer through the snow on a window top or the Dock and it falls off. A quick sweep kicks up the drift.",
+      "Snow now settles on the Dock on the latest macOS.",
+      "In autumn and spring, leaves and petals settle on window tops and the Dock too, and the pointer knocks them off."
+    ]
+  },
+  {
     "version": "1.0.2",
     "title": "SkyDrift 1.0.2",
     "items": [
