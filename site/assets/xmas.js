@@ -1,4 +1,4 @@
-// Christmas on the home page: the countdown, the advent doors and the fairy lights. See assets/xmas.css.
+// Christmas on the home page: the countdown and the fairy lights. See assets/xmas.css.
 // Outside December it switches itself off, and the page is the year-round one.
 (function () {
   'use strict';
@@ -15,17 +15,24 @@
   // The big word becomes a countdown: sleeps till Christmas, then till New Year.
   const cond = $('#cond'), line = $('.cond-line'), place = $('.place');
   const plural = n => (n === 1 ? 'sleep' : 'sleeps');
-  if (date < 25) {
-    const n = 25 - date;
-    cond.textContent = n;
-    line.textContent = `${plural(n)} till Christmas. It’s already snowing on your Mac.`;
-  } else if (date === 25) {
-    line.textContent = 'on your Mac. Merry Christmas.';
-  } else {
-    const n = 32 - date;
-    cond.textContent = n;
-    line.textContent = `${plural(n)} till New Year. Still snowing on your Mac.`;
+  function countdown() {
+    if (date < 25) {
+      const n = 25 - date;
+      cond.textContent = n;
+      line.textContent = `${plural(n)} till Christmas. It’s already snowing on your Mac.`;
+    } else if (date === 25) {
+      cond.textContent = 'Snow';
+      line.textContent = 'on your Mac. Merry Christmas.';
+    } else {
+      const n = 32 - date;
+      cond.textContent = n;
+      line.textContent = `${plural(n)} till New Year. Still snowing on your Mac.`;
+    }
   }
+  countdown();
+  // The weather strip swaps the big word (assets/site.js); picking Snow again brings the countdown back.
+  const snowBtn = $('.strip button[data-mode="snow"]');
+  if (snowBtn) snowBtn.addEventListener('click', () => setTimeout(countdown, reduced ? 0 : 320));
   const day = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   const s = document.createElement('span'); s.textContent = day;
   place.append(' · ', s);
@@ -48,33 +55,6 @@
        <rect x="51" y="24" width="18" height="18" rx="6" fill="url(#x-sat)"/><rect x="54" y="26" width="7" height="5" rx="2.5" fill="#fff" opacity=".35"/>
      </symbol></defs>`;
   document.body.prepend(defs);
-
-  // Advent: 24 doors in a printed calendar's shuffled order; past days open, today's opens itself.
-  const box = $('.x-doors');
-  if (box) {
-    const today = Math.min(date, 25);
-    const pics = ['advent_robin', 'advent_cocoa', 'advent_fox', 'advent_snowglobe'];
-    const order = [7, 19, 3, 14, 22, 10, 1, 16, 24, 5, 12, 20, 9, 2, 17, 11, 23, 6, 15, 4, 21, 13, 8, 18];
-    order.forEach(n => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'x-door'; b.setAttribute('role', 'listitem');
-      b.classList.add(n < today ? 'is-open' : n === today ? 'is-today' : 'is-shut');
-      b.setAttribute('aria-label', `${n} December${n === today ? ', today' : n < today ? ', opened' : ''}`);
-      if (n <= today) b.innerHTML = `<img src="assets/img/toys/${pics[(n - 1) % pics.length]}.webp" alt="" loading="lazy">`;
-      b.insertAdjacentHTML('beforeend', `<span class="x-leaf" aria-hidden="true">${n}</span>`);
-      b.addEventListener('click', () => {
-        if (n > today) {
-          const left = n - today;
-          b.dataset.tip = `In ${left} ${plural(left)}`;
-          b.classList.remove('is-nope'); void b.offsetWidth; b.classList.add('is-nope');
-          clearTimeout(b._t); b._t = setTimeout(() => { delete b.dataset.tip; }, 1600);
-        } else b.classList.toggle('is-open');
-      });
-      box.append(b);
-    });
-    const t = $('.x-door.is-today');
-    if (t) setTimeout(() => t.classList.add('is-open'), reduced ? 0 : 700);
-  }
 
   // Fairy lights along the top edge of a host: scallops of wire, bulbs hanging from them.
   function lights(host, o = {}) {
@@ -110,7 +90,7 @@
     lights(top, { inset: -10, sag: 10, seg: 150, per: 4, scale: 1.45, top: -8 });
     const buy = $('.buy'), rc = $('.receipt');
     if (buy && rc) lights(buy, { top: rc.offsetTop - 14, inset: 2, sag: 6, seg: 88, per: 3, shift: 1 });
-    $$('.x-advent, .season .glass').forEach((h, i) => lights(h, { inset: 18, sag: 6, seg: 110, per: 3, shift: i, top: -14 }));
+    $$('.strip-card, .season .glass').forEach((h, i) => lights(h, { inset: 18, sag: 6, seg: 110, per: 3, shift: i, top: -14 }));
   };
   hang();
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(hang, 200); });
