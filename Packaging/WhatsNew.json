@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.1.6",
+    "title": "SkyDrift 1.1.6",
+    "items": [
+      "The drift at the bottom now runs right up to the Dock and carries on behind it, with no bare strip either side.",
+      "When the Dock grows or shrinks, the drift beside it stays put."
+    ]
+  },
+  {
     "version": "1.1.5",
     "title": "SkyDrift 1.1.5",
     "items": [

@@ -53,9 +53,11 @@ public enum DockLayout {
     public static let dividerWidth = 0.45
     /// How far the plate reaches past the outer edge of the first and last slot, in slots.
     public static let endPadding = 0.08
-    /// Icons' worth of floor kept clear of the drift either side of an estimated Dock, in case the
-    /// estimate is a tile or two short (a window minimised before SkyDrift started, say).
-    public static let groundMargin = 1.5
+    /// Points either side of an estimated Dock where the drift is not drawn, in case the estimate is a
+    /// little narrow. The drift runs on behind the Dock (it keeps filling there, out of sight), so it
+    /// meets the Dock's sides and stays put when the Dock grows or shrinks; a wide clear margin here
+    /// read as an invisible wall that moved with the Dock (owner, 15 Dec 2026).
+    public static let groundMargin = 4.0
     /// The Dock's height over its icon size, used when the icon size setting is missing.
     public static let heightPerTile = 1.47
 

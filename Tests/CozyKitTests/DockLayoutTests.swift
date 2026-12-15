@@ -64,10 +64,8 @@ final class DockLayoutTests: XCTestCase {
         let dock = DockLayout.Contents(pinned: (1...6).map { "p.\($0)" }, stacks: 1,
                                        running: ["com.apple.finder"] + (1...4).map { "r.\($0)" }, showRecents: false)
         let estimate = DockLayout.width(tileSize: 55, contents: dock)
-        // Without its two minimised windows (59 points each) the estimate is short, and the drift's
-        // margin either side covers them.
+        // Without its two minimised windows (59 points each) the estimate is short.
         XCTAssertEqual(estimate + 2 * 55 * DockLayout.pitch, 922, accuracy: 8)
-        XCTAssertGreaterThanOrEqual(estimate + 2 * 55 * DockLayout.groundMargin, 922)
         // Counted, they fit: 922 points with two, about 1100 with five (owner's screenshots).
         var two = dock
         two.minimised = 2

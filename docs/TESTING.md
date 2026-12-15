@@ -40,7 +40,7 @@ defaults delete app.skydriftmac.skydrift
       left or right, or hidden, gets none. If the snow overhangs the Dock's ends or stops well short, send a
       screenshot of the bottom of the screen and paste Copy Diagnostics.
 - [ ] Minimise a window (yellow button): within a moment the Dock's snow widens by one tile, half at each end,
-      and the gap in the drift follows. Bring it back from the Dock: it narrows again.
+      and covers a little more of the drift. Bring it back from the Dock: it narrows again.
       Try two or three. None of these should widen it: switching desktops or going in and out of a full-screen
       app, hiding an app (Cmd-H), closing a window, switching tabs in Finder or Terminal. Copy Diagnostics shows
       "minimised windows counted" and a log of windows leaving the screen and why each did or did not count.
@@ -48,6 +48,9 @@ defaults delete app.skydriftmac.skydrift
       full-screen app's windows, nothing with more than one desktop); brought back and minimised again they
       count. With "Minimise windows into application icon" on, none count.
 - [ ] The bottom of each screen fills with a drift that keeps growing to about 80 pt.
+- [ ] The drift runs right up to the Dock's sides, as if it carries on behind the Dock: no bare strip either
+      side of the Dock. Minimise a window or quit an app so the Dock grows or shrinks: the drift beside it
+      does not move or change depth; the Dock just covers more or less of it.
 
 ## 4. Shake and drag (step 3)
 
@@ -245,7 +248,7 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
 - [ ] Put Chrome (or any app) in full screen: the icicles hang from the very top edge of the screen, not a
       menu bar's height below it. Leave full screen: they are back under the menu bar.
 - [ ] Chrome in full screen with snow on: no line of snow where the Dock would be, and the drift runs the
-      whole width of the bottom. Leave full screen: the Dock's snow and the gap in the drift come back.
+      whole width of the bottom. Leave full screen: the Dock's snow comes back and the Dock covers the drift again.
 - [ ] Notarised build: Settings > General > Updates shows the version and Check for Updates…; the arrow in the
       panel's footer does the same. With no newer release it says you are up to date.
 - [ ] Install release N, publish N+1 (Run workflow again with a higher version), then Check for Updates: Sparkle

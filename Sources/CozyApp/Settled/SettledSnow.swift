@@ -241,7 +241,11 @@ final class SettledSnow {
         }
 
         for host in hosts {
-            guard let segments = visible[host.key], !segments.isEmpty else { continue }
+            guard var segments = visible[host.key], let pile = pile(for: host.key) else { continue }
+            // The drift keeps filling behind the Dock, so it is the same depth there when the Dock
+            // shrinks (an app quits, a window comes back) and nothing moves.
+            if case .ground = host.key { segments = [0..<pile.heights.count] }
+            guard !segments.isEmpty else { continue }
             let scale: Float
             switch host.key {
             case .window: scale = SettledSnow.windowKind.rateScale
@@ -325,9 +329,9 @@ final class SettledSnow {
             }
             var occluders: [CGRect] = []
             if !behindWindows, let dock = shownDock {
-                // An estimated Dock can be a little wider than the estimate (minimised windows sit in it
-                // too), so the drift keeps clear of a margin either side rather than covering its ends.
-                let margin = dock.estimated ? dock.tileSize * CGFloat(DockLayout.groundMargin) : 0
+                // The drift runs on behind the Dock: it is hidden only where the Dock is (a few points
+                // more for an estimate), and meets its sides.
+                let margin = dock.estimated ? CGFloat(DockLayout.groundMargin) : 0
                 occluders.append(CGRect(x: dock.minX - margin, y: screen.minY, width: dock.width + 2 * margin,
                                         height: dock.y - screen.minY))
             }
