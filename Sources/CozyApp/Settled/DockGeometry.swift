@@ -15,6 +15,8 @@ enum DockGeometry {
         var y: CGFloat
         /// Worked out from the Dock's settings rather than measured from its window.
         var estimated = false
+        /// The icon size the estimate used, points.
+        var tileSize: CGFloat = 0
     }
 
     static func topEdge(screens: [NSScreen], dockWindows: [CGRect], settings: DockSettings.Reading?) -> Edge? {
@@ -32,7 +34,8 @@ enum DockGeometry {
             let tile = settings.tileSize ?? DockLayout.tileSize(dockHeight: Double(inset))
             let edge = DockLayout.edge(screenMinX: Double(frame.minX), screenWidth: Double(frame.width),
                                        tileSize: tile, contents: settings.contents)
-            return Edge(minX: CGFloat(edge.minX), width: CGFloat(edge.width), y: screen.visibleFrame.minY, estimated: true)
+            return Edge(minX: CGFloat(edge.minX), width: CGFloat(edge.width), y: screen.visibleFrame.minY, estimated: true,
+                        tileSize: CGFloat(tile))
         }
         return nil
     }

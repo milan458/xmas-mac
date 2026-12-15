@@ -46,6 +46,10 @@ public enum DockLayout {
     /// Kept on the small side: snow stopping just short of the Dock's end looks right, snow
     /// hanging in the air past it does not.
     public static let endPadding = 0.12
+    /// Icons' worth of floor kept clear of the drift either side of an estimated Dock. Minimised
+    /// windows also sit in the Dock (unless they go into their app's icon), and nothing says how
+    /// many there are without a permission, so the Dock can be a tile or two wider than the estimate.
+    public static let groundMargin = 1.5
     /// The Dock's height over its icon size, used when the icon size setting is missing.
     public static let heightPerTile = 1.2
 

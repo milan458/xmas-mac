@@ -293,7 +293,15 @@ final class SettledSnow {
         }
 
         // The Dock's top edge, when its width is known.
-        if let dock = dockEdge {
+        // A full-screen app on the Dock's screen hides the Dock: no snow on its edge, and the drift closes
+        // up where it was. The Dock's snow is kept for when it shows again.
+        let shownDock = dockEdge.flatMap { dock -> DockGeometry.Edge? in
+            let centre = dock.minX + dock.width / 2
+            guard let screen = screens.first(where: { $0.minX <= centre && centre < $0.maxX }) else { return dock }
+            let hidden = windows.contains { $0.layer == 0 && PlaySystem.coversScreen($0.frame, screen) }
+            return hidden ? nil : dock
+        }
+        if let dock = shownDock {
             if dockPile == nil {
                 let kind = SettledSnow.dockKind
                 dockPile = SnowPile(width: Double(dock.width), maxHeight: kind.maxHeight,
@@ -312,8 +320,12 @@ final class SettledSnow {
                                               cornerRadius: kind.cornerRadius, seed: UInt64(index) + 0x6A0)
             }
             var occluders: [CGRect] = []
-            if !behindWindows, let dock = dockEdge {
-                occluders.append(CGRect(x: dock.minX, y: screen.minY, width: dock.width, height: dock.y - screen.minY))
+            if !behindWindows, let dock = shownDock {
+                // An estimated Dock can be a little wider than the estimate (minimised windows sit in it
+                // too), so the drift keeps clear of a margin either side rather than covering its ends.
+                let margin = dock.estimated ? dock.tileSize * CGFloat(DockLayout.groundMargin) : 0
+                occluders.append(CGRect(x: dock.minX - margin, y: screen.minY, width: dock.width + 2 * margin,
+                                        height: dock.y - screen.minY))
             }
             hosts.append(Host(key: .ground(index), minX: Double(screen.minX), edgeY: Double(screen.minY),
                               width: Double(screen.width), occluders: occluders))
