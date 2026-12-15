@@ -1,12 +1,16 @@
 import Foundation
 
-/// A ball of snow that the pointer rolls along window tops and the ground. It picks up snow as it
-/// rolls, falls off edges, lands on whatever is below (including another ball) and stacks.
-/// Global coordinates, y up, points. `position` is the centre.
+private func length(_ v: SIMD2<Double>) -> Double { (v.x * v.x + v.y * v.y).squareRoot() }
+
+/// A ball of snow that the pointer rolls along window tops and the ground, or picks up and carries.
+/// It picks up snow as it rolls, falls off edges, lands on whatever is below (including another
+/// ball) and stacks. Global coordinates, y up, points. `position` is the centre.
 public struct Snowball: Equatable {
     public enum Support: Equatable {
         case surface(Int)
         case ball(Int)
+        /// Picked up: it follows the pointer until it is let go.
+        case held
     }
 
     public var id: Int
@@ -43,8 +47,27 @@ public struct SnowballSystem {
     public static let pickUp: Float = 0.35
     /// A ball landing this close to another's centre (as a fraction of the lower ball's radius) stays on top.
     public static let stackTolerance: Double = 0.55
+    /// A ball bigger than this times the one below it does not stay on top: it rolls off.
+    public static let maxStackRatio: Double = 1.15
+    /// Three balls make a snowman; nothing more goes on a head.
+    public static let maxStack = 3
+    /// The pointer only pushes a ball it moves into faster than this (points per second), so a
+    /// slower pointer can stop on a ball to pick it up.
+    public static let pushSpeed: Double = 160
+    /// How far outside a ball the pointer can still pick it up, points.
+    public static let grabSlack: Double = 4
+    /// A carried ball catches up with the pointer at this rate (per second).
+    public static let carryFollow: Double = 28
+    /// The fastest a ball let go of flies, points per second.
+    public static let maxThrowSpeed: Double = 1100
+    /// Let go faster than this, a ball is thrown rather than put down on the ball under it.
+    public static let placeSpeed: Double = 450
 
     public private(set) var balls: [Snowball] = []
+    /// The ball the pointer is carrying.
+    public private(set) var heldID: Int?
+    /// Where the pointer took hold of it, from its centre.
+    private var grabOffset = SIMD2<Double>.zero
     private var nextID = 1
 
     public init() {}
@@ -53,25 +76,113 @@ public struct SnowballSystem {
 
     @discardableResult
     public mutating func add(at position: SIMD2<Double>, radius: Double, seed: Float) -> Int {
-        if balls.count >= SnowballSystem.maxBalls { balls.removeFirst() }
+        if balls.count >= SnowballSystem.maxBalls, let oldest = balls.firstIndex(where: { $0.id != heldID }) {
+            balls.remove(at: oldest)
+        }
         let id = nextID
         nextID += 1
         balls.append(Snowball(id: id, position: position, radius: radius, seed: seed))
         return id
     }
 
-    public mutating func removeAll() { balls.removeAll() }
+    public mutating func removeAll() {
+        balls.removeAll()
+        heldID = nil
+    }
 
-    /// Stacks of three (bottom, middle, top ball ids) that make a snowman.
+    /// Stacks of three (bottom, middle, top ball ids) that make a snowman. One being carried or
+    /// falling stays a snowman.
     public var snowmen: [[Int]] {
         var result: [[Int]] = []
         for bottom in balls {
-            guard case .surface = bottom.support else { continue }
+            if case .ball? = bottom.support { continue }
             guard let middle = balls.first(where: { $0.support == .ball(bottom.id) }),
                   let top = balls.first(where: { $0.support == .ball(middle.id) }) else { continue }
             result.append([bottom.id, middle.id, top.id])
         }
         return result
+    }
+
+    // MARK: Picking up
+
+    /// The ball a click at `point` would pick up: the one the point is most inside of.
+    public func ball(at point: SIMD2<Double>) -> Int? {
+        var best: (id: Int, closeness: Double)?
+        for ball in balls {
+            let d = point - ball.position
+            let reach = max(ball.radius, 10) + SnowballSystem.grabSlack
+            let distance = (d.x * d.x + d.y * d.y).squareRoot()
+            guard distance <= reach else { continue }
+            let closeness = distance / reach
+            if best.map({ closeness < $0.closeness }) ?? true { best = (ball.id, closeness) }
+        }
+        return best?.id
+    }
+
+    /// Picks up the ball at `point`, with any balls stacked on it. Returns false if there is none.
+    @discardableResult
+    public mutating func grab(at point: SIMD2<Double>) -> Bool {
+        guard heldID == nil, let id = ball(at: point), let index = balls.firstIndex(where: { $0.id == id }) else { return false }
+        heldID = id
+        grabOffset = point - balls[index].position
+        balls[index].support = .held
+        balls[index].velocity = .zero
+        return true
+    }
+
+    /// Lets go of the carried ball. Over another ball it is put down on top of it (the id returned);
+    /// otherwise it falls, or flies off if it was moving fast.
+    @discardableResult
+    public mutating func release() -> Int? {
+        defer { heldID = nil }
+        guard let id = heldID, let index = balls.firstIndex(where: { $0.id == id }) else { return nil }
+        var ball = balls[index]
+        ball.support = nil
+        let speed = length(ball.velocity)
+        if speed > SnowballSystem.maxThrowSpeed { ball.velocity *= SnowballSystem.maxThrowSpeed / speed }
+        var placedOn: Int?
+        if speed < SnowballSystem.placeSpeed, let target = dropTarget(for: id), let base = balls.first(where: { $0.id == target }) {
+            ball.position.x = base.position.x
+            ball.velocity = .zero
+            if ball.bottom <= base.top + 2 {
+                // Overlapping it: straight on top.
+                ball.support = .ball(target)
+                ball.position.y = base.top + ball.radius * 0.86
+            }
+            // Otherwise it drops straight down onto it.
+            placedOn = target
+        }
+        balls[index] = ball
+        return placedOn
+    }
+
+    /// The ball a carried ball would be put down on if let go now: under it, near its middle, with
+    /// nothing on it yet, at least nearly as big, and low enough in its stack for everything carried.
+    public func dropTarget(for id: Int) -> Int? {
+        guard let ball = balls.first(where: { $0.id == id }) else { return nil }
+        let carried = stackHeight(of: ball)
+        var best: Snowball?
+        for other in balls where other.id != id {
+            guard let support = other.support, support != .held, !rests(other, on: id) else { continue }
+            guard ball.radius <= other.radius * SnowballSystem.maxStackRatio,
+                  depth(of: other) + 1 + carried <= SnowballSystem.maxStack,
+                  !balls.contains(where: { $0.support == .ball(other.id) }) else { continue }
+            let dx = abs(ball.position.x - other.position.x)
+            guard dx < other.radius * 0.9 + ball.radius * 0.4,
+                  ball.position.y > other.position.y,
+                  ball.bottom - other.top < 260 else { continue }
+            if best.map({ other.top > $0.top }) ?? true { best = other }
+        }
+        return best?.id
+    }
+
+    /// The lowest surface with a visible cell at `x`: the ground, or the Dock over it.
+    public static func floorSurface(at x: Double, surfaces: [LandingSurface]) -> LandingSurface? {
+        var best: LandingSurface?
+        for surface in surfaces where surface.cell(at: x) != nil {
+            if best.map({ surface.y < $0.y }) ?? true { best = surface }
+        }
+        return best
     }
 
     /// Advances every ball by `dt`.
@@ -83,6 +194,7 @@ public struct SnowballSystem {
                               pointer: SIMD2<Double>?, pointerVelocity: SIMD2<Double>, floorY: Double,
                               collect: (Int, Int, Int) -> Float) {
         guard dt > 0, !balls.isEmpty else { return }
+        if let id = heldID, !balls.contains(where: { $0.id == id }) { heldID = nil }
         let byID = Dictionary(surfaces.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         // Bottom balls first, then the ones resting on them, so a stack moves together.
@@ -93,7 +205,7 @@ public struct SnowballSystem {
             case .surface(let id)?:
                 guard let surface = byID[id] else { ball.support = nil; break }
                 // The pointer pushes a ball it runs into from the side.
-                if let pointer, abs(pointerVelocity.x) > 30 {
+                if let pointer, abs(pointerVelocity.x) > SnowballSystem.pushSpeed {
                     let d = ball.position - pointer
                     let reach = ball.radius + 6
                     if d.x * d.x + d.y * d.y < reach * reach, d.x * pointerVelocity.x > -ball.radius * 0.3 * abs(pointerVelocity.x) {
@@ -125,13 +237,18 @@ public struct SnowballSystem {
                 ball.position.y = surface.y + height * 0.6 + ball.radius * 0.94
 
             case .ball(let baseID)?:
-                guard let base = balls.first(where: { $0.id == baseID }), base.support != nil else {
+                // A stack moves together, carried or falling.
+                guard let base = balls.first(where: { $0.id == baseID }) else {
                     ball.support = nil
                     break
                 }
                 ball.position = SIMD2(base.position.x, base.top + ball.radius * 0.86)
                 ball.velocity = base.velocity
                 ball.roll = base.roll * 0.15
+
+            case .held?:
+                guard let pointer else { break }
+                carry(&ball, to: pointer - grabOffset, dt: dt, surfaces: surfaces, surfaceTop: surfaceTop, collect: collect)
 
             case nil:
                 break
@@ -150,6 +267,53 @@ public struct SnowballSystem {
 
         separateNeighbours()
         balls.removeAll { $0.position.y < floorY - $0.radius }
+    }
+
+    /// Follows the pointer. Pressed into the snow on the floor, it rolls along it and picks it up.
+    private func carry(_ ball: inout Snowball, to target: SIMD2<Double>, dt: Double, surfaces: [LandingSurface],
+                       surfaceTop: (Int, Int) -> Float?, collect: (Int, Int, Int) -> Float) {
+        let old = ball.position
+        var next = old + (target - old) * min(1, dt * SnowballSystem.carryFollow)
+        if let floor = SnowballSystem.floorSurface(at: next.x, surfaces: surfaces), let cell = floor.cell(at: next.x) {
+            let snowTop = floor.y + Double(surfaceTop(floor.id, cell) ?? 0) * 0.6
+            if next.y <= snowTop + ball.radius * 0.94 + 0.5 {
+                if next.x != old.x, let from = floor.cell(at: old.x) {
+                    let area = Double(collect(floor.id, min(from, cell), max(from, cell) + 1))
+                    if area > 0 {
+                        ball.radius = min(SnowballSystem.maxRadius, (ball.radius * ball.radius + area / .pi).squareRoot())
+                    }
+                    ball.roll -= (next.x - old.x) / ball.radius
+                }
+                next.y = snowTop + ball.radius * 0.94
+            }
+        }
+        let moved = (next - old) / dt
+        ball.velocity = ball.velocity * 0.4 + moved * 0.6
+        ball.position = next
+    }
+
+    /// True if `ball` sits on the ball `id`, directly or higher up its stack.
+    private func rests(_ ball: Snowball, on id: Int) -> Bool {
+        var current = ball
+        var steps = 0
+        while case .ball(let baseID)? = current.support, steps < SnowballSystem.maxBalls {
+            if baseID == id { return true }
+            guard let base = balls.first(where: { $0.id == baseID }) else { return false }
+            current = base
+            steps += 1
+        }
+        return false
+    }
+
+    /// How many balls the stack from this one up has, itself included.
+    private func stackHeight(of ball: Snowball) -> Int {
+        var height = 1
+        var current = ball.id
+        while let above = balls.first(where: { $0.support == .ball(current) }), height < SnowballSystem.maxBalls {
+            height += 1
+            current = above.id
+        }
+        return height
     }
 
     /// 0 for a ball on a surface or falling, 1 on another ball, 2 on top of that.
@@ -174,9 +338,11 @@ public struct SnowballSystem {
                 best = (top, .surface(surface.id), nil)
             }
         }
-        for other in balls where other.id != ball.id && other.support != nil {
+        let carried = stackHeight(of: ball)
+        for other in balls where other.id != ball.id && other.support != nil && !rests(other, on: ball.id) {
             let dx = ball.position.x - other.position.x
-            guard abs(dx) < other.radius * SnowballSystem.stackTolerance, ball.radius <= other.radius * 1.1 else { continue }
+            guard abs(dx) < other.radius * SnowballSystem.stackTolerance, ball.radius <= other.radius * SnowballSystem.maxStackRatio,
+                  depth(of: other) + 1 + carried <= SnowballSystem.maxStack else { continue }
             let top = other.top - ball.radius * 0.14
             // Nothing else may already sit on it.
             guard !balls.contains(where: { $0.support == .ball(other.id) }) else { continue }

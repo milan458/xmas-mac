@@ -273,7 +273,8 @@ Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
 **Repositories (14 Dec 2026, owner: "same process as FileCaddy").** `milan458/xmas-mac` is private: the
 source, the site and the workflows. `milan458/skydrift-releases` is public: each version as a GitHub release
 with its DMG and notes, published by the Release workflow with the `RELEASES_TOKEN` secret (a fine-grained
-token with Contents read and write on that repo only). Buyers still download from R2 and update through
+token with Contents read and write on that repo only). The owner created it on 14 Dec 2026, after 1.0.2;
+the "Post a release to skydrift-releases" workflow posts a version released before that from R2. Buyers still download from R2 and update through
 the appcast on the site; the DMG needs a licence key, so the public copy gives nothing away. CI builds
 only when app code changes (site, docs and Markdown pushes are skipped) to save Actions minutes.
 

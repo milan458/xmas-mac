@@ -1,0 +1,98 @@
+import Foundation
+
+/// An estimate of how wide a bottom Dock is, from what is in it, for Macs where the window list
+/// does not give the Dock's size. On current macOS the Dock's window covers the whole screen, and
+/// the only other way to measure it is the Accessibility permission, which SkyDrift never asks
+/// for. The Dock's height comes from the screen's visible frame (exact); its width is worked out
+/// here from its own settings (icon size, pinned apps, stacks) and the apps that are open.
+///
+/// Layout of a bottom Dock, left to right: Finder, the pinned apps (and spacers), then open apps
+/// that are not pinned. With "Show suggested and recent apps" on, those open apps and up to three
+/// recent ones sit after a divider instead. Then a divider, the stacks (Downloads and other folders)
+/// and the Trash. Every icon takes one slot of `tileSize` points; the plate reaches a little past
+/// the first and last icon.
+public enum DockLayout {
+    public struct Contents: Equatable {
+        /// Bundle ids of the pinned apps in order, nil for a pinned item that is not an app.
+        public var pinned: [String?]
+        /// Spacer tiles among the pinned apps: a full one counts 1, a small one 0.5.
+        public var spacers: Double
+        /// Pinned stacks and folders on the right (Downloads and so on), not counting the Trash.
+        public var stacks: Int
+        /// Bundle ids of open apps that show in the Dock (regular apps), in any order.
+        public var running: [String]
+        /// Bundle ids of recent apps, most recent first.
+        public var recent: [String]
+        public var showRecents: Bool
+        public var recentCount: Int
+
+        public init(pinned: [String?], spacers: Double = 0, stacks: Int, running: [String], recent: [String] = [],
+                    showRecents: Bool = true, recentCount: Int = 3) {
+            self.pinned = pinned
+            self.spacers = spacers
+            self.stacks = stacks
+            self.running = running
+            self.recent = recent
+            self.showRecents = showRecents
+            self.recentCount = recentCount
+        }
+    }
+
+    public static let finder = "com.apple.finder"
+
+    /// Gap a divider adds, as a fraction of the icon size.
+    public static let dividerWidth = 0.5
+    /// How far the plate reaches past the first and last icon, as a fraction of the icon size.
+    /// Kept on the small side: snow stopping just short of the Dock's end looks right, snow
+    /// hanging in the air past it does not.
+    public static let endPadding = 0.12
+    /// Icons' worth of floor kept clear of the drift either side of an estimated Dock. Minimised
+    /// windows also sit in the Dock (unless they go into their app's icon), and nothing says how
+    /// many there are without a permission, so the Dock can be a tile or two wider than the estimate.
+    public static let groundMargin = 1.5
+    /// The Dock's height over its icon size, used when the icon size setting is missing.
+    public static let heightPerTile = 1.2
+
+    /// Icons in each part of the Dock.
+    public static func slots(_ c: Contents) -> (apps: Double, recents: Int, stacks: Int) {
+        let pinnedIDs = Set(c.pinned.compactMap { $0 } + [finder])
+        var unpinned: [String] = []
+        for id in c.running where !pinnedIDs.contains(id) && !unpinned.contains(id) { unpinned.append(id) }
+        var apps = 1 + Double(c.pinned.count) + c.spacers
+        var recents = 0
+        if c.showRecents {
+            // Open apps that are not pinned, plus recent ones up to the recent count.
+            var shown = unpinned
+            var added = 0
+            for id in c.recent where added < c.recentCount && !pinnedIDs.contains(id) {
+                added += 1
+                if !shown.contains(id) { shown.append(id) }
+            }
+            recents = shown.count
+        } else {
+            apps += Double(unpinned.count)
+        }
+        return (apps, recents, c.stacks + 1)
+    }
+
+    /// The plate's width in points for icons of `tileSize` points.
+    public static func width(tileSize: Double, contents: Contents) -> Double {
+        let s = slots(contents)
+        let dividers = 1 + (s.recents > 0 ? 1 : 0)
+        let icons = s.apps + Double(s.recents) + Double(s.stacks)
+        return tileSize * (icons + Double(dividers) * dividerWidth + 2 * endPadding)
+    }
+
+    /// The icon size of a Dock `height` points tall, for when the setting is missing.
+    public static func tileSize(dockHeight height: Double) -> Double {
+        min(128, max(16, height / heightPerTile))
+    }
+
+    /// The Dock's top edge on a screen whose frame starts at `screenMinX` and is `screenWidth`
+    /// wide: centred, and never wider than the screen (the Dock shrinks its icons to fit).
+    public static func edge(screenMinX: Double, screenWidth: Double, tileSize: Double,
+                            contents: Contents) -> (minX: Double, width: Double) {
+        let width = min(screenWidth - 8, width(tileSize: tileSize, contents: contents))
+        return (screenMinX + (screenWidth - width) / 2, width)
+    }
+}

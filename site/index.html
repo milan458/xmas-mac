@@ -14,7 +14,7 @@
 <meta property="og:description" content="Snow that settles on your windows and Dock, rain, live weather and the seasons, for your Mac. $9.99 once, for 2 Macs.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image" content="https://skydriftmac.app/assets/img/og.jpg">
+<meta property="og:image" content="https://skydriftmac.app/assets/img/og.jpg?v=2">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/img/scenes/winter_village-1920.webp" media="(min-width: 821px)">
@@ -36,7 +36,7 @@
    "name": "Inertia Projects",
    "url": "https://skydriftmac.app/",
    "email": "business@inertiaprojects.info",
-   "logo": "https://skydriftmac.app/assets/img/og.jpg"
+   "logo": "https://skydriftmac.app/assets/img/og.jpg?v=2"
   },
   {
    "@type": "WebSite",
@@ -70,7 +70,7 @@
    "applicationCategory": "LifestyleApplication",
    "operatingSystem": "macOS 14 Sonoma or later",
    "downloadUrl": "https://skydriftmac.app/download",
-   "image": "https://skydriftmac.app/assets/img/og.jpg",
+   "image": "https://skydriftmac.app/assets/img/og.jpg?v=2",
    "publisher": {
     "@id": "https://skydriftmac.app/#org"
    },
@@ -171,8 +171,8 @@
       <h1 id="h1"><span class="cond" id="cond">Snow</span><span class="cond-line">on your Mac, settling on every window.</span></h1>
       <p class="lede">SkyDrift is a menu bar app that puts weather on your Mac desktop. Snow lands on your windows and Dock, rides along when you drag them, and tumbles off when you shake them. Rain melts it, Live follows the sky outside, and when winter ends your desktop follows the year. No Screen Recording or Accessibility permission, and it fades away during calls.</p>
       <div class="now-cta">
-        <!-- The film: add data-length="1:30" (its real running time) once it exists; the dialog below holds it. -->
-        <button class="film-btn" type="button" id="film-open" aria-haspopup="dialog"><span class="film-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.6-4.8z"/></svg></span><span class="film-label">Watch it snow</span><span class="film-len"></span></button>
+        <!-- The film: a one-minute cut of real recordings; the dialog below holds it. -->
+        <button class="film-btn" type="button" id="film-open" aria-haspopup="dialog"><span class="film-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.6-4.8z"/></svg></span><span class="film-label">Watch it snow</span><span class="film-len">1:41</span></button>
         <p class="buy-fine">macOS 14 or later · <b>Notarised by Apple</b></p>
       </div>
     </div>
@@ -259,8 +259,8 @@
         <img src="assets/img/toys/plough.webp" alt="" loading="lazy">
       </article>
       <figure class="glass card card-rec">
-        <img src="assets/img/scenes/winter_square-1920.webp" alt="Snowy town square wallpaper, where a SkyDrift recording will go" loading="lazy">
-        <figcaption><span class="rec">Recording slot</span> Snow settling on a Safari window over this wallpaper, then shaken off. 10 s loop.</figcaption>
+        <video muted loop playsinline autoplay preload="metadata" poster="/assets/media/clips/00-home-loop.jpg" aria-label="A snowman by the Dock and the fox trotting along the bottom of a Mac screen"><source src="/assets/media/clips/00-home-loop.mp4" type="video/mp4"></video>
+        <figcaption>Recorded on a Mac: snow on the window tops, lights along a window, a snowman by the Dock and the fox trotting past.</figcaption>
       </figure>
     </div>
   </section>
@@ -421,8 +421,7 @@
 
 <dialog class="film" id="film" aria-label="SkyDrift film">
   <div class="film-frame">
-    <!-- Recording slot: replace this div with <video src="assets/media/film.mp4" controls autoplay playsinline></video>. -->
-    <div class="film-slot"><span class="rec">Recording slot</span><p>The SkyDrift film goes here: snow starting, settling on windows, a window shaken clear, then the seasons. 60 to 90 seconds.</p></div>
+    <video controls playsinline muted preload="none" poster="/assets/media/film.jpg" aria-label="SkyDrift on a Mac through the year: the menu bar panel, snow, Santa and presents, a snowball fight, a gingerbread man, frost with SKYDRIFT drawn in it, the plough, the fox, then rain, autumn leaves, spring blossom and summer butterflies"><source src="/assets/media/film.mp4" type="video/mp4"></video>
   </div>
   <form method="dialog"><button class="film-close" aria-label="Close">×</button></form>
 </dialog>

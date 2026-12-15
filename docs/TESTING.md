@@ -34,8 +34,11 @@ defaults delete app.skydriftmac.skydrift
 
 - [ ] Leave it for 5 minutes. Window tops gain an uneven strip; it is not patchy or blocky.
 - [ ] A window partly covered by another: snow only on the uncovered part of its top edge.
-- [ ] The Dock gets snow along its top, the right width, in the right place (bottom, left and right Dock;
-      magnification on and off; auto-hide on and off). Paste Copy Diagnostics if it is wrong.
+- [ ] The Dock gets snow along its top, the right width, in the right place. The width is an estimate from the
+      Dock's settings, so check it with a few Dock sizes, with apps that are not kept in the Dock opening and
+      quitting (the snow stretches to follow within two seconds), and with recent apps on and off. A Dock on the
+      left or right, or hidden, gets none. If the snow overhangs the Dock's ends or stops well short, send a
+      screenshot of the bottom of the screen and paste Copy Diagnostics.
 - [ ] The bottom of each screen fills with a drift that keeps growing to about 80 pt.
 
 ## 4. Shake and drag (step 3)
@@ -68,7 +71,7 @@ Turn each on from the Decorations row.
 
 - [ ] Snowball button: a ball appears; push it with the pointer and it rolls, grows as it picks up
       snow, falls off a window edge and lands.
-- [ ] Stack three: they make a snowman with a face, arms and a carrot.
+- [ ] Stack three: they make a snowman with a face, arms and a carrot (see 12g for stacking by hand).
 - [ ] Snowman button builds one; Clear removes them.
 - [ ] Hold Option and sweep the pointer through the ground drift: a snowball starts there.
 - [ ] A finished snowman wears a teal knitted hat and a red scarf.
@@ -261,6 +264,43 @@ any CVC); the key is shown on the page after paying.
 - [ ] Let leaves settle, then click it (or ⌃⌥⌘P): a gardener walks in from the left, a rush of air at the nozzle,
       and the leaves ahead lift, tumble and fly off the right edge. Leaves behind stay put.
 - [ ] Back in winter, the same button sends the snowcat plough.
+
+## 12g. Playing with the snow and building snowmen by hand
+
+With Settings > Play with the pointer on (it is by default):
+- [ ] Let snow settle on a window top, then move the pointer up or down through it: the snow under the pointer
+      breaks off and falls, landing on a window below or on the drift at the bottom. It fills back in as it snows.
+- [ ] Slide the pointer along a window top through its snow: a whole stretch falls. The same on the Dock's snow.
+- [ ] Holding the mouse button (dragging a window, selecting), Option or Shift: the snow stays put.
+- [ ] A quick sweep sideways through the drift at the bottom kicks snow up ahead of the pointer; a slow one
+      does not. Play with the pointer off: none of this happens.
+
+Snowballs (panel > Snowball, or Option + sweep through the drift):
+- [ ] Move the pointer slowly onto a ball: it glows and does not roll away. A quick pointer still pushes it.
+- [ ] Press on it and drag: it follows the pointer. The app in front stays active (its window keeps its title
+      bar colour, the menu bar does not change), and clicks away from balls go through as before.
+- [ ] Drag it down into the drift and along it: it rolls and grows, and leaves a track in the snow.
+- [ ] Carry it over a bigger ball: that ball glows warm. Let go: it sits on top. Let go a little above it: it
+      drops straight onto it.
+- [ ] A ball much bigger than the one under it does not stay on top; it falls beside it.
+- [ ] Put a third ball on two: a snowman pops in (face, buttons, arms, carrot, hat, scarf) with a sparkle. Its
+      size and the size of its face and clothes follow the balls: try one from small balls and one from big ones.
+- [ ] Nothing goes on a snowman's head. Drag a snowman by its bottom ball: it comes along whole and lands whole.
+      By its head: just the head comes off.
+- [ ] Flick a carried ball and let go while moving: it is thrown, and lands where it falls.
+- [ ] Clear while carrying: the ball goes and clicks go through again.
+
+Leaves and petals (Weather > Seasons, season Autumn, then Spring):
+- [ ] About half the leaves falling onto a window top stay on it; the rest fall on to the bottom. Most of those
+      falling onto the Dock stay on its top edge, and none lie over the Dock's icons at the bottom (when the Dock
+      has snow in winter, see section 3).
+- [ ] Drag a window slowly: its leaves ride along. Fling it: they fly off. Put another window over its top:
+      those leaves vanish, and come back when you move it away. Close or minimise it: they fall.
+- [ ] Move the pointer through the leaves on a window top or the Dock: the ones it touches fall, and do not land
+      on that edge again on the way down. Moving along the title bar, just under the top edge, leaves them be.
+- [ ] A quick sweep along the bottom kicks fallen leaves up and along; a slow one does not.
+- [ ] The leaf blower also takes leaves off the Dock's top. Spring petals and blossoms do all of the above too.
+- [ ] Behind-windows mode, or Pile on windows off: leaves only settle on the Dock and the bottom.
 
 ## 13. Release (step 13), only once you have a Developer ID
 

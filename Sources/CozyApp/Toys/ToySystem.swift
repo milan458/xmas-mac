@@ -125,6 +125,17 @@ final class ToySystem {
     private var lastOptionBall: CFTimeInterval = 0
 
     private(set) var snowballs = SnowballSystem()
+    /// The ball a click would pick up now (the pointer is over it), and the one a carried ball
+    /// would be put down on if let go now.
+    private(set) var hoveredBall: Int?
+    private(set) var dropTarget: Int?
+    /// The overlays should catch clicks: the pointer is over a snowball, or carrying one.
+    private(set) var catchesPointer = false
+    var onCatchPointer: ((Bool) -> Void)?
+    /// A snowman has just been finished: its head's centre and radius.
+    var onSnowmanBuilt: ((SIMD2<Double>, Double) -> Void)?
+    /// When each standing snowman (bottom, middle and head ids) was finished, for its pop-in.
+    private var snowmenFinished: [[Int]: CFTimeInterval] = [:]
 
     /// The plough driving along the bottom of the main screen, clearing the drift.
     struct PloughRun {
@@ -219,6 +230,7 @@ final class ToySystem {
         let dt = now - lastStep
         guard dt > 0.004 else { return }
         lastStep = now
+        if snowballs.isEmpty { setCatchesPointer(false) }
         guard isActive || !drawables.isEmpty else { return }
 
         if showCampfire, let fire = placements[.campfire], now - lastMelt > 0.2 {
@@ -281,6 +293,40 @@ final class ToySystem {
 
     func clearSnowballs() {
         snowballs.removeAll()
+        snowmenFinished.removeAll()
+        hoveredBall = nil
+        dropTarget = nil
+        setCatchesPointer(false)
+    }
+
+    // MARK: Picking up snowballs
+
+    /// A press on a snowball (the overlay only takes presses while the pointer is over one).
+    /// Returns true if it picked one up.
+    func grabSnowball(at point: SIMD2<Double>) -> Bool {
+        guard snowballs.grab(at: point) else { return false }
+        hoveredBall = nil
+        setCatchesPointer(true)
+        return true
+    }
+
+    /// The button came up: put the ball down, on the one under it if there is one, or throw it.
+    func releaseSnowball() {
+        guard snowballs.heldID != nil else { return }
+        snowballs.release()
+        dropTarget = nil
+    }
+
+    /// How far a snowman's face, arms and clothes have popped in (0 to a little over 1, then 1).
+    func snowmanAppear(_ ids: [Int], now: CFTimeInterval) -> Float {
+        guard let finished = snowmenFinished[ids] else { return 1 }
+        return SnowmanAppear.scale(age: now - finished)
+    }
+
+    private func setCatchesPointer(_ catches: Bool) {
+        guard catches != catchesPointer else { return }
+        catchesPointer = catches
+        onCatchPointer?(catches)
     }
 
     private func stepSnowballs(dt: Double) {
@@ -291,8 +337,15 @@ final class ToySystem {
             pointerVelocity = pointerVelocity * 0.4 + instant * 0.6
         }
         lastPointer = pointer
+        // Let go if the button came up where the overlay did not see it.
+        if snowballs.heldID != nil, NSEvent.pressedMouseButtons & 1 == 0 { releaseSnowball() }
         rollWithOption(pointer: pointer)
-        guard !snowballs.isEmpty else { return }
+        guard !snowballs.isEmpty else {
+            hoveredBall = nil
+            dropTarget = nil
+            setCatchesPointer(false)
+            return
+        }
         let floorY = (screens.map { Double($0.minY) }.min() ?? 0) - 40
         let settled = self.settled
         snowballs.step(dt: min(dt, 1.0 / 30), surfaces: settled.landingSurfaces,
@@ -300,6 +353,35 @@ final class ToySystem {
                        pointer: pointer, pointerVelocity: pointerVelocity, floorY: floorY,
                        collect: { settled.collectSnow(surface: $0, from: $1, to: $2) })
         settled.flushToyChanges()
+
+        if let held = snowballs.heldID {
+            hoveredBall = nil
+            dropTarget = snowballs.dropTarget(for: held)
+        } else {
+            // With a button already down (dragging a window, selecting), the press began elsewhere.
+            hoveredBall = NSEvent.pressedMouseButtons == 0 ? snowballs.ball(at: pointer) : nil
+            dropTarget = nil
+        }
+        setCatchesPointer(snowballs.heldID != nil || hoveredBall != nil)
+        noteSnowmen()
+    }
+
+    /// Notices snowmen that have just been finished (by hand or by the Snowman button).
+    private func noteSnowmen() {
+        let now = CACurrentMediaTime()
+        let standing = snowballs.snowmen
+        var finished: [[Int]: CFTimeInterval] = [:]
+        for ids in standing {
+            if let when = snowmenFinished[ids] {
+                finished[ids] = when
+                continue
+            }
+            finished[ids] = now
+            if let head = snowballs.balls.first(where: { $0.id == ids[2] }) {
+                onSnowmanBuilt?(head.position, head.radius)
+            }
+        }
+        snowmenFinished = finished
     }
 
     // MARK: Plough

@@ -63,4 +63,177 @@ final class SnowballTests: XCTestCase {
         run(&system, seconds: 2, surfaces: [ground], collected: &collected)
         XCTAssertTrue(system.isEmpty)
     }
+
+    // MARK: Picking up and stacking
+
+    /// Steps with the pointer moving in a straight line from `from` to `to`.
+    private func drag(_ system: inout SnowballSystem, from: SIMD2<Double>, to: SIMD2<Double>, seconds: Double,
+                      surfaces: [LandingSurface], snow: Float = 0, collected: inout Float) {
+        let frames = Int(seconds * 60)
+        var taken: Float = 0
+        for frame in 1...frames {
+            let t = Double(frame) / Double(frames)
+            let pointer = from + (to - from) * t
+            system.step(dt: 1.0 / 60, surfaces: surfaces, surfaceTop: { _, _ in 0 }, pointer: pointer,
+                        pointerVelocity: (to - from) / seconds, floorY: -100,
+                        collect: { _, from, to in let area = snow * Float(to - from) * 2; taken += area; return area })
+        }
+        collected += taken
+    }
+
+    private func settledBall(_ system: inout SnowballSystem, x: Double, radius: Double) -> Int {
+        let id = system.add(at: SIMD2(x, radius + 40), radius: radius, seed: 0)
+        var collected: Float = 0
+        run(&system, seconds: 1, surfaces: [ground], collected: &collected)
+        return id
+    }
+
+    private func ball(_ system: SnowballSystem, _ id: Int) -> Snowball {
+        system.balls.first { $0.id == id }!
+    }
+
+    func testAPickedUpBallFollowsThePointer() {
+        var system = SnowballSystem()
+        let id = settledBall(&system, x: 100, radius: 12)
+        let start = ball(system, id).position
+        XCTAssertEqual(system.ball(at: start + SIMD2(5, 5)), id)
+        XCTAssertNil(system.ball(at: start + SIMD2(40, 0)))
+        XCTAssertTrue(system.grab(at: start + SIMD2(3, 2)))
+        XCTAssertEqual(system.heldID, id)
+        var collected: Float = 0
+        drag(&system, from: start + SIMD2(3, 2), to: SIMD2(303, 202), seconds: 0.5, surfaces: [ground], collected: &collected)
+        run(&system, seconds: 0.3, surfaces: [ground], pointer: SIMD2(303, 202), collected: &collected)
+        XCTAssertEqual(ball(system, id).position.x, 300, accuracy: 1)
+        XCTAssertEqual(ball(system, id).position.y, 200, accuracy: 1)
+        XCTAssertEqual(ball(system, id).support, .held)
+        // Let go in the air: it falls to the ground.
+        XCTAssertNil(system.release())
+        XCTAssertNil(system.heldID)
+        run(&system, seconds: 1.5, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(ball(system, id).support, .surface(-1))
+    }
+
+    func testPutDownOnAnotherBallItStaysOnTop() {
+        var system = SnowballSystem()
+        let base = settledBall(&system, x: 100, radius: 30)
+        let small = settledBall(&system, x: 300, radius: 20)
+        let grabAt = ball(system, small).position
+        XCTAssertTrue(system.grab(at: grabAt))
+        var collected: Float = 0
+        // Over the big ball, a little off its middle and overlapping it.
+        let over = SIMD2(108.0, ball(system, base).top + 12)
+        drag(&system, from: grabAt, to: over, seconds: 0.5, surfaces: [ground], collected: &collected)
+        run(&system, seconds: 0.4, surfaces: [ground], pointer: over, collected: &collected)
+        XCTAssertEqual(system.dropTarget(for: small), base)
+        XCTAssertEqual(system.release(), base)
+        run(&system, seconds: 0.5, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(ball(system, small).support, .ball(base))
+        XCTAssertEqual(ball(system, small).position.x, ball(system, base).position.x, accuracy: 0.01)
+    }
+
+    func testThreeStackedByHandMakeASnowmanThatCanBeCarried() {
+        var system = SnowballSystem()
+        let bottom = settledBall(&system, x: 100, radius: 32)
+        let middle = settledBall(&system, x: 250, radius: 24)
+        let head = settledBall(&system, x: 400, radius: 16)
+        var collected: Float = 0
+        for (id, base) in [(middle, bottom), (head, middle)] {
+            let from = ball(system, id).position
+            XCTAssertTrue(system.grab(at: from))
+            // Let go well above it: it drops straight down onto it.
+            let above = SIMD2(ball(system, base).position.x + 10, ball(system, base).top + 120)
+            drag(&system, from: from, to: above, seconds: 0.4, surfaces: [ground], collected: &collected)
+            run(&system, seconds: 0.4, surfaces: [ground], pointer: above, collected: &collected)
+            XCTAssertEqual(system.release(), base)
+            run(&system, seconds: 1, surfaces: [ground], collected: &collected)
+        }
+        XCTAssertEqual(system.snowmen, [[bottom, middle, head]])
+        // Nothing more goes on its head.
+        let extra = settledBall(&system, x: 600, radius: 10)
+        XCTAssertTrue(system.grab(at: ball(system, extra).position))
+        let overHead = SIMD2(ball(system, head).position.x, ball(system, head).top + 30)
+        drag(&system, from: ball(system, extra).position, to: overHead, seconds: 0.4, surfaces: [ground], collected: &collected)
+        run(&system, seconds: 0.4, surfaces: [ground], pointer: overHead, collected: &collected)
+        XCTAssertNil(system.dropTarget(for: extra))
+        system.release()
+        run(&system, seconds: 1.5, surfaces: [ground], collected: &collected)
+        XCTAssertNotEqual(ball(system, extra).support, .ball(head))
+
+        // Carried by its bottom ball, it stays a snowman, and lands as one.
+        let at = ball(system, bottom).position
+        XCTAssertTrue(system.grab(at: at))
+        drag(&system, from: at, to: SIMD2(700, 250), seconds: 1, surfaces: [ground], collected: &collected)
+        run(&system, seconds: 0.4, surfaces: [ground], pointer: SIMD2(700, 250), collected: &collected)
+        XCTAssertEqual(system.snowmen, [[bottom, middle, head]])
+        XCTAssertGreaterThan(ball(system, head).position.y, 300)
+        XCTAssertNil(system.release())
+        run(&system, seconds: 2, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(ball(system, bottom).support, .surface(-1))
+        XCTAssertEqual(system.snowmen, [[bottom, middle, head]])
+    }
+
+    func testABigBallDoesNotStayOnASmallOne() {
+        var system = SnowballSystem()
+        let small = settledBall(&system, x: 100, radius: 12)
+        let big = settledBall(&system, x: 300, radius: 30)
+        XCTAssertTrue(system.grab(at: ball(system, big).position))
+        let above = SIMD2(100.0, 150)
+        var collected: Float = 0
+        drag(&system, from: ball(system, big).position, to: above, seconds: 0.4, surfaces: [ground], collected: &collected)
+        run(&system, seconds: 0.4, surfaces: [ground], pointer: above, collected: &collected)
+        XCTAssertNil(system.dropTarget(for: big))
+        XCTAssertNil(system.release())
+        run(&system, seconds: 2, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(ball(system, big).support, .surface(-1))
+        XCTAssertEqual(ball(system, small).support, .surface(-1))
+        XCTAssertTrue(system.snowmen.isEmpty)
+    }
+
+    func testAFlickThrowsTheBallInsteadOfPuttingItDown() {
+        var system = SnowballSystem()
+        let base = settledBall(&system, x: 100, radius: 30)
+        let other = settledBall(&system, x: 300, radius: 15)
+        let from = ball(system, other).position
+        XCTAssertTrue(system.grab(at: from))
+        var collected: Float = 0
+        // A fast move that ends over the big ball.
+        drag(&system, from: from, to: SIMD2(100, 140), seconds: 0.12, surfaces: [ground], collected: &collected)
+        XCTAssertGreaterThan(ball(system, other).velocity.x.magnitude, SnowballSystem.placeSpeed)
+        XCTAssertNil(system.release())
+        XCTAssertLessThan(ball(system, other).velocity.x, 0)
+        _ = base
+    }
+
+    func testCarriedAlongTheDriftItRollsUpSnow() {
+        var system = SnowballSystem()
+        let id = settledBall(&system, x: 100, radius: 10)
+        XCTAssertTrue(system.grab(at: ball(system, id).position))
+        var collected: Float = 0
+        // Pressed down into the snow and moved along it.
+        drag(&system, from: SIMD2(100, -20), to: SIMD2(600, -20), seconds: 1.5, surfaces: [ground], snow: 3,
+             collected: &collected)
+        XCTAssertGreaterThan(collected, 0)
+        XCTAssertGreaterThan(ball(system, id).radius, 14)
+        XCTAssertEqual(ball(system, id).bottom, -ball(system, id).radius * 0.06, accuracy: 0.01)
+        XCTAssertNotEqual(ball(system, id).roll, 0)
+    }
+
+    func testASlowPointerStopsOnABallWithoutPushingIt() {
+        var system = SnowballSystem()
+        let id = settledBall(&system, x: 100, radius: 12)
+        var collected: Float = 0
+        run(&system, seconds: 0.2, surfaces: [ground], pointer: SIMD2(92, 11), pointerVelocity: SIMD2(100, 0),
+            collected: &collected)
+        XCTAssertEqual(ball(system, id).velocity.x, 0)
+        XCTAssertEqual(ball(system, id).position.x, 100, accuracy: 0.01)
+    }
+
+    func testClearingLetsGo() {
+        var system = SnowballSystem()
+        let id = settledBall(&system, x: 100, radius: 12)
+        XCTAssertTrue(system.grab(at: ball(system, id).position))
+        system.removeAll()
+        XCTAssertNil(system.heldID)
+        XCTAssertFalse(system.grab(at: SIMD2(100, 12)))
+    }
 }

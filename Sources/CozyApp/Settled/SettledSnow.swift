@@ -31,9 +31,18 @@ final class SettledSnow {
             switch self {
             case .window(let id): return Int(id)
             case .ground(let index): return -1 - index
-            case .dock: return -1000
+            case .dock: return SettledSnow.dockSurfaceID
             }
         }
+    }
+
+    /// The Dock's landing surface id. Window tops use their window id; the bottoms of the screens
+    /// use -1 - screen index.
+    static let dockSurfaceID = -1000
+
+    /// Whether a landing surface is the bottom of a screen.
+    static func isGround(surface id: Int) -> Bool {
+        id < 0 && id > dockSurfaceID
     }
 
     private struct Host {
@@ -115,6 +124,9 @@ final class SettledSnow {
     private var snapshot = WindowSnapshot.empty
     private var screens: [CGRect] = []
     private var dockEdge: DockGeometry.Edge?
+    private var dockSettings: DockSettings.Reading?
+    private var dockSettingsReadAt: CFTimeInterval = 0
+    private static let dockSettingsInterval: CFTimeInterval = 2
     private var windowPiles: [CGWindowID: WindowEntry] = [:]
     private var groundPiles: [Int: SnowPile] = [:]
     private var dockPile: SnowPile?
@@ -122,6 +134,7 @@ final class SettledSnow {
     private var visible: [Key: [Range<Int>]] = [:]
     private var surfaces: [LandingSurface] = []
     private var surfaceKeys: [Int: Key] = [:]
+    private var surfaceVelocities: [Int: SIMD2<Float>] = [:]
     private var chunkSystem = ChunkSystem()
     private var lastChunkStep: CFTimeInterval = 0
     private var rng = SplitMix64(seed: UInt64.random(in: 0...UInt64.max))
@@ -145,16 +158,34 @@ final class SettledSnow {
             screens = frames
             groundPiles.removeAll()
         }
-        dockEdge = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: snapshot.dockWindows)
+        updateDock(force: true)
         rebuild()
     }
 
     func update(snapshot: WindowSnapshot) {
         self.snapshot = snapshot
-        let dock = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: snapshot.dockWindows)
-        if dock?.width != dockEdge?.width || dock?.minX != dockEdge?.minX { dockPile = nil }
-        dockEdge = dock
+        updateDock(force: false)
         rebuild()
+    }
+
+    /// Finds the Dock's top edge again. Its settings and the open apps are read at most every few
+    /// seconds. When the Dock grows or shrinks (an app opens or quits), its snow stretches to fit.
+    private func updateDock(force: Bool) {
+        let now = CACurrentMediaTime()
+        if force || dockSettings == nil || now - dockSettingsReadAt > SettledSnow.dockSettingsInterval {
+            dockSettings = DockSettings.read()
+            dockSettingsReadAt = now
+        }
+        let dock = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: snapshot.dockWindows, settings: dockSettings)
+        if let dock, dockEdge != nil, var pile = dockPile {
+            if dock.width != dockEdge?.width {
+                pile.resize(toWidth: Double(dock.width), anchor: .stretch)
+                dockPile = pile
+            }
+        } else {
+            dockPile = nil
+        }
+        dockEdge = dock
     }
 
     /// Advances falling clumps to `now`. Every screen's renderer calls this each frame; only the
@@ -262,7 +293,15 @@ final class SettledSnow {
         }
 
         // The Dock's top edge, when its width is known.
-        if let dock = dockEdge {
+        // A full-screen app on the Dock's screen hides the Dock: no snow on its edge, and the drift closes
+        // up where it was. The Dock's snow is kept for when it shows again.
+        let shownDock = dockEdge.flatMap { dock -> DockGeometry.Edge? in
+            let centre = dock.minX + dock.width / 2
+            guard let screen = screens.first(where: { $0.minX <= centre && centre < $0.maxX }) else { return dock }
+            let hidden = windows.contains { $0.layer == 0 && PlaySystem.coversScreen($0.frame, screen) }
+            return hidden ? nil : dock
+        }
+        if let dock = shownDock {
             if dockPile == nil {
                 let kind = SettledSnow.dockKind
                 dockPile = SnowPile(width: Double(dock.width), maxHeight: kind.maxHeight,
@@ -281,8 +320,12 @@ final class SettledSnow {
                                               cornerRadius: kind.cornerRadius, seed: UInt64(index) + 0x6A0)
             }
             var occluders: [CGRect] = []
-            if !behindWindows, let dock = dockEdge {
-                occluders.append(CGRect(x: dock.minX, y: screen.minY, width: dock.width, height: dock.y - screen.minY))
+            if !behindWindows, let dock = shownDock {
+                // An estimated Dock can be a little wider than the estimate (minimised windows sit in it
+                // too), so the drift keeps clear of a margin either side rather than covering its ends.
+                let margin = dock.estimated ? dock.tileSize * CGFloat(DockLayout.groundMargin) : 0
+                occluders.append(CGRect(x: dock.minX - margin, y: screen.minY, width: dock.width + 2 * margin,
+                                        height: dock.y - screen.minY))
             }
             hosts.append(Host(key: .ground(index), minX: Double(screen.minX), edgeY: Double(screen.minY),
                               width: Double(screen.width), occluders: occluders))
@@ -291,6 +334,7 @@ final class SettledSnow {
         var visible: [Key: [Range<Int>]] = [:]
         var surfaces: [LandingSurface] = []
         var surfaceKeys: [Int: Key] = [:]
+        var surfaceVelocities: [Int: SIMD2<Float>] = [:]
         for host in hosts {
             guard let pile = pile(for: host.key) else { continue }
             let runs = EdgeVisibility.visibleCells(
@@ -301,11 +345,13 @@ final class SettledSnow {
             surfaces.append(LandingSurface(id: id, minX: host.minX, y: host.edgeY, cellWidth: Double(pile.cellWidth),
                                            cellCount: pile.heights.count, visible: runs))
             surfaceKeys[id] = host.key
+            if host.velocity != .zero { surfaceVelocities[id] = host.velocity }
         }
         self.hosts = hosts
         self.visible = visible
         self.surfaces = surfaces
         self.surfaceKeys = surfaceKeys
+        self.surfaceVelocities = surfaceVelocities
 
         for (id, fraction) in shaken {
             knockOff(window: id, fraction: fraction)
@@ -351,20 +397,28 @@ final class SettledSnow {
         windowPiles[id] = entry
         guard !clumps.isEmpty else { return }
 
-        let cellWidth = Double(entry.pile.cellWidth)
+        // Snow breaks off and drops: a little of the window's sideways motion, a short hop, then
+        // gravity takes it straight down onto whatever is below.
         let windowVelocity = SIMD2(Double(host.velocity.x), Double(host.velocity.y))
+        drop(clumps, from: host, cellWidth: Double(entry.pile.cellWidth),
+             push: SIMD2(min(max(windowVelocity.x * 0.12, -90), 90), 0), hop: 0...50,
+             source: Key.window(id).surfaceID)
+    }
+
+    /// Turns clumps taken off a host's pile into falling snow. `push` is added to every clump's
+    /// velocity, with a random upward `hop`. A clump never lands back on `source`. `under` is how
+    /// much snow is left under a clump (it came off the top of the drift); none for a clump taken
+    /// down to the edge.
+    private func drop(_ clumps: [SnowPile.Clump], from host: Host, cellWidth: Double, push: SIMD2<Double>,
+                      hop: ClosedRange<Double>, source: Int?, under: (SnowPile.Clump) -> Double = { _ in 0 }) {
         for clump in clumps {
             let x = host.minX + Double(clump.centre) * cellWidth
-            let y = host.edgeY + Double(clump.meanHeight) / 2
+            let y = host.edgeY + under(clump) + Double(clump.meanHeight) / 2
             let radius = min(6, max(0.9, (clump.volume / .pi).squareRoot()))
-            // Snow breaks off and drops: a little of the window's sideways motion, a short hop, then
-            // gravity takes it straight down onto whatever is below.
-            let carried = SIMD2(min(max(windowVelocity.x * 0.12, -90), 90), 0.0)
-            let velocity = carried + SIMD2(Double.random(in: -35...35, using: &rng),
-                                           Double.random(in: 0...50, using: &rng))
+            let velocity = push + SIMD2(Double.random(in: -35...35, using: &rng), Double.random(in: hop, using: &rng))
             chunkSystem.add(SnowChunk(position: SIMD2(x, y), velocity: velocity, radius: radius,
                                       seed: Float.random(in: 0..<1, using: &rng), volume: clump.volume,
-                                      source: Key.window(id).surfaceID))
+                                      source: source))
             // A few loose crumbs with each clump read as powder breaking up.
             if Float.random(in: 0..<1, using: &rng) < 0.5 {
                 let crumbVelocity = velocity + SIMD2(Double.random(in: -25...25, using: &rng),
@@ -372,10 +426,70 @@ final class SettledSnow {
                 chunkSystem.add(SnowChunk(position: SIMD2(x + Double.random(in: -3...3, using: &rng), y),
                                           velocity: crumbVelocity, radius: Float.random(in: 0.6...1.2, using: &rng),
                                           seed: Float.random(in: 0..<1, using: &rng), volume: 0,
-                                          source: Key.window(id).surfaceID))
+                                          source: source))
             }
         }
         lastChunkStep = CACurrentMediaTime()
+    }
+
+    // MARK: The pointer
+
+    /// The pointer moving from `from` to `to` (global points) plays with the settled snow: where it
+    /// passes through the snow on a window top or the Dock, that snow falls off onto whatever is
+    /// below; a quick sweep through the drift at the bottom kicks some of it up ahead of it.
+    func brush(from: SIMD2<Double>, to: SIMD2<Double>, velocity: SIMD2<Double>, kick: Bool) {
+        guard from != to else { return }
+        var changed = false
+        for host in hosts {
+            guard let segments = visible[host.key], !segments.isEmpty else { continue }
+            switch host.key {
+            case .window(let id):
+                guard var entry = windowPiles[id] else { continue }
+                let cells = PointerBrush.cells(from: from, to: to, edgeMinX: host.minX, edgeY: host.edgeY,
+                                               cellWidth: Double(entry.pile.cellWidth), cellCount: entry.pile.heights.count,
+                                               snowHeight: Double(entry.pile.maxHeight), visible: segments)
+                guard !cells.isEmpty else { continue }
+                let clumps = entry.pile.takeClumps(from: cells, fraction: 1)
+                windowPiles[id] = entry
+                changed = true
+                drop(clumps, from: host, cellWidth: Double(entry.pile.cellWidth), push: nudge(velocity), hop: 0...40,
+                     source: host.key.surfaceID)
+            case .dock:
+                guard var pile = dockPile else { continue }
+                let cells = PointerBrush.cells(from: from, to: to, edgeMinX: host.minX, edgeY: host.edgeY,
+                                               cellWidth: Double(pile.cellWidth), cellCount: pile.heights.count,
+                                               snowHeight: Double(pile.maxHeight), visible: segments)
+                guard !cells.isEmpty else { continue }
+                let clumps = pile.takeClumps(from: cells, fraction: 1)
+                dockPile = pile
+                changed = true
+                drop(clumps, from: host, cellWidth: Double(pile.cellWidth), push: nudge(velocity), hop: 0...40,
+                     source: host.key.surfaceID)
+            case .ground(let index):
+                guard kick, var pile = groundPiles[index] else { continue }
+                let cells = PointerBrush.kickCells(pointer: to, edgeMinX: host.minX, edgeY: host.edgeY,
+                                                   cellWidth: Double(pile.cellWidth), heights: pile.heights,
+                                                   visible: segments)
+                guard !cells.isEmpty else { continue }
+                var clumps: [SnowPile.Clump] = []
+                for run in cells { clumps += pile.skim(run, depth: PointerBrush.kickDepth) }
+                groundPiles[index] = pile
+                changed = true
+                // Thrown up and along the way the pointer went; it may land back on the drift further on.
+                let along = min(max(velocity.x * 0.45, -480), 480)
+                let left = pile.heights
+                drop(clumps, from: host, cellWidth: Double(pile.cellWidth), push: SIMD2(along, 110), hop: 0...190,
+                     source: nil) { clump in
+                    Double(left[min(left.count - 1, max(0, Int(clump.centre)))])
+                }
+            }
+        }
+        if changed { publish() }
+    }
+
+    /// A little of the pointer's sideways motion for snow it knocks off.
+    private func nudge(_ velocity: SIMD2<Double>) -> SIMD2<Double> {
+        SIMD2(min(max(velocity.x * 0.15, -110), 110), 0)
     }
 
     // MARK: Toys
@@ -405,6 +519,12 @@ final class SettledSnow {
 
     /// Edges a snowball can stand on, and the snow on them.
     var landingSurfaces: [LandingSurface] { surfaces }
+
+    /// How fast a landing surface's window is moving (points per second), as of the latest snapshot.
+    func velocity(surface id: Int) -> SIMD2<Double> {
+        guard let v = surfaceVelocities[id] else { return .zero }
+        return SIMD2(Double(v.x), Double(v.y))
+    }
 
     func snowHeight(surface id: Int, cell: Int) -> Float? {
         guard let key = surfaceKeys[id], let pile = pile(for: key), pile.heights.indices.contains(cell) else { return nil }

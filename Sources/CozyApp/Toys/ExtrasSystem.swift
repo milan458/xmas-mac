@@ -7,9 +7,12 @@ import QuartzCore
 /// - snow along the bottom of the notch (or the middle of the menu bar) with stockings hanging from
 ///   it, and a puff of snow from it when the Mac wakes;
 /// - the advent surprise, sitting on a window top or in the drift;
-/// - Seasons mode: autumn leaves, spring petals, summer fireflies;
+/// - Seasons mode: autumn leaves and spring petals, which settle on window tops and the Dock as well
+///   as the bottom of the screen; summer fireflies;
 /// - New Year fireworks;
-/// - the pointer: a quick move parts the falling snow, a resting pointer melts the drift under it.
+/// - the pointer: a quick move parts the falling snow; passing over snow, leaves or petals on a
+///   window top or the Dock knocks them off, and a quick sweep kicks up the fallen ones; a resting
+///   pointer melts the drift under it.
 /// Runs on the main thread. Positions are global Cocoa coordinates unless noted.
 final class ExtrasSystem {
     var showStockings = false
@@ -35,6 +38,7 @@ final class ExtrasSystem {
     // Pointer.
     private(set) var pointer = SIMD2<Double>.zero
     private var pointerSpeed = 0.0
+    private var pointerVelocity = SIMD2<Double>.zero
     private(set) var pushStrength: Float = 0
     private var restingSince: CFTimeInterval = 0
     private var lastMelt: CFTimeInterval = 0
@@ -133,10 +137,16 @@ final class ExtrasSystem {
         adventAlpha = adventTarget > adventAlpha ? min(1, adventAlpha + dt) : max(0, adventAlpha - dt * 2)
 
         if let season, season != .winter, season != .summer {
+            let surfaces = settled.landingSurfaces
+            // Only a window the user is dragging shakes its leaves off (not Spaces or Mission Control).
+            let dragging = NSEvent.pressedMouseButtons & 1 != 0
             for (index, screen) in screens.enumerated() {
+                let frame = screen.frame
                 var fall = falls[index] ?? ExtrasSystem.makeFall(for: season)
-                fall.step(dt: dt, width: Double(screen.frame.width), height: Double(screen.frame.height),
-                          wind: 18 * sin(now * 0.05), density: intensity)
+                fall.step(dt: dt, width: Double(frame.width), height: Double(frame.height),
+                          wind: 18 * sin(now * 0.05), density: intensity,
+                          ledges: leafLedges(surfaces, on: frame, dragging: dragging),
+                          floor: leafFloor(surfaces, screenIndex: index, frame: frame))
                 falls[index] = fall
             }
         }
@@ -159,6 +169,49 @@ final class ExtrasSystem {
         }
     }
 
+    /// The window tops and the Dock that leaves and petals can land on over one screen, moved into
+    /// that screen's coordinates.
+    private func leafLedges(_ surfaces: [LandingSurface], on frame: CGRect, dragging: Bool) -> [FlutterFall.Ledge] {
+        // A window top hidden behind others stays in: the leaves on it wait, unseen, until it shows again.
+        surfaces.compactMap { surface -> FlutterFall.Ledge? in
+            guard !SettledSnow.isGround(surface: surface.id),
+                  surface.y >= Double(frame.minY), surface.y < Double(frame.maxY) - 4,
+                  surface.minX < Double(frame.maxX),
+                  surface.minX + Double(surface.cellCount) * surface.cellWidth > Double(frame.minX) else { return nil }
+            let isDock = surface.id == SettledSnow.dockSurfaceID
+            return FlutterFall.Ledge(surface: ExtrasSystem.screenLocal(surface, frame: frame),
+                                     catches: isDock ? FlutterFall.dockCatch : FlutterFall.windowCatch,
+                                     velocity: dragging && !isDock ? settled.velocity(surface: surface.id) : .zero)
+        }
+    }
+
+    /// Where the bottom of a screen holds a fallen leaf: all of it, except in front of the Dock.
+    private func leafFloor(_ surfaces: [LandingSurface], screenIndex: Int, frame: CGRect) -> LandingSurface? {
+        guard let ground = surfaces.first(where: { $0.id == -1 - screenIndex }),
+              abs(ground.minX - Double(frame.minX)) < 1, abs(ground.y - Double(frame.minY)) < 1 else { return nil }
+        return ExtrasSystem.screenLocal(ground, frame: frame)
+    }
+
+    private static func screenLocal(_ surface: LandingSurface, frame: CGRect) -> LandingSurface {
+        LandingSurface(id: surface.id, minX: surface.minX - Double(frame.minX), y: surface.y - Double(frame.minY),
+                       cellWidth: surface.cellWidth, cellCount: surface.cellCount, visible: surface.visible)
+    }
+
+    /// The pointer passing over leaves or petals on a window top or the Dock knocks them off; a quick
+    /// sweep along the bottom kicks up the fallen ones. Global points.
+    private func brushLeaves(from: SIMD2<Double>, to: SIMD2<Double>, fast: Bool) {
+        guard let season, season == .autumn || season == .spring else { return }
+        for (index, screen) in screens.enumerated() {
+            let frame = screen.frame.insetBy(dx: -40, dy: -40)
+            guard frame.contains(CGPoint(x: from.x, y: from.y)) || frame.contains(CGPoint(x: to.x, y: to.y)),
+                  var fall = falls[index] else { continue }
+            let origin = SIMD2(Double(screen.frame.minX), Double(screen.frame.minY))
+            if fall.brush(from: from - origin, to: to - origin, velocity: pointerVelocity, fast: fast) > 0 {
+                falls[index] = fall
+            }
+        }
+    }
+
     private static func makeFall(for season: Season) -> FlutterFall {
         switch season {
         case .autumn:
@@ -171,9 +224,11 @@ final class ExtrasSystem {
     private func stepPointer(dt: Double, now: CFTimeInterval) {
         let mouse = NSEvent.mouseLocation
         let current = SIMD2(Double(mouse.x), Double(mouse.y))
+        let previous = pointer
         let moved = current - pointer
         let instant = (moved.x * moved.x + moved.y * moved.y).squareRoot() / dt
         pointerSpeed = pointerSpeed * 0.5 + instant * 0.5
+        pointerVelocity = pointerVelocity * 0.5 + moved / dt * 0.5
         pointer = current
         guard cursorPlay else {
             pushStrength = 0
@@ -181,6 +236,19 @@ final class ExtrasSystem {
         }
         let target = snowing ? CursorPush.strength(speed: pointerSpeed) : 0
         pushStrength = max(target, pushStrength - Float(dt) * 2.2)
+
+        // Passing through settled snow, leaves or petals knocks them off a window top or the Dock, and
+        // a quick sweep kicks up the drift and the fallen leaves. Not while a button is down (dragging a
+        // window or a snowball, selecting), nor with Option (rolling a snowball out of the drift) or
+        // Shift (the snowblower). A jump of more than a screen's width is the pointer arriving from
+        // elsewhere, not a sweep.
+        let flags = NSEvent.modifierFlags
+        if NSEvent.pressedMouseButtons == 0, !flags.contains(.option), !flags.contains(.shift),
+           moved != .zero, abs(moved.x) < 1500, abs(moved.y) < 1500 {
+            let fast = pointerSpeed > PointerBrush.kickSpeed
+            settled.brush(from: previous, to: current, velocity: pointerVelocity, kick: fast)
+            brushLeaves(from: previous, to: current, fast: fast)
+        }
 
         // A pointer resting in the drift melts a little dip under it.
         if pointerSpeed > 25 { restingSince = now }
@@ -417,7 +485,7 @@ final class ExtrasSystem {
             let names: [String] = season == .autumn
                 ? (1...8).map { "leaf_\($0)" }
                 : (1...4).map { "petal_\($0)" } + (1...3).map { "blossom_\($0)" }
-            for p in fall.particles {
+            for p in fall.particles where !p.covered {
                 guard let texture = textures.texture(named: names[p.kind % names.count]) else { continue }
                 let aspect = Float(texture.width) / Float(texture.height)
                 let side = Float(p.size)

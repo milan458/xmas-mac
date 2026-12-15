@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SkyDrift X banner</title>
+<!-- X profile banner, 1500 x 500 (rendered at 2x). The village painting with Christmas lights
+     (design/og/village-lights-2.jpg) and medium snow. #name adds the SkyDrift name, #plain leaves it out;
+     ?y=54 moves the crop up or down (percent). The profile picture covers the bottom-left corner, so
+     nothing important goes there. Render: node design/x/render.js -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1500px; height: 500px; overflow: hidden; background: #0b1630; }
+.bg { position: absolute; inset: 0; background: url("../og/village-lights-2.jpg") center 54% / cover; }
+.shade { position: absolute; inset: 0; background: radial-gradient(42% 60% at 50% 46%, rgba(8,16,40,.38), rgba(8,16,40,0) 75%); display: none; }
+canvas { position: absolute; inset: 0; }
+.name { position: absolute; left: 0; right: 0; top: 0; height: 430px; display: none; place-items: center; }
+.name img { width: 560px; filter: drop-shadow(0 4px 28px rgba(0,0,0,.45)); }
+body.with-name .shade { display: block; } body.with-name .name { display: grid; }
+</style>
+</head>
+<body>
+<div class="bg" id="bg"></div><div class="shade"></div><canvas id="snow"></canvas>
+<div class="name"><img src="../logo/final/skydrift-logo-white.svg" alt="SkyDrift"></div>
+<script>
+if (location.hash === '#name') document.body.classList.add('with-name');
+const y = new URLSearchParams(location.search).get('y');
+if (y) document.getElementById('bg').style.backgroundPosition = `center ${y}%`;
+// Medium snow, seeded, the same density as the share image.
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const c = document.getElementById('snow'), dpr = window.devicePixelRatio || 1, W = 1500, H = 500;
+c.width = W * dpr; c.height = H * dpr;
+const g = c.getContext('2d'); g.scale(dpr, dpr);
+const k = (W * H) / (1200 * 630);
+for (const [n, r0, r1, a] of [[420, 0.9, 1.6, 0.6], [190, 1.7, 3.0, 0.85], [48, 3.2, 5.6, 0.9]]) {
+  for (let i = 0; i < Math.round(n * k); i++) {
+    const x = rnd() * W, yy = rnd() * H, r = r0 + rnd() * (r1 - r0);
+    const grad = g.createRadialGradient(x, yy, 0, x, yy, r);
+    grad.addColorStop(0, `rgba(255,255,255,${a * (0.7 + rnd() * 0.3)})`);
+    grad.addColorStop(0.6, `rgba(255,255,255,${a * 0.5})`);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.beginPath(); g.arc(x, yy, r, 0, 7); g.fill();
+  }
+}
+</script>
+</body>
+</html>

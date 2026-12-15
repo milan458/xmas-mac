@@ -50,18 +50,62 @@ public struct FlutterParticle: Equatable {
     public var phase: Double
     public var size: Double
     public var kind: Int
-    /// Seconds since it came to rest on the floor, or nil while falling.
+    /// Seconds since it came to rest on the floor or a ledge, or nil while falling.
     public var restingFor: Double?
-    /// Extra velocity from a leaf blower, dying away over a second or two.
+    /// Extra velocity from a leaf blower or the pointer, dying away over a second or two.
     public var gust: SIMD2<Double> = .zero
     /// Blown by the leaf blower: it leaves the screen instead of coming back on the other side.
     public var blown = false
+    /// The ledge (a window top or the Dock) it rests on, by surface id; nil on the floor or in the air.
+    public var perch: Int?
+    /// Where along its ledge it rests, in points from the ledge's left end.
+    public var perchX: Double = 0
+    /// How fast its ledge can be dragged, in points per second, before it falls off.
+    public var grip: Double = 0
+    /// Resting on a ledge that a window in front now hides: kept, but not drawn.
+    public var covered = false
+    /// The ledge it was knocked off. It falls past that one instead of landing on it again.
+    public var fromLedge: Int?
 }
 
 /// Leaves in autumn, petals in spring: a few dozen pictures falling with a side-to-side flutter,
-/// resting on the floor of the screen for a while and fading. Positions are in screen points with
-/// the origin at the bottom left.
+/// resting on the floor of the screen, a window top or the Dock for a while and fading. Positions
+/// are in screen points with the origin at the bottom left.
+///
+/// The pointer plays with them (`brush`): passing over the ones on a window top or the Dock knocks
+/// them off, and a quick sweep along the floor kicks the fallen ones up.
 public struct FlutterFall {
+    /// Something a leaf can come to rest on: a window's top edge or the Dock's, in the same
+    /// coordinates as the leaves. Only its visible cells hold a leaf.
+    public struct Ledge {
+        public var surface: LandingSurface
+        /// The chance (0...1) that a leaf falling onto it stays there instead of falling past.
+        public var catches: Double
+        /// How fast the ledge is being dragged, in points per second.
+        public var velocity: SIMD2<Double>
+
+        public init(surface: LandingSurface, catches: Double, velocity: SIMD2<Double> = .zero) {
+            self.surface = surface
+            self.catches = catches
+            self.velocity = velocity
+        }
+
+        var maxX: Double { surface.minX + Double(surface.cellCount) * surface.cellWidth }
+    }
+
+    /// The chance a leaf stays on a window top it falls onto; the rest fall on past it.
+    public static let windowCatch = 0.5
+    /// The Dock catches more: a leaf that falls past it lies over the Dock's icons.
+    public static let dockCatch = 0.85
+    /// Grip range: a leaf stays on a window dragged slower than its grip and falls off a faster one.
+    public static let grips: ClosedRange<Double> = 450...1100
+    /// How far (points) past a leaf's edge the pointer knocks it off a ledge.
+    public static let brushReach = 6.0
+    /// How far below a ledge the pointer can pass and still knock its leaves off.
+    public static let brushBelow = PointerBrush.below
+    /// How far past a fallen leaf's edge a quick sweep kicks it up.
+    public static let kickReach = 14.0
+
     public private(set) var particles: [FlutterParticle] = []
     public var maxCount: Int
     public var kinds: Int
@@ -91,7 +135,12 @@ public struct FlutterFall {
 
     /// Advances by `dt` in a `width` x `height` area whose floor is y = 0. `wind` is points per
     /// second sideways. New particles start just above the top while there is room.
-    public mutating func step(dt: Double, width: Double, height: Double, wind: Double, density: Double) {
+    ///
+    /// `ledges` are the window tops and the Dock a falling leaf can land on. `floor`, when given,
+    /// says where the floor holds a leaf (the ground surface with the Dock hidden from it): a leaf
+    /// over any other part falls on off the bottom of the screen.
+    public mutating func step(dt: Double, width: Double, height: Double, wind: Double, density: Double,
+                              ledges: [Ledge] = [], floor: LandingSurface? = nil) {
         let target = Int((Double(maxCount) * min(1, max(0, density))).rounded())
         let falling = particles.filter { $0.restingFor == nil }.count
         if falling < target {
@@ -104,9 +153,24 @@ public struct FlutterFall {
         }
         for i in particles.indices {
             var p = particles[i]
-            if let rest = p.restingFor {
+            if let id = p.perch {
+                // Riding a ledge. It falls when the ledge goes (the window closed or minimised), shrinks
+                // out from under it, or is dragged faster than the leaf can hold on.
+                if let ledge = ledges.first(where: { $0.surface.id == id }),
+                   p.perchX >= 0, ledge.surface.minX + p.perchX < ledge.maxX,
+                   (ledge.velocity.x * ledge.velocity.x + ledge.velocity.y * ledge.velocity.y).squareRoot() < p.grip {
+                    p.position = SIMD2(ledge.surface.minX + p.perchX, ledge.surface.y + p.size * 0.2)
+                    p.covered = ledge.surface.cell(at: p.position.x) == nil
+                    p.restingFor = (p.restingFor ?? 0) + dt
+                } else {
+                    let shake = ledges.first(where: { $0.surface.id == id })?.velocity ?? .zero
+                    let push = SIMD2(clamp(shake.x * 0.3, 220), clamp(shake.y * 0.3, 160) + 20)
+                    letGo(&p, push: push)
+                }
+            } else if let rest = p.restingFor {
                 p.restingFor = rest + dt
             } else {
+                let previousY = p.position.y
                 p.phase += dt * (1.4 + Double(p.kind % 3) * 0.3)
                 // Flutter: the sideways swing and the fall speed trade off, like a real leaf.
                 let swing = sin(p.phase)
@@ -115,11 +179,23 @@ public struct FlutterFall {
                 p.gust *= exp(-1.3 * dt)
                 p.position += p.velocity * dt
                 p.angle += p.spin * dt + swing * dt * 0.8
-                if p.position.y <= p.size * 0.2, p.gust.y < fallSpeed * 0.5 {
+                let settling = p.gust.y < fallSpeed * 0.5
+                if settling, let ledge = ledgeCaught(p, previousY: previousY, ledges: ledges) {
+                    p.perch = ledge.surface.id
+                    p.perchX = p.position.x - ledge.surface.minX
+                    p.position.y = ledge.surface.y + p.size * 0.2
+                    p.grip = Double.random(in: FlutterFall.grips, using: &rng)
+                    p.restingFor = 0
+                    p.velocity = .zero
+                    p.gust = .zero
+                    p.fromLedge = nil
+                    p.blown = false
+                } else if p.position.y <= p.size * 0.2, settling, floor.map({ $0.cell(at: p.position.x) != nil }) ?? true {
                     p.position.y = p.size * 0.2
                     p.restingFor = 0
                     p.velocity = .zero
                     p.gust = .zero
+                    p.fromLedge = nil
                 }
                 if !p.blown {
                     if p.position.x < -width * 0.2 { p.position.x += width * 1.4 }
@@ -131,7 +207,87 @@ public struct FlutterFall {
         particles.removeAll {
             ($0.restingFor ?? 0) > FlutterFall.restDuration
                 || ($0.blown && ($0.position.x < -width * 0.15 || $0.position.x > width * 1.15))
+                || $0.position.y < -$0.size * 2
         }
+    }
+
+    /// The ledge a falling leaf has just come down onto and stays on, if any: the highest visible
+    /// ledge whose top it crossed this step, not the one it was knocked off, with room along it, and
+    /// only as often as the ledge's catch chance.
+    private mutating func ledgeCaught(_ p: FlutterParticle, previousY: Double, ledges: [Ledge]) -> Ledge? {
+        var best: Ledge?
+        for ledge in ledges where ledge.surface.id != p.fromLedge {
+            let restY = ledge.surface.y + p.size * 0.2
+            guard previousY >= restY - 0.5, p.position.y <= restY,
+                  ledge.surface.cell(at: p.position.x) != nil,
+                  ledge.surface.y > (best?.surface.y ?? -.infinity) else { continue }
+            best = ledge
+        }
+        guard let ledge = best, Double.random(in: 0..<1, using: &rng) < ledge.catches else { return nil }
+        // One layer of leaves along an edge, not a heap: no landing on two others already there.
+        let crowd = particles.filter {
+            $0.perch == ledge.surface.id && abs($0.position.x - p.position.x) < p.size * 0.4
+        }.count
+        return crowd < 2 ? ledge : nil
+    }
+
+    /// Lets a resting leaf go: it falls from where it is with a little `push`.
+    private mutating func letGo(_ p: inout FlutterParticle, push: SIMD2<Double>) {
+        if let id = p.perch { p.fromLedge = id }
+        p.perch = nil
+        p.covered = false
+        p.restingFor = nil
+        p.position.y += 1.5
+        p.gust = push
+        p.spin += (push.x >= 0 ? 1 : -1) * Double.random(in: 1.5...3, using: &rng)
+    }
+
+    /// The pointer moved from `from` to `to` (same coordinates as the leaves) at `velocity` points
+    /// per second. Leaves on a window top or the Dock that it passes over are knocked off and fall.
+    /// With `fast` (a quick sweep), fallen leaves on the floor that it passes are kicked up, and
+    /// falling ones near it are pushed along. Returns how many leaves it moved.
+    @discardableResult
+    public mutating func brush(from: SIMD2<Double>, to: SIMD2<Double>, velocity: SIMD2<Double>, fast: Bool) -> Int {
+        var moved = 0
+        for i in particles.indices {
+            var p = particles[i]
+            let closest = FlutterFall.closest(to: p.position, onSegment: from, to)
+            let offset = p.position - closest
+            let distance = (offset.x * offset.x + offset.y * offset.y).squareRoot()
+            if p.perch != nil {
+                // Through the leaf, not under its ledge: moving along a title bar to click it leaves them be.
+                let ledgeY = p.position.y - p.size * 0.2
+                guard !p.covered, distance < p.size * 0.5 + FlutterFall.brushReach,
+                      closest.y >= ledgeY - FlutterFall.brushBelow else { continue }
+                let hop = Double.random(in: 30...80, using: &rng)
+                letGo(&p, push: SIMD2(clamp(velocity.x * 0.3, 160), hop))
+            } else if p.restingFor != nil {
+                guard fast, distance < p.size * 0.5 + FlutterFall.kickReach else { continue }
+                let scatter = Double.random(in: -40...40, using: &rng)
+                let hop = Double.random(in: 150...260, using: &rng)
+                letGo(&p, push: SIMD2(clamp(velocity.x * 0.5, 420) + scatter, hop))
+            } else {
+                guard fast, distance < p.size * 0.5 + 24 else { continue }
+                let push = SIMD2(clamp(velocity.x * 0.4, 320), clamp(velocity.y * 0.4, 320))
+                guard push.x * push.x + push.y * push.y > p.gust.x * p.gust.x + p.gust.y * p.gust.y else { continue }
+                p.gust = push
+            }
+            particles[i] = p
+            moved += 1
+        }
+        return moved
+    }
+
+    /// The point on the segment from `a` to `b` nearest to `point`.
+    static func closest(to point: SIMD2<Double>, onSegment a: SIMD2<Double>, _ b: SIMD2<Double>) -> SIMD2<Double> {
+        let ab = b - a, ap = point - a
+        let lengthSquared = ab.x * ab.x + ab.y * ab.y
+        let t = lengthSquared > 0 ? min(1, max(0, (ap.x * ab.x + ap.y * ab.y) / lengthSquared)) : 0
+        return a + ab * t
+    }
+
+    private func clamp(_ value: Double, _ limit: Double) -> Double {
+        min(limit, max(-limit, value))
     }
 
     /// A leaf blower's nozzle at `nozzle`, pointing along `direction` (1 = right): every leaf within
@@ -155,6 +311,11 @@ public struct FlutterFall {
             if p.restingFor != nil {
                 p.restingFor = nil
                 p.position.y += 2
+            }
+            if let id = p.perch {
+                p.fromLedge = id
+                p.perch = nil
+                p.covered = false
             }
             p.blown = true
             particles[i] = p

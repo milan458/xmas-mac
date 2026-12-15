@@ -159,6 +159,8 @@ final class OverlayManager {
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
         toys.onBlowLeaves = { [weak self] nozzle, direction in self?.extras.blowLeaves(nozzle: nozzle, direction: direction) }
         play.onRunningChange = { [weak self] in self?.refreshRunning() }
+        toys.onCatchPointer = { [weak self] catches in self?.overlays.forEach { $0.setCatchesPointer(catches) } }
+        toys.onSnowmanBuilt = { [weak self] head, radius in self?.play.celebrateSnowman(head: head, radius: radius) }
         HotKeys.shared.onShortcut = { [weak self] shortcut in self?.handle(shortcut) }
         scheduleFirstRunPlough()
         // Once a minute: the auto plough, and anything that depends on the date (advent, seasons,
@@ -466,5 +468,6 @@ final class OverlayManager {
         }
         CallMonitor.shared.watching = settings.snowEnabled && settings.fadeDuringCalls
         overlays.forEach { $0.apply(current) }
+        overlays.forEach { $0.setCatchesPointer(toys.catchesPointer) }
     }
 }

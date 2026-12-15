@@ -66,7 +66,7 @@ def head(p):
     desc = p["description"]
     canonical = url(p["slug"])
     sky = p.get("sky", "winter_lake")
-    og_img = f"{BASE}/assets/img/og.jpg"
+    og_img = f"{BASE}/assets/img/og.jpg?v=2"
     ld = json.dumps(schema(p), ensure_ascii=False, indent=1).replace("</", "<\\/")
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -250,7 +250,7 @@ ORG = {
     "name": "Inertia Projects",
     "url": f"{BASE}/",
     "email": "business@inertiaprojects.info",
-    "logo": f"{BASE}/assets/img/og.jpg",
+    "logo": f"{BASE}/assets/img/og.jpg?v=2",
 }
 
 SITE_NODE = {"@type": "WebSite", "@id": f"{BASE}/#site", "url": f"{BASE}/", "name": "SkyDrift", "publisher": {"@id": f"{BASE}/#org"}}
@@ -264,7 +264,7 @@ APP = {
     "applicationCategory": "LifestyleApplication",
     "operatingSystem": "macOS 14 Sonoma or later",
     "downloadUrl": f"{BASE}/download",
-    "image": f"{BASE}/assets/img/og.jpg",
+    "image": f"{BASE}/assets/img/og.jpg?v=2",
     "publisher": {"@id": f"{BASE}/#org"},
     "offers": [
         {"@type": "Offer", "name": "Personal (2 Macs)", "price": "9.99", "priceCurrency": "USD", "url": BUY, "availability": "https://schema.org/InStock"},
@@ -293,7 +293,7 @@ def schema(p):
         page["headline"] = strip_tags(p["h1"])
         page["author"] = {"@id": f"{BASE}/#org"}
         page["publisher"] = {"@id": f"{BASE}/#org"}
-        page["image"] = f"{BASE}/assets/img/og.jpg"
+        page["image"] = f"{BASE}/assets/img/og.jpg?v=2"
     graph.append(page)
     graph.append(APP)
     graph.append({

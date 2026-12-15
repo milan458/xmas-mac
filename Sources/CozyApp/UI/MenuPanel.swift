@@ -181,9 +181,9 @@ struct MenuPanel: View {
                 }
                 HStack(spacing: 8) {
                     ActionButton(title: "Snowball", systemImage: "circle") { AppActions.shared.perform(.snowball) }
-                        .help("Drops a snowball on the front window. Push it with the pointer; it grows as it rolls.")
+                        .help("Drops a snowball on the front window. Push it, or drag it: along the drift it grows, and dropped on a bigger ball it stays on top. Three make a snowman.")
                     ActionButton(title: "Snowman", systemImage: "figure.stand") { AppActions.shared.perform(.snowman) }
-                        .help("Builds a snowman on the ground. Three snowballs stacked make one too. ⌃⌥⌘B")
+                        .help("Builds a snowman on the ground. Three snowballs dragged onto each other make one too. ⌃⌥⌘B")
                     ActionButton(title: "Clear", systemImage: "xmark.circle") { AppActions.shared.perform(.clearSnowballs) }
                         .help("Removes snowballs and snowmen.")
                     ActionButton(title: "Fox", systemImage: "hare",

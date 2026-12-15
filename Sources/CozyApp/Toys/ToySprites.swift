@@ -102,8 +102,9 @@ enum ToySprites {
     /// A snowball, or a snowman when `role` says which part of a stack it is.
     enum SnowmanPart { case none, bottom, middle, head }
 
+    /// `appear` grows the face, buttons and arms in when a snowman has just been finished.
     static func appendSnowball(_ ball: Snowball, centre: SIMD2<Float>, part: SnowmanPart, onSurface: Bool,
-                               carrot: MTLTexture?, into batch: SpriteBatch) {
+                               carrot: MTLTexture?, appear: Float = 1, into batch: SpriteBatch) {
         let r = Float(ball.radius)
         if onSurface {
             shadow(at: SIMD2(centre.x + r * 0.15, centre.y - r * 0.95), width: r * 2.3, height: max(5, r * 0.4),
@@ -113,49 +114,55 @@ enum ToySprites {
                                  p2: Float(ball.roll), p3: ball.seed))
         let coal = SIMD4<Float>(0.08, 0.08, 0.09, 1)
         let wood = SIMD4<Float>(0.3, 0.19, 0.1, 1)
+        let a = max(0, appear)
+        guard a > 0.02 else { return }
         switch part {
         case .none, .bottom:
             break
         case .middle:
             for i in 0..<3 {
                 batch.add(SpriteInstance(center: centre + SIMD2(0, r * (0.45 - Float(i) * 0.42)),
-                                         size: SIMD2(repeating: r * 0.16), mode: .disc, color: coal))
+                                         size: SIMD2(repeating: r * 0.16 * a), mode: .disc, color: coal))
             }
             // Stick arms with a twig each.
             for side: Float in [-1, 1] {
                 let shoulder = centre + SIMD2(side * r * 0.8, r * 0.25)
-                let hand = shoulder + SIMD2(side * r * 1.3, r * 0.75)
+                let hand = shoulder + SIMD2(side * r * 1.3, r * 0.75) * a
                 batch.add(.line(from: shoulder, to: hand, width: max(1.6, r * 0.09), color: wood))
                 let fork = shoulder + (hand - shoulder) * 0.72
-                batch.add(.line(from: fork, to: fork + SIMD2(side * r * 0.12, r * 0.4), width: max(1.2, r * 0.06), color: wood))
+                batch.add(.line(from: fork, to: fork + SIMD2(side * r * 0.12, r * 0.4) * a, width: max(1.2, r * 0.06), color: wood))
             }
         case .head:
             for side: Float in [-1, 1] {
                 batch.add(SpriteInstance(center: centre + SIMD2(side * r * 0.34, r * 0.24),
-                                         size: SIMD2(repeating: r * 0.2), mode: .disc, color: coal))
+                                         size: SIMD2(repeating: r * 0.2 * a), mode: .disc, color: coal))
             }
             for i in 0..<5 {
                 let t = Float(i) / 4 - 0.5
                 batch.add(SpriteInstance(center: centre + SIMD2(t * r * 0.9, -r * 0.42 + t * t * r * 0.5),
-                                         size: SIMD2(repeating: r * 0.11), mode: .disc, color: coal))
+                                         size: SIMD2(repeating: r * 0.11 * a), mode: .disc, color: coal))
             }
             if let carrot {
-                batch.add(SpriteInstance(center: centre + SIMD2(r * 0.55, -r * 0.02), size: SIMD2(r * 1.0, r * 0.3),
-                                         mode: .texture, rotation: -0.12), texture: carrot)
+                // The carrot grows out from the face.
+                batch.add(SpriteInstance(center: centre + SIMD2(r * 0.05 + r * 0.5 * a, -r * 0.02),
+                                         size: SIMD2(r * 1.0 * a, r * 0.3 * a), mode: .texture, rotation: -0.12),
+                          texture: carrot)
             }
         }
     }
 
     /// The knitted hat on a snowman's head and the scarf where the head meets the body.
     static func appendSnowmanClothes(centre: SIMD2<Float>, radius r: Float, hat: MTLTexture?, scarf: MTLTexture?,
-                                     into batch: SpriteBatch) {
+                                     appear: Float = 1, into batch: SpriteBatch) {
+        let a = max(0, appear)
+        guard a > 0.02 else { return }
         if let scarf {
-            let w = r * 2.3, h = w * 176 / 320
+            let w = r * 2.3 * a, h = w * 176 / 320
             batch.add(SpriteInstance(center: centre + SIMD2(-r * 0.05, -r * 0.92 - h * 0.12), size: SIMD2(w, h),
                                      mode: .texture), texture: scarf)
         }
         if let hat {
-            let w = r * 1.55, h = w * 306 / 256
+            let w = r * 1.55 * a, h = w * 306 / 256
             batch.add(SpriteInstance(center: centre + SIMD2(r * 0.06, r * 0.5 + h * 0.5), size: SIMD2(w, h),
                                      mode: .texture, rotation: -0.14), texture: hat)
         }

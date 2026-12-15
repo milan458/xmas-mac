@@ -175,6 +175,31 @@ public struct SnowPile {
         return clumps
     }
 
+    /// Takes up to `depth` points off the top of cells `range` (the pointer kicking the drift), as
+    /// clumps of 2 to 4 cells. Clumps too small to see are dropped silently.
+    public mutating func skim(_ range: Range<Int>, depth: Float) -> [Clump] {
+        let lower = max(0, range.lowerBound), upper = min(heights.count, range.upperBound)
+        guard lower < upper, depth > 0 else { return [] }
+        var clumps: [Clump] = []
+        var i = lower
+        while i < upper {
+            let size = min(Int.random(in: 2...4, using: &rng), upper - i)
+            var sum: Float = 0
+            for c in i..<(i + size) {
+                let taken = min(heights[c], depth)
+                heights[c] -= taken
+                sum += taken
+            }
+            let volume = sum * cellWidth
+            if volume >= 0.6 {
+                clumps.append(Clump(centre: Float(i) + Float(size) / 2, volume: volume, meanHeight: sum / Float(size)))
+            }
+            i += size
+        }
+        relax()
+        return clumps
+    }
+
     /// Adds a landed clump's snow around `cell`, up to the ceiling there.
     public mutating func deposit(at cell: Int, volume: Float) {
         let weights: [Float] = [0.25, 0.5, 1, 0.5, 0.25]

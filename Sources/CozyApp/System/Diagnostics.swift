@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import CozyKit
 
 /// A plain-text report for debugging on the owner's Mac: screens, Dock geometry and the window list
 /// as this app sees it (bounds and owners only; no window titles or contents).
@@ -32,8 +33,17 @@ enum Diagnostics {
         }
         lines.append("Layer-0 windows: \(normal)")
         lines.append("")
-        if let edge = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: dockWindows) {
-            lines.append("Dock edge (no Accessibility): x \(Int(edge.minX)) width \(Int(edge.width)) y \(Int(edge.y))")
+        // What the Dock holds, as counts only (no app names), for checking the width estimate.
+        let dock = DockSettings.read()
+        let slots = DockLayout.slots(dock.contents)
+        let iconSize = dock.tileSize.map { String(Int($0)) } ?? "not set"
+        let recents = dock.contents.showRecents ? "on" : "off"
+        let c = dock.contents
+        lines.append("Dock settings: \(dock.orientation), icon size \(iconSize), pinned \(c.pinned.count), spacers \(c.spacers), "
+                     + "stacks \(c.stacks), open apps \(c.running.count), recents \(recents), recents shown \(slots.recents)")
+        if let edge = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: dockWindows, settings: dock) {
+            let source = edge.estimated ? "estimated from its settings" : "from its window"
+            lines.append("Dock edge (no Accessibility, \(source)): x \(Int(edge.minX)) width \(Int(edge.width)) y \(Int(edge.y))")
         } else {
             lines.append("Dock edge (no Accessibility): not found")
         }

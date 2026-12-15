@@ -171,7 +171,7 @@ h3 { font: 600 21px/1.2 var(--font); font-stretch: 104%; letter-spacing: -0.01em
 .card-man .man-kit img { width: 72px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.4)); }
 .card-plough img { width: 70%; margin: 16px 0 -6px auto; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.4)); }
 .card-rec { grid-column: 1 / -1; margin: 0; padding: 10px 10px 16px; }
-.card-rec img { width: 100%; aspect-ratio: 21 / 8; object-fit: cover; border-radius: 20px; }
+.card-rec img, .card-rec video { display: block; width: 100%; aspect-ratio: 21 / 8; object-fit: cover; border-radius: 20px; background: #0b1530; }
 .card-rec figcaption { display: flex; gap: 12px; align-items: center; padding: 14px 8px 0; color: var(--ink-2); font-size: 15px; }
 .rec { flex: none; padding: 4px 9px; border-radius: 6px; background: #c4282f; color: #fff; font-weight: 700; font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; }
 
