@@ -39,6 +39,12 @@ defaults delete app.skydriftmac.skydrift
       quitting (the snow stretches to follow within two seconds), and with recent apps on and off. A Dock on the
       left or right, or hidden, gets none. If the snow overhangs the Dock's ends or stops well short, send a
       screenshot of the bottom of the screen and paste Copy Diagnostics.
+- [ ] Minimise a window (yellow button): within a moment the Dock's snow widens by one tile, half at each end,
+      and the gap in the drift follows. Bring it back from the Dock: it narrows again.
+      Try two or three. None of these should widen it: switching desktops or going in and out of a full-screen
+      app, hiding an app (Cmd-H), closing a window, switching tabs in Finder or Terminal. Copy Diagnostics shows
+      "minimised windows counted". Windows minimised before SkyDrift first started are not counted until they
+      are brought back and minimised again; with "Minimise windows into application icon" on, none count.
 - [ ] The bottom of each screen fills with a drift that keeps growing to about 80 pt.
 
 ## 4. Shake and drag (step 3)

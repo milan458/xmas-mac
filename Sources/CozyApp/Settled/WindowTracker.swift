@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import CozyKit
 
 /// An on-screen window, as read from the window list (no permission needed for bounds).
 struct TrackedWindow: Equatable {
@@ -19,6 +20,8 @@ struct WindowSnapshot {
     /// Frames of windows owned by the Dock at the Dock's level (see `DockGeometry`).
     var dockWindows: [CGRect]
     var timestamp: CFTimeInterval
+    /// Windows minimised into the Dock, each with its own tile there (see `MinimisedWindows`).
+    var minimisedCount = 0
 
     static let empty = WindowSnapshot(windows: [], dockWindows: [], timestamp: 0)
 }
@@ -37,6 +40,12 @@ final class WindowTracker {
     private var fastUntil: CFTimeInterval = 0
     private var waitingIdle = false
     private var mouseMonitor: Any?
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var minimised = MinimisedWindows()
+    private var minimisedPrunedAt: CFTimeInterval = 0
+    /// The latest count, for Copy Diagnostics (main thread).
+    static var latestMinimisedCount = 0
+    private static let minimisedKey = "MinimisedWindowMarks"
 
     static let idleInterval: Double = 1.0 / 10
     static let activeInterval: Double = 1.0 / 60
@@ -48,7 +57,26 @@ final class WindowTracker {
             guard !running else { return }
             running = true
             generation += 1
+            restoreMinimised()
             poll(generation: generation)
+        }
+        // Windows leave the screen when the desktop changes or their app hides; neither is minimising.
+        if workspaceObservers.isEmpty {
+            let center = NSWorkspace.shared.notificationCenter
+            workspaceObservers.append(center.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification,
+                                                         object: nil, queue: nil) { [weak self] _ in
+                guard let self else { return }
+                let now = CACurrentMediaTime()
+                self.queue.async { self.minimised.spaceChanged(now: now) }
+            })
+            workspaceObservers.append(center.addObserver(forName: NSWorkspace.didHideApplicationNotification,
+                                                         object: nil, queue: nil) { [weak self] note in
+                guard let self,
+                      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+                let now = CACurrentMediaTime()
+                let pid = app.processIdentifier
+                self.queue.async { self.minimised.appHidden(pid: pid, now: now) }
+            })
         }
         // A mouse press or drag usually means a window is about to move: poll fast straight away
         // instead of waiting up to a tenth of a second to notice. Mouse monitoring needs no permission.
@@ -62,6 +90,8 @@ final class WindowTracker {
     func stop() {
         if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
         mouseMonitor = nil
+        workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
+        workspaceObservers = []
         queue.async { [self] in
             running = false
             generation += 1
@@ -102,13 +132,70 @@ final class WindowTracker {
         }
         lastFrames = frames
         if moved { fastUntil = now + WindowTracker.activeHold }
+        snapshot.minimisedCount = countMinimised(snapshot.windows, now: now)
+        let count = snapshot.minimisedCount
 
-        DispatchQueue.main.async { [weak self] in self?.onSnapshot?(snapshot) }
+        DispatchQueue.main.async { [weak self] in
+            WindowTracker.latestMinimisedCount = count
+            self?.onSnapshot?(snapshot)
+        }
 
         let fast = now < fastUntil
         waitingIdle = !fast
         let interval = fast ? WindowTracker.activeInterval : WindowTracker.idleInterval
         queue.asyncAfter(deadline: .now() + interval) { [weak self] in self?.poll(generation: token) }
+    }
+
+    // MARK: Minimised windows
+
+    private func countMinimised(_ windows: [TrackedWindow], now: CFTimeInterval) -> Int {
+        let normal = windows.filter { $0.layer == 0 }
+            .map { MinimisedWindows.Window(id: $0.id, pid: $0.pid, frame: $0.frame) }
+        var all: Set<UInt32>?
+        func existing() -> Set<UInt32> {
+            if let all { return all }
+            let ids = Set(WindowTracker.allWindows().keys)
+            all = ids
+            return ids
+        }
+        var changed = minimised.observe(onScreen: normal, now: now, exists: { existing().contains($0) },
+                                        hidden: { NSRunningApplication(processIdentifier: $0)?.isHidden ?? false })
+        // Every couple of seconds, forget windows that were closed or whose app quit.
+        if minimised.count > 0, now - minimisedPrunedAt > 2 {
+            minimisedPrunedAt = now
+            if minimised.prune(existing: existing()) { changed = true }
+        }
+        if changed { saveMinimised() }
+        return minimised.count
+    }
+
+    /// Every normal window that exists, on screen or not, with its app's process.
+    private static func allWindows() -> [UInt32: Int32] {
+        let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        var windows: [UInt32: Int32] = [:]
+        for info in list where (info[kCGWindowLayer as String] as? Int) == 0 {
+            guard let id = info[kCGWindowNumber as String] as? CGWindowID,
+                  let pid = info[kCGWindowOwnerPID as String] as? pid_t else { continue }
+            windows[id] = pid
+        }
+        return windows
+    }
+
+    private func saveMinimised() {
+        let marks = Dictionary(uniqueKeysWithValues: minimised.marked.map { (String($0.key), $0.value) })
+        if let data = try? JSONEncoder().encode(marks) {
+            UserDefaults.standard.set(data, forKey: WindowTracker.minimisedKey)
+        }
+    }
+
+    /// Windows that were minimised when SkyDrift last ran (an update restarts it) and still are.
+    private func restoreMinimised() {
+        guard minimised.count == 0, let data = UserDefaults.standard.data(forKey: WindowTracker.minimisedKey),
+              let saved = try? JSONDecoder().decode([String: MinimisedWindows.Mark].self, from: data) else { return }
+        let marks = Dictionary(uniqueKeysWithValues: saved.compactMap { key, mark in UInt32(key).map { ($0, mark) } })
+        let onScreen = Set((CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] ?? []).compactMap { $0[kCGWindowNumber as String] as? CGWindowID })
+        minimised.restore(marks, offScreen: WindowTracker.allWindows().filter { !onScreen.contains($0.key) })
     }
 
     private func read() -> WindowSnapshot {

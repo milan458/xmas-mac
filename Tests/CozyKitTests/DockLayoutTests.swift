@@ -64,10 +64,18 @@ final class DockLayoutTests: XCTestCase {
         let dock = DockLayout.Contents(pinned: (1...6).map { "p.\($0)" }, stacks: 1,
                                        running: ["com.apple.finder"] + (1...4).map { "r.\($0)" }, showRecents: false)
         let estimate = DockLayout.width(tileSize: 55, contents: dock)
-        // Two minimised windows the estimate cannot see, at 59 points each.
+        // Without its two minimised windows (59 points each) the estimate is short, and the drift's
+        // margin either side covers them.
         XCTAssertEqual(estimate + 2 * 55 * DockLayout.pitch, 922, accuracy: 8)
-        // The drift's margin either side covers them.
         XCTAssertGreaterThanOrEqual(estimate + 2 * 55 * DockLayout.groundMargin, 922)
+        // Counted, they fit: 922 points with two, about 1100 with five (owner's screenshots).
+        var two = dock
+        two.minimised = 2
+        XCTAssertEqual(DockLayout.width(tileSize: 55, contents: two), 922, accuracy: 8)
+        var five = dock
+        five.minimised = 5
+        XCTAssertEqual(DockLayout.width(tileSize: 55, contents: five), 1100, accuracy: 12)
+        XCTAssertEqual(DockLayout.slots(five).stacks, 7)
     }
 
     func testIconSizeFromTheDocksHeight() {

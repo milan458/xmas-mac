@@ -11,6 +11,8 @@ enum DockSettings {
         /// "bottom", "left" or "right".
         var orientation: String
         var contents: DockLayout.Contents
+        /// "Minimise windows into application icon": minimised windows then take no tile of their own.
+        var minimiseIntoApp = false
     }
 
     static func read() -> Reading {
@@ -41,6 +43,7 @@ enum DockSettings {
                                            recentCount: (value("show-recent-count") as? NSNumber)?.intValue ?? 3)
         return Reading(tileSize: (value("tilesize") as? NSNumber)?.doubleValue,
                        orientation: value("orientation") as? String ?? "bottom",
-                       contents: contents)
+                       contents: contents,
+                       minimiseIntoApp: (value("minimize-to-application") as? NSNumber)?.boolValue ?? false)
     }
 }

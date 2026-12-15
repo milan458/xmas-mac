@@ -169,14 +169,17 @@ final class SettledSnow {
     }
 
     /// Finds the Dock's top edge again. Its settings and the open apps are read at most every few
-    /// seconds. When the Dock grows or shrinks (an app opens or quits), its snow stretches to fit.
+    /// seconds; minimised windows are counted on every look. When the Dock grows or shrinks (an app
+    /// opens or quits, a window is minimised), its snow stretches to fit.
     private func updateDock(force: Bool) {
         let now = CACurrentMediaTime()
         if force || dockSettings == nil || now - dockSettingsReadAt > SettledSnow.dockSettingsInterval {
             dockSettings = DockSettings.read()
             dockSettingsReadAt = now
         }
-        let dock = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: snapshot.dockWindows, settings: dockSettings)
+        var settings = dockSettings
+        if !(settings?.minimiseIntoApp ?? true) { settings?.contents.minimised = snapshot.minimisedCount }
+        let dock = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: snapshot.dockWindows, settings: settings)
         if let dock, dockEdge != nil, var pile = dockPile {
             if dock.width != dockEdge?.width {
                 pile.resize(toWidth: Double(dock.width), anchor: .stretch)

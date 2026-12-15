@@ -10,8 +10,8 @@ import Foundation
 /// that are not pinned. With "Show suggested and recent apps" on, those open apps and up to three
 /// recent ones sit after a divider instead. Then a divider, the stacks (Downloads and other folders)
 /// and the Trash. Every icon takes one slot a little wider than the icon size; the plate reaches a
-/// little past the first and last slot. Minimised windows also get slots (unless they go into their
-/// app's icon), but they cannot be counted without a permission: `groundMargin` allows for them.
+/// little past the first and last slot. Minimised windows also get slots, after the stacks (unless
+/// they go into their app's icon): `MinimisedWindows` counts them.
 public enum DockLayout {
     public struct Contents: Equatable {
         /// Bundle ids of the pinned apps in order, nil for a pinned item that is not an app.
@@ -26,9 +26,12 @@ public enum DockLayout {
         public var recent: [String]
         public var showRecents: Bool
         public var recentCount: Int
+        /// Minimised windows with their own tile (zero when they go into their app's icon).
+        public var minimised: Int
 
         public init(pinned: [String?], spacers: Double = 0, stacks: Int, running: [String], recent: [String] = [],
-                    showRecents: Bool = true, recentCount: Int = 3) {
+                    showRecents: Bool = true, recentCount: Int = 3, minimised: Int = 0) {
+            self.minimised = minimised
             self.pinned = pinned
             self.spacers = spacers
             self.stacks = stacks
@@ -50,14 +53,13 @@ public enum DockLayout {
     public static let dividerWidth = 0.45
     /// How far the plate reaches past the outer edge of the first and last slot, in slots.
     public static let endPadding = 0.08
-    /// Icons' worth of floor kept clear of the drift either side of an estimated Dock. Minimised
-    /// windows also sit in the Dock (unless they go into their app's icon), and nothing says how
-    /// many there are without a permission, so the Dock can be a tile or two wider than the estimate.
+    /// Icons' worth of floor kept clear of the drift either side of an estimated Dock, in case the
+    /// estimate is a tile or two short (a window minimised before SkyDrift started, say).
     public static let groundMargin = 1.5
     /// The Dock's height over its icon size, used when the icon size setting is missing.
     public static let heightPerTile = 1.47
 
-    /// Icons in each part of the Dock.
+    /// Icons in each part of the Dock. The right-hand part holds the stacks, minimised windows and Trash.
     public static func slots(_ c: Contents) -> (apps: Double, recents: Int, stacks: Int) {
         let pinnedIDs = Set(c.pinned.compactMap { $0 } + [finder])
         var unpinned: [String] = []
@@ -76,7 +78,7 @@ public enum DockLayout {
         } else {
             apps += Double(unpinned.count)
         }
-        return (apps, recents, c.stacks + 1)
+        return (apps, recents, c.stacks + 1 + c.minimised)
     }
 
     /// The plate's width in points for icons of `tileSize` points.

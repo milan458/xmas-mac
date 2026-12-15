@@ -49,13 +49,15 @@ enum Diagnostics {
         lines.append("Active app's presentation: \(shown.isEmpty ? "normal" : shown.joined(separator: ", "))")
         lines.append("")
         // What the Dock holds, as counts only (no app names), for checking the width estimate.
-        let dock = DockSettings.read()
+        var dock = DockSettings.read()
+        if !dock.minimiseIntoApp { dock.contents.minimised = WindowTracker.latestMinimisedCount }
         let slots = DockLayout.slots(dock.contents)
         let iconSize = dock.tileSize.map { String(Int($0)) } ?? "not set"
         let recents = dock.contents.showRecents ? "on" : "off"
         let c = dock.contents
         lines.append("Dock settings: \(dock.orientation), icon size \(iconSize), pinned \(c.pinned.count), spacers \(c.spacers), "
-                     + "stacks \(c.stacks), open apps \(c.running.count), recents \(recents), recents shown \(slots.recents)")
+                     + "stacks \(c.stacks), open apps \(c.running.count), recents \(recents), recents shown \(slots.recents), "
+                     + "minimised windows counted \(c.minimised)")
         if let edge = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: dockWindows, settings: dock) {
             let source = edge.estimated ? "estimated from its settings" : "from its window"
             lines.append("Dock edge (no Accessibility, \(source)): x \(Int(edge.minX)) width \(Int(edge.width)) y \(Int(edge.y))")

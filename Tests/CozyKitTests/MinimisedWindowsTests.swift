@@ -1,0 +1,117 @@
+import XCTest
+@testable import CozyKit
+
+final class MinimisedWindowsTests: XCTestCase {
+    private func window(_ id: UInt32, pid: Int32 = 1, x: CGFloat = 100) -> MinimisedWindows.Window {
+        .init(id: id, pid: pid, frame: CGRect(x: x, y: 200, width: 600, height: 400))
+    }
+
+    private var existing: Set<UInt32> = []
+    private var hiddenApps: Set<Int32> = []
+
+    private func look(_ m: inout MinimisedWindows, _ windows: [MinimisedWindows.Window], at now: Double) {
+        let existing = self.existing, hiddenApps = self.hiddenApps
+        m.observe(onScreen: windows, now: now, exists: { existing.contains($0) }, hidden: { hiddenApps.contains($0) })
+    }
+
+    func testAWindowThatLeavesButStillExistsIsMinimised() {
+        var m = MinimisedWindows()
+        existing = [1, 2, 3]
+        look(&m, [window(1), window(2, x: 300), window(3, pid: 2)], at: 0)
+        look(&m, [window(1), window(3, pid: 2)], at: 1)
+        XCTAssertEqual(m.count, 1)
+        // Another one, a while later.
+        look(&m, [window(1)], at: 5)
+        XCTAssertEqual(m.count, 2)
+        // Brought back from the Dock: no longer counted.
+        look(&m, [window(1), window(2, x: 300)], at: 9)
+        XCTAssertEqual(m.count, 1)
+        XCTAssertEqual(Set(m.marked.keys), [3])
+    }
+
+    func testAClosedWindowIsNotCounted() {
+        var m = MinimisedWindows()
+        existing = [1]
+        look(&m, [window(1), window(2, x: 300)], at: 0)
+        look(&m, [window(1)], at: 1)
+        XCTAssertEqual(m.count, 0)
+    }
+
+    func testChangingSpaceUndoesWhatItLooksLike() {
+        var m = MinimisedWindows()
+        existing = [1, 2]
+        look(&m, [window(1), window(2, x: 300)], at: 0)
+        // The windows leave in the poll just before the Space change is announced.
+        look(&m, [], at: 1)
+        XCTAssertEqual(m.count, 2)
+        m.spaceChanged(now: 1.2)
+        XCTAssertEqual(m.count, 0)
+        // And windows that leave right after it do not count either.
+        look(&m, [window(1)], at: 1.5)
+        look(&m, [], at: 1.8)
+        XCTAssertEqual(m.count, 0)
+        // A minimised window from long before stays counted through a Space change.
+        look(&m, [window(1)], at: 10)
+        look(&m, [], at: 11)
+        m.spaceChanged(now: 20)
+        XCTAssertEqual(m.count, 1)
+    }
+
+    func testHiddenAppsAndManyWindowsAtOnceDoNotCount() {
+        var m = MinimisedWindows()
+        existing = [1, 2, 3, 4, 5]
+        hiddenApps = [3]
+        look(&m, [window(1), window(2, pid: 3)], at: 0)
+        look(&m, [window(1)], at: 1)
+        XCTAssertEqual(m.count, 0)
+
+        // The hide is announced after the windows left, before the app says it is hidden.
+        hiddenApps = []
+        look(&m, [window(1), window(2, pid: 3), window(3, pid: 3, x: 300)], at: 5)
+        look(&m, [window(1)], at: 6)
+        XCTAssertEqual(m.count, 2)
+        m.appHidden(pid: 3, now: 6.2)
+        XCTAssertEqual(m.count, 0)
+
+        // Four windows leaving in one go is Mission Control or a Space change, not minimising.
+        look(&m, (1...5).map { window(UInt32($0), pid: Int32($0), x: CGFloat($0) * 50) }, at: 10)
+        look(&m, [window(5, pid: 5, x: 250)], at: 11)
+        XCTAssertEqual(m.count, 0)
+    }
+
+    func testSwitchingTabsIsNotMinimising() {
+        var m = MinimisedWindows()
+        existing = [1, 2]
+        look(&m, [window(1)], at: 0)
+        // The other tab's window takes the same place.
+        look(&m, [window(2)], at: 1)
+        XCTAssertEqual(m.count, 0)
+        // A window of another app appearing there does not make it a tab.
+        look(&m, [window(2), window(9, pid: 7, x: 900)], at: 2)
+        look(&m, [window(3, pid: 2)], at: 3)
+        XCTAssertEqual(m.count, 1)
+    }
+
+    func testGoneWindowsStopCountingAndMarksSurviveARestart() {
+        existing = [1, 2]
+        var n = MinimisedWindows()
+        look(&n, [window(1), window(2, x: 300)], at: 0)
+        look(&n, [window(1)], at: 1)
+        look(&n, [], at: 5)
+        XCTAssertEqual(n.count, 2)
+        // Its app quits: the window is gone.
+        n.prune(existing: [1])
+        XCTAssertEqual(n.count, 1)
+
+        // SkyDrift restarts: marks for windows still off screen come back.
+        var restarted = MinimisedWindows()
+        restarted.restore(n.marked, offScreen: [1: 1, 8: 1])
+        XCTAssertEqual(restarted.count, 1)
+        restarted.restore([2: .init(pid: 1, since: 0)], offScreen: [1: 1])
+        XCTAssertEqual(restarted.count, 1)
+        // The same window number now belongs to another app: not the same window.
+        var rebooted = MinimisedWindows()
+        rebooted.restore(n.marked, offScreen: [1: 44])
+        XCTAssertEqual(rebooted.count, 0)
+    }
+}
