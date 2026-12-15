@@ -9,8 +9,9 @@ import Foundation
 /// Layout of a bottom Dock, left to right: Finder, the pinned apps (and spacers), then open apps
 /// that are not pinned. With "Show suggested and recent apps" on, those open apps and up to three
 /// recent ones sit after a divider instead. Then a divider, the stacks (Downloads and other folders)
-/// and the Trash. Every icon takes one slot of `tileSize` points; the plate reaches a little past
-/// the first and last icon.
+/// and the Trash. Every icon takes one slot a little wider than the icon size; the plate reaches a
+/// little past the first and last slot. Minimised windows also get slots (unless they go into their
+/// app's icon), but they cannot be counted without a permission: `groundMargin` allows for them.
 public enum DockLayout {
     public struct Contents: Equatable {
         /// Bundle ids of the pinned apps in order, nil for a pinned item that is not an app.
@@ -40,18 +41,21 @@ public enum DockLayout {
 
     public static let finder = "com.apple.finder"
 
-    /// Gap a divider adds, as a fraction of the icon size.
-    public static let dividerWidth = 0.5
-    /// How far the plate reaches past the first and last icon, as a fraction of the icon size.
-    /// Kept on the small side: snow stopping just short of the Dock's end looks right, snow
-    /// hanging in the air past it does not.
-    public static let endPadding = 0.12
+    // Measured on macOS 27 (owner's Mac, 15 Dec 2026): icon size 55, icons 59 points apart, a Dock
+    // 81 points tall, plate 922 points wide with 15 icons and one divider.
+
+    /// Distance between neighbouring icons, as a multiple of the icon size.
+    public static let pitch = 1.075
+    /// Gap a divider adds, in icon slots.
+    public static let dividerWidth = 0.45
+    /// How far the plate reaches past the outer edge of the first and last slot, in slots.
+    public static let endPadding = 0.08
     /// Icons' worth of floor kept clear of the drift either side of an estimated Dock. Minimised
     /// windows also sit in the Dock (unless they go into their app's icon), and nothing says how
     /// many there are without a permission, so the Dock can be a tile or two wider than the estimate.
     public static let groundMargin = 1.5
     /// The Dock's height over its icon size, used when the icon size setting is missing.
-    public static let heightPerTile = 1.2
+    public static let heightPerTile = 1.47
 
     /// Icons in each part of the Dock.
     public static func slots(_ c: Contents) -> (apps: Double, recents: Int, stacks: Int) {
@@ -80,7 +84,7 @@ public enum DockLayout {
         let s = slots(contents)
         let dividers = 1 + (s.recents > 0 ? 1 : 0)
         let icons = s.apps + Double(s.recents) + Double(s.stacks)
-        return tileSize * (icons + Double(dividers) * dividerWidth + 2 * endPadding)
+        return tileSize * pitch * (icons + Double(dividers) * dividerWidth + 2 * endPadding)
     }
 
     /// The icon size of a Dock `height` points tall, for when the setting is missing.

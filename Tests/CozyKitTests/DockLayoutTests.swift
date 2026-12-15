@@ -34,15 +34,17 @@ final class DockLayoutTests: XCTestCase {
     func testWidthGrowsWithIconsAndIconSize() {
         let width = DockLayout.width(tileSize: 50, contents: contents)
         // 17 icons, two dividers and the ends.
-        XCTAssertEqual(width, 50 * (17 + 2 * DockLayout.dividerWidth + 2 * DockLayout.endPadding), accuracy: 0.001)
+        XCTAssertEqual(width, 50 * DockLayout.pitch * (17 + 2 * DockLayout.dividerWidth + 2 * DockLayout.endPadding),
+                       accuracy: 0.001)
         var more = contents
         more.running.append("com.example.another")
-        XCTAssertEqual(DockLayout.width(tileSize: 50, contents: more) - width, 50, accuracy: 0.001)
+        XCTAssertEqual(DockLayout.width(tileSize: 50, contents: more) - width, 50 * DockLayout.pitch, accuracy: 0.001)
         XCTAssertEqual(DockLayout.width(tileSize: 64, contents: contents) / width, 64.0 / 50, accuracy: 0.001)
 
         // Without recents and nothing open but Finder there is only one divider.
         let bare = DockLayout.Contents(pinned: ["a", "b"], stacks: 0, running: ["com.apple.finder"], showRecents: true)
-        XCTAssertEqual(DockLayout.width(tileSize: 40, contents: bare), 40 * (4 + DockLayout.dividerWidth + 2 * DockLayout.endPadding),
+        XCTAssertEqual(DockLayout.width(tileSize: 40, contents: bare),
+                       40 * DockLayout.pitch * (4 + DockLayout.dividerWidth + 2 * DockLayout.endPadding),
                        accuracy: 0.001)
     }
 
@@ -57,8 +59,19 @@ final class DockLayoutTests: XCTestCase {
         XCTAssertEqual(full.minX, 4)
     }
 
+    /// The owner's Dock: 11 apps, Downloads, two minimised windows and the Trash, 922 points wide.
+    func testMatchesAMeasuredDock() {
+        let dock = DockLayout.Contents(pinned: (1...6).map { "p.\($0)" }, stacks: 1,
+                                       running: ["com.apple.finder"] + (1...4).map { "r.\($0)" }, showRecents: false)
+        let estimate = DockLayout.width(tileSize: 55, contents: dock)
+        // Two minimised windows the estimate cannot see, at 59 points each.
+        XCTAssertEqual(estimate + 2 * 55 * DockLayout.pitch, 922, accuracy: 8)
+        // The drift's margin either side covers them.
+        XCTAssertGreaterThanOrEqual(estimate + 2 * 55 * DockLayout.groundMargin, 922)
+    }
+
     func testIconSizeFromTheDocksHeight() {
-        XCTAssertEqual(DockLayout.tileSize(dockHeight: 60), 50, accuracy: 0.001)
+        XCTAssertEqual(DockLayout.tileSize(dockHeight: 81), 55, accuracy: 0.2)
         XCTAssertEqual(DockLayout.tileSize(dockHeight: 5), 16)
         XCTAssertEqual(DockLayout.tileSize(dockHeight: 400), 128)
     }

@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.1.1",
+    "title": "SkyDrift 1.1.1",
+    "items": [
+      "Snow on the Dock fits the Dock's width better.",
+      "No more line of snow where the Dock would be over full-screen apps.",
+      "The drift at the bottom no longer covers the Dock's first and last icons."
+    ]
+  },
+  {
     "version": "1.1.0",
     "title": "SkyDrift 1.1",
     "items": [
