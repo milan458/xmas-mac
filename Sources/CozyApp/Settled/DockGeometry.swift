@@ -41,23 +41,35 @@ enum DockGeometry {
     }
 }
 
-/// Whether an app has taken a screen over, hiding the Dock or the menu bar there: a normal window
-/// filling the screen, or an active app that has hidden them (native full screen, a slideshow, a
-/// game). The window list alone misses some full-screen apps (Chrome on macOS 26), so the active
-/// app's presentation options, which need no permission, count too. With several screens they only
-/// count when the active app's front window is on this one.
+/// Whether an app has taken a screen over, hiding the Dock and the menu bar there. Three signs, all
+/// readable without any permission:
+/// - the Dock's own window has left that screen. It is in the window list whenever the Dock shows
+///   (covering the whole screen on current macOS) and goes when a full-screen Space is in front.
+///   This is the one that catches Chrome, whose full-screen window is several strips, none of them
+///   the size of the screen, and which leaves its presentation options at normal;
+/// - a normal window fills the screen;
+/// - the active app has asked for the Dock or menu bar to hide (a slideshow, a game). With several
+///   screens that only counts when its front window is on this one.
 enum ScreenTakeover {
     static let dock: NSApplication.PresentationOptions = [.fullScreen, .hideDock, .autoHideDock]
     static let menuBar: NSApplication.PresentationOptions = [.fullScreen, .hideMenuBar, .autoHideMenuBar]
 
+    /// `dockWindows`: the Dock's windows from the window list, or nil when the Dock is not expected on
+    /// this screen (on another screen, on a side, or set to hide itself), so its absence means nothing.
     static func hides(_ what: NSApplication.PresentationOptions, on screen: CGRect, screens: [CGRect],
-                      windows: [TrackedWindow]) -> Bool {
+                      windows: [TrackedWindow], dockWindows: [CGRect]?) -> Bool {
+        if let dockWindows, !dockWindows.contains(where: { $0.intersects(screen) }) { return true }
         if windows.contains(where: { $0.layer == 0 && PlaySystem.coversScreen($0.frame, screen) }) { return true }
         guard !activeOptions().isDisjoint(with: what) else { return false }
         guard screens.count > 1 else { return true }
         let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
         guard let front = windows.first(where: { $0.layer == 0 && $0.pid == pid }) else { return true }
         return screen.contains(CGPoint(x: front.frame.midX, y: front.frame.midY))
+    }
+
+    /// Whether the Dock is set to show along the bottom of `screen` (its visible frame leaves room for it).
+    static func expectsDock(_ screen: NSScreen) -> Bool {
+        screen.visibleFrame.minY - screen.frame.minY > 4
     }
 
     // The renderer asks every frame; the options are read at most a few times a second (main thread only).

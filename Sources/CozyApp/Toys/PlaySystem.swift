@@ -884,7 +884,9 @@ final class PlaySystem {
         let windows = snapshot.windows
         let frontHere = windows.first { $0.layer == 0 && $0.frame.midX >= screen.minX && $0.frame.midX < screen.maxX }
         let fullScreen = (frontHere.map { PlaySystem.coversScreen($0.frame, screen) } ?? false)
-            || ScreenTakeover.hides(ScreenTakeover.menuBar, on: screen, screens: screens.map(\.frame), windows: windows)
+            || ScreenTakeover.hides(ScreenTakeover.menuBar, on: screen, screens: screens.map(\.frame), windows: windows,
+                                    dockWindows: ScreenTakeover.expectsDock(ns) && snapshot.timestamp > 0
+                                        ? snapshot.dockWindows : nil)
         let notch = ExtrasSystem.notchEdge(of: ns)
         let menuY = fullScreen ? Double(screen.maxY) : Double(ns.visibleFrame.maxY)
         hang(edgeMinX: Double(screen.minX), edgeY: menuY, width: Double(screen.width),

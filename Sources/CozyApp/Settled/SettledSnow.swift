@@ -293,12 +293,14 @@ final class SettledSnow {
         }
 
         // The Dock's top edge, when its width is known.
-        // A full-screen app on the Dock's screen hides the Dock: no snow on its edge, and the drift closes
-        // up where it was. The Dock's snow is kept for when it shows again.
+        // A full-screen app on the Dock's screen hides the Dock (see `ScreenTakeover`): no snow on its
+        // edge, and the drift closes up where it was. The Dock's snow is kept for when it shows again.
         let shownDock = dockEdge.flatMap { dock -> DockGeometry.Edge? in
             let centre = dock.minX + dock.width / 2
             guard let screen = screens.first(where: { $0.minX <= centre && centre < $0.maxX }) else { return dock }
-            return ScreenTakeover.hides(ScreenTakeover.dock, on: screen, screens: screens, windows: windows) ? nil : dock
+            let dockWindows = snapshot.timestamp > 0 ? snapshot.dockWindows : nil
+            return ScreenTakeover.hides(ScreenTakeover.dock, on: screen, screens: screens, windows: windows,
+                                        dockWindows: dockWindows) ? nil : dock
         }
         if let dock = shownDock {
             if dockPile == nil {

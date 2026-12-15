@@ -69,9 +69,12 @@ enum Diagnostics {
                     return TrackedWindow(id: id, pid: pid, layer: layer,
                                          frame: CGRect(x: b.minX, y: mainHeight - b.maxY, width: b.width, height: b.height))
                 }
+                let dockShown = dockWindows.contains { $0.intersects(screen.frame) }
                 let hidden = ScreenTakeover.hides(ScreenTakeover.dock, on: screen.frame,
-                                                    screens: NSScreen.screens.map(\.frame), windows: windows)
-                lines.append("Dock hidden by the active app: \(hidden ? "yes" : "no")")
+                                                  screens: NSScreen.screens.map(\.frame), windows: windows,
+                                                  dockWindows: dockWindows)
+                lines.append("Dock's window on its screen: \(dockShown ? "yes" : "no"); "
+                             + "SkyDrift treats the Dock as hidden: \(hidden ? "yes" : "no")")
             }
         } else {
             lines.append("Dock edge (no Accessibility): not found")

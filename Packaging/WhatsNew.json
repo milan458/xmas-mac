@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.1.3",
+    "title": "SkyDrift 1.1.3",
+    "items": [
+      "Over full-screen Chrome, the line of snow where the Dock would be is gone for real, and the drift runs the whole width of the screen.",
+      "Bring the Dock up in a full-screen app and it gets its snow back."
+    ]
+  },
+  {
     "version": "1.1.2",
     "title": "SkyDrift 1.1.2",
     "items": [
