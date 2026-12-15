@@ -41,12 +41,16 @@ final class WindowTracker {
     private var waitingIdle = false
     private var mouseMonitor: Any?
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var screenObserver: NSObjectProtocol?
     private var minimised = MinimisedWindows()
     private var minimisedPrunedAt: CFTimeInterval = 0
+    /// Screen frames for the tracker's queue, set from the main thread.
+    private var screenFrames: [CGRect] = []
     /// The latest count, for Copy Diagnostics (main thread).
     static var latestMinimisedCount = 0
     static var latestMinimisedEvents: [String] = []
-    private static let minimisedKey = "MinimisedWindowMarks.2"
+    static var latestMinimisedIDs: [UInt32] = []
+    private static let minimisedKey = "MinimisedWindowMarks.3"
 
     static let idleInterval: Double = 1.0 / 10
     static let activeInterval: Double = 1.0 / 60
@@ -59,8 +63,17 @@ final class WindowTracker {
             guard !running else { return }
             running = true
             generation += 1
+            screenFrames = screens
             restoreMinimised(screens: screens)
             poll(generation: generation)
+        }
+        if screenObserver == nil {
+            screenObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                let frames = NSScreen.screens.map(\.frame)
+                self?.queue.async { self?.screenFrames = frames }
+            }
         }
         // Windows leave the screen when the desktop changes or their app hides; neither is minimising.
         if workspaceObservers.isEmpty {
@@ -94,6 +107,8 @@ final class WindowTracker {
         mouseMonitor = nil
         workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         workspaceObservers = []
+        if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
+        screenObserver = nil
         queue.async { [self] in
             running = false
             generation += 1
@@ -137,10 +152,12 @@ final class WindowTracker {
         snapshot.minimisedCount = countMinimised(snapshot.windows, now: now)
         let count = snapshot.minimisedCount
         let events = minimised.events
+        let ids = minimised.marked.keys.sorted()
 
         DispatchQueue.main.async { [weak self] in
             WindowTracker.latestMinimisedCount = count
             WindowTracker.latestMinimisedEvents = events
+            WindowTracker.latestMinimisedIDs = ids
             self?.onSnapshot?(snapshot)
         }
 
@@ -162,7 +179,8 @@ final class WindowTracker {
             all = ids
             return ids
         }
-        var changed = minimised.observe(onScreen: normal, now: now, exists: { existing().contains($0) },
+        var changed = minimised.observe(onScreen: normal, now: now, screens: screenFrames,
+                                        exists: { existing().contains($0) },
                                         hidden: { NSRunningApplication(processIdentifier: $0)?.isHidden ?? false })
         // Every couple of seconds, forget windows that were closed or whose app quit.
         if minimised.count > 0, now - minimisedPrunedAt > 2 {

@@ -159,4 +159,27 @@ final class MinimisedWindowsTests: XCTestCase {
         XCTAssertEqual(desktops.count, 0)
         XCTAssertFalse(desktops.events.isEmpty)
     }
+
+    func testSlowSpaceChangesAndFullScreenWindowsDoNotCount() {
+        var m = MinimisedWindows()
+        existing = [1, 2]
+        let screen = CGRect(x: 0, y: 0, width: 1680, height: 1050)
+        // A full-screen app's window going away with its Space.
+        m.observe(onScreen: [.init(id: 2, pid: 9, frame: screen)], now: 0, screens: [screen],
+                  exists: { _ in true }, hidden: { _ in false })
+        m.observe(onScreen: [], now: 1, screens: [screen], exists: { _ in true }, hidden: { _ in false })
+        XCTAssertEqual(m.count, 0)
+        // The Space change is announced well after a window left (owner's log): still undone.
+        look(&m, [window(1)], at: 10)
+        look(&m, [], at: 11)
+        m.spaceChanged(now: 13.5)
+        XCTAssertEqual(m.count, 0)
+        // And a window leaving a few seconds after one does not count either.
+        look(&m, [window(1)], at: 14)
+        look(&m, [], at: 16)
+        XCTAssertEqual(m.count, 0)
+        look(&m, [window(1)], at: 30)
+        look(&m, [], at: 31)
+        XCTAssertEqual(m.count, 1)
+    }
 }

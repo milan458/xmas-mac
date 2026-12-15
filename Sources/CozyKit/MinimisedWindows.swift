@@ -12,7 +12,10 @@ import Foundation
 ///   made just before the notification arrived),
 /// - its app was hidden (`appHidden` likewise),
 /// - another window of the same app took its place (switching tabs: each tab is a window), or
-/// - many windows left together (Mission Control, a Space change the notification missed).
+/// - many windows left together (Mission Control, a Space change the notification missed), or
+/// - it is as wide as its screen (a full-screen app's window going with its Space).
+/// Space changes animate, so windows that leave up to `undoWindow` seconds either side of one do
+/// not count (owner's log: some left four seconds after).
 /// A marked window that is back on screen, or gone for good, stops counting.
 public struct MinimisedWindows: Equatable {
     public struct Window: Equatable {
@@ -33,7 +36,7 @@ public struct MinimisedWindows: Equatable {
     }
 
     /// Marks this recent are undone when the Space changes or their app hides.
-    public static let undoWindow = 1.5
+    public static let undoWindow = 3.0
     /// More windows than this leaving in one poll is not the user minimising them.
     public static let maxAtOnce = 3
     /// A window that appears within this many points of where one left is the same window's tab.
@@ -67,7 +70,7 @@ public struct MinimisedWindows: Equatable {
     /// window that has just left the screen still exists (asked only for those). `hidden`: whether
     /// an app is hidden. Returns true when the marks changed.
     @discardableResult
-    public mutating func observe(onScreen: [Window], now: Double, exists: (UInt32) -> Bool,
+    public mutating func observe(onScreen: [Window], now: Double, screens: [CGRect] = [], exists: (UInt32) -> Bool,
                                  hidden: (Int32) -> Bool) -> Bool {
         let before = marked
         var current: [UInt32: Window] = [:]
@@ -82,7 +85,9 @@ public struct MinimisedWindows: Equatable {
            now - lastSpaceChange > MinimisedWindows.undoWindow {
             let appeared = current.values.filter { previous[$0.id] == nil }
             for window in left {
-                if hidden(window.pid) {
+                if screens.contains(where: { window.frame.width >= $0.width - 1 && window.frame.intersects($0) }) {
+                    note("#\(window.id) left: as wide as the screen (a full-screen Space)", now)
+                } else if hidden(window.pid) {
                     note("#\(window.id) left: app hidden", now)
                 } else if appeared.contains(where: { $0.pid == window.pid && Self.sameFrame($0.frame, window.frame) }) {
                     note("#\(window.id) left: another tab took its place", now)

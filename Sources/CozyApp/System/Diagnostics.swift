@@ -40,6 +40,7 @@ enum Diagnostics {
         lines.append("Layer-0 windows (CG bounds), front to back: \(normal.count)")
         lines.append(contentsOf: normal.prefix(8))
         lines.append(contentsOf: offScreenWindows(onScreen: list))
+        lines.append(contentsOf: dockOwnedWindows())
         let options = NSApp.currentSystemPresentationOptions
         let named: [(NSApplication.PresentationOptions, String)] = [
             (.fullScreen, "full screen"), (.hideDock, "hide Dock"), (.autoHideDock, "auto-hide Dock"),
@@ -58,6 +59,7 @@ enum Diagnostics {
         lines.append("Dock settings: \(dock.orientation), icon size \(iconSize), pinned \(c.pinned.count), spacers \(c.spacers), "
                      + "stacks \(c.stacks), open apps \(c.running.count), recents \(recents), recents shown \(slots.recents), "
                      + "minimised windows counted \(c.minimised)")
+        lines.append("Counted as minimised: " + WindowTracker.latestMinimisedIDs.map { "#\($0)" }.joined(separator: " "))
         lines.append("Minimised windows, latest first (seconds since the Mac started):")
         lines.append(contentsOf: WindowTracker.latestMinimisedEvents.reversed().map { "  \($0)" })
         if let edge = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: dockWindows, settings: dock) {
@@ -119,6 +121,22 @@ enum Diagnostics {
         out.append(contentsOf: rows.prefix(30))
         out.append(spacesSummary())
         return out
+    }
+
+    /// Every window the Dock owns, on screen or not, at any level: one of them may be the size of
+    /// the Dock itself, which would let SkyDrift measure it instead of estimating.
+    private static func dockOwnedWindows() -> [String] {
+        let all = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]] ?? []
+        let rows = all.filter { ($0[kCGWindowOwnerName as String] as? String) == "Dock" }.map { entry -> String in
+            let layer = entry[kCGWindowLayer as String] as? Int ?? 0
+            let bounds = (entry[kCGWindowBounds as String] as? NSDictionary)
+                .flatMap { CGRect(dictionaryRepresentation: $0 as CFDictionary) } ?? .zero
+            let onscreen = (entry[kCGWindowIsOnscreen as String] as? Bool) == true ? "on screen" : "off screen"
+            let alpha = entry[kCGWindowAlpha as String] as? Double ?? -1
+            return "  #\(entry[kCGWindowNumber as String] as? Int ?? 0) layer \(layer) \(fmt(bounds)) \(onscreen), alpha "
+                + String(format: "%.2f", alpha)
+        }
+        return ["Dock's windows, all (CG bounds): \(rows.count)"] + rows.prefix(40)
     }
 
     /// How many desktops and full-screen Spaces each display has.
