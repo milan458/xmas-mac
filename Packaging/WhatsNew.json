@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.1.5",
+    "title": "SkyDrift 1.1.5",
+    "items": [
+      "Windows that were already minimised when SkyDrift started now count towards the Dock's width, so its snow reaches the Dock's ends."
+    ]
+  },
+  {
     "version": "1.1.4",
     "title": "SkyDrift 1.1.4",
     "items": [

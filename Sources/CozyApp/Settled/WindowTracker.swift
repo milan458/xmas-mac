@@ -45,7 +45,8 @@ final class WindowTracker {
     private var minimisedPrunedAt: CFTimeInterval = 0
     /// The latest count, for Copy Diagnostics (main thread).
     static var latestMinimisedCount = 0
-    private static let minimisedKey = "MinimisedWindowMarks"
+    static var latestMinimisedEvents: [String] = []
+    private static let minimisedKey = "MinimisedWindowMarks.2"
 
     static let idleInterval: Double = 1.0 / 10
     static let activeInterval: Double = 1.0 / 60
@@ -53,11 +54,12 @@ final class WindowTracker {
     static let minimumSize = CGSize(width: 80, height: 40)
 
     func start() {
+        let screens = NSScreen.screens.map(\.frame)
         queue.async { [self] in
             guard !running else { return }
             running = true
             generation += 1
-            restoreMinimised()
+            restoreMinimised(screens: screens)
             poll(generation: generation)
         }
         // Windows leave the screen when the desktop changes or their app hides; neither is minimising.
@@ -134,9 +136,11 @@ final class WindowTracker {
         if moved { fastUntil = now + WindowTracker.activeHold }
         snapshot.minimisedCount = countMinimised(snapshot.windows, now: now)
         let count = snapshot.minimisedCount
+        let events = minimised.events
 
         DispatchQueue.main.async { [weak self] in
             WindowTracker.latestMinimisedCount = count
+            WindowTracker.latestMinimisedEvents = events
             self?.onSnapshot?(snapshot)
         }
 
@@ -188,14 +192,36 @@ final class WindowTracker {
         }
     }
 
-    /// Windows that were minimised when SkyDrift last ran (an update restarts it) and still are.
-    private func restoreMinimised() {
-        guard minimised.count == 0, let data = UserDefaults.standard.data(forKey: WindowTracker.minimisedKey),
-              let saved = try? JSONDecoder().decode([String: MinimisedWindows.Mark].self, from: data) else { return }
-        let marks = Dictionary(uniqueKeysWithValues: saved.compactMap { key, mark in UInt32(key).map { ($0, mark) } })
+    /// Windows that were minimised when SkyDrift last ran (an update restarts it) and still are. The
+    /// first time, with nothing saved, a careful first count of the windows already minimised.
+    private func restoreMinimised(screens: [CGRect]) {
+        guard minimised.count == 0 else { return }
         let onScreen = Set((CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] ?? []).compactMap { $0[kCGWindowNumber as String] as? CGWindowID })
-        minimised.restore(marks, offScreen: WindowTracker.allWindows().filter { !onScreen.contains($0.key) })
+        if let data = UserDefaults.standard.data(forKey: WindowTracker.minimisedKey),
+           let saved = try? JSONDecoder().decode([String: MinimisedWindows.Mark].self, from: data) {
+            let marks = Dictionary(uniqueKeysWithValues: saved.compactMap { key, mark in UInt32(key).map { ($0, mark) } })
+            minimised.restore(marks, offScreen: WindowTracker.allWindows().filter { !onScreen.contains($0.key) })
+            return
+        }
+        // Off-screen normal windows of apps that show in the Dock, big enough to be real windows.
+        let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let mainHeight = CGDisplayBounds(CGMainDisplayID()).height
+        var offScreen: [MinimisedWindows.OffScreen] = []
+        for info in list where (info[kCGWindowLayer as String] as? Int) == 0 {
+            guard let id = info[kCGWindowNumber as String] as? CGWindowID, !onScreen.contains(id),
+                  let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != ownPID,
+                  let dict = info[kCGWindowBounds as String] as? NSDictionary,
+                  let b = CGRect(dictionaryRepresentation: dict as CFDictionary),
+                  b.width >= WindowTracker.minimumSize.width, b.height >= WindowTracker.minimumSize.height,
+                  NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular else { continue }
+            offScreen.append(.init(id: id, pid: pid,
+                                   frame: CGRect(x: b.minX, y: mainHeight - b.maxY, width: b.width, height: b.height)))
+        }
+        let oneDesktop = DockSettings.spaces()?.allSatisfy { $0.desktops == 1 } ?? false
+        minimised.seed(offScreen, screens: screens, oneDesktop: oneDesktop, now: CACurrentMediaTime(),
+                       appHidden: { NSRunningApplication(processIdentifier: $0)?.isHidden ?? false })
+        saveMinimised()
     }
 
     private func read() -> WindowSnapshot {

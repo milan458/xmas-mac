@@ -43,8 +43,10 @@ defaults delete app.skydriftmac.skydrift
       and the gap in the drift follows. Bring it back from the Dock: it narrows again.
       Try two or three. None of these should widen it: switching desktops or going in and out of a full-screen
       app, hiding an app (Cmd-H), closing a window, switching tabs in Finder or Terminal. Copy Diagnostics shows
-      "minimised windows counted". Windows minimised before SkyDrift first started are not counted until they
-      are brought back and minimised again; with "Minimise windows into application icon" on, none count.
+      "minimised windows counted" and a log of windows leaving the screen and why each did or did not count.
+      Windows already minimised when SkyDrift first starts get a careful first count that may be short (not a
+      full-screen app's windows, nothing with more than one desktop); brought back and minimised again they
+      count. With "Minimise windows into application icon" on, none count.
 - [ ] The bottom of each screen fills with a drift that keeps growing to about 80 pt.
 
 ## 4. Shake and drag (step 3)

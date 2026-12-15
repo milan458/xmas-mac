@@ -114,4 +114,49 @@ final class MinimisedWindowsTests: XCTestCase {
         rebooted.restore(n.marked, offScreen: [1: 44])
         XCTAssertEqual(rebooted.count, 0)
     }
+
+    /// The owner's Mac with five windows minimised before SkyDrift started (Copy Diagnostics,
+    /// 15 Dec 2026), in Cocoa coordinates on a 1680 x 1050 screen.
+    private let ownersWindows: [MinimisedWindows.OffScreen] = {
+        func w(_ id: UInt32, _ pid: Int32, _ x: CGFloat, _ cgY: CGFloat, _ width: CGFloat, _ height: CGFloat)
+            -> MinimisedWindows.OffScreen {
+            .init(id: id, pid: pid, frame: CGRect(x: x, y: 1050 - cgY - height, width: width, height: height))
+        }
+        return [
+            w(19708, 65, 0, 0, 1680, 158), w(19302, 833, 0, 550, 500, 500), w(19296, 833, 47, 321, 580, 385),
+            w(19269, 815, 287, 153, 1156, 561), w(19215, 65, 22, 30, 841, 1019), w(19203, 65, 0, 0, 1680, 41),
+            w(19202, 65, 0, 41, 1680, 81), w(19201, 65, 0, 122, 1680, 928), w(19144, 750, 0, 0, 1680, 1050),
+            w(19158, 750, 0, 550, 500, 500), w(19439, 169, 735, 205, 754, 763), w(19161, 750, 390, 190, 900, 700),
+            w(18392, 815, 261, 301, 1156, 561),
+        ]
+    }()
+
+    func testFirstCountNeverCountsTooMany() {
+        var m = MinimisedWindows()
+        m.seed(ownersWindows, screens: [CGRect(x: 0, y: 0, width: 1680, height: 1050)], oneDesktop: true, now: 100,
+               appHidden: { _ in false })
+        // Terminal, two Finder windows and System Settings. Chrome's minimised window is left out with
+        // the rest of its app's windows, as Chrome is also in full screen; so is the other full-screen
+        // app's kept window that is not minimised. Never-shown windows in the corner are left out too.
+        XCTAssertEqual(Set(m.marked.keys), [19296, 19269, 19439, 18392])
+        // The first count is old enough that a Space change does not undo it.
+        m.spaceChanged(now: 100.5)
+        XCTAssertEqual(m.count, 4)
+        // Brought back and minimised again, Chrome's window counts from then on.
+        existing = Set(ownersWindows.map(\.id))
+        look(&m, [.init(id: 19215, pid: 65, frame: ownersWindows[4].frame)], at: 200)
+        look(&m, [], at: 205)
+        XCTAssertEqual(m.count, 5)
+
+        var hiddenApp = MinimisedWindows()
+        hiddenApp.seed(ownersWindows, screens: [CGRect(x: 0, y: 0, width: 1680, height: 1050)], oneDesktop: true,
+                       now: 100, appHidden: { $0 == 815 })
+        XCTAssertEqual(hiddenApp.count, 2)
+
+        var desktops = MinimisedWindows()
+        desktops.seed(ownersWindows, screens: [CGRect(x: 0, y: 0, width: 1680, height: 1050)], oneDesktop: false,
+                      now: 100, appHidden: { _ in false })
+        XCTAssertEqual(desktops.count, 0)
+        XCTAssertFalse(desktops.events.isEmpty)
+    }
 }

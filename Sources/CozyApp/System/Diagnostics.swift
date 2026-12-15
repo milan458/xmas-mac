@@ -58,6 +58,8 @@ enum Diagnostics {
         lines.append("Dock settings: \(dock.orientation), icon size \(iconSize), pinned \(c.pinned.count), spacers \(c.spacers), "
                      + "stacks \(c.stacks), open apps \(c.running.count), recents \(recents), recents shown \(slots.recents), "
                      + "minimised windows counted \(c.minimised)")
+        lines.append("Minimised windows, latest first (seconds since the Mac started):")
+        lines.append(contentsOf: WindowTracker.latestMinimisedEvents.reversed().map { "  \($0)" })
         if let edge = DockGeometry.topEdge(screens: NSScreen.screens, dockWindows: dockWindows, settings: dock) {
             let source = edge.estimated ? "estimated from its settings" : "from its window"
             lines.append("Dock edge (no Accessibility, \(source)): x \(Int(edge.minX)) width \(Int(edge.width)) y \(Int(edge.y))")
@@ -119,18 +121,10 @@ enum Diagnostics {
         return out
     }
 
-    /// How many desktops and full-screen Spaces each display has, from the Spaces preferences.
+    /// How many desktops and full-screen Spaces each display has.
     private static func spacesSummary() -> String {
-        guard let config = CFPreferencesCopyAppValue("SpacesDisplayConfiguration" as CFString, "com.apple.spaces" as CFString)
-                as? [String: Any],
-              let data = config["Management Data"] as? [String: Any],
-              let monitors = data["Monitors"] as? [[String: Any]] else { return "Spaces: not readable" }
-        let parts = monitors.compactMap { monitor -> String? in
-            guard let spaces = monitor["Spaces"] as? [[String: Any]] else { return nil }
-            let full = spaces.filter { ($0["type"] as? Int) == 4 }.count
-            return "\(spaces.count - full) desktops, \(full) full screen"
-        }
-        return "Spaces: " + (parts.isEmpty ? "none listed" : parts.joined(separator: "; "))
+        guard let spaces = DockSettings.spaces() else { return "Spaces: not readable" }
+        return "Spaces: " + spaces.map { "\($0.desktops) desktops, \($0.fullScreen) full screen" }.joined(separator: "; ")
     }
 
     static func copyToPasteboard() {

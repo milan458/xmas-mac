@@ -46,4 +46,20 @@ enum DockSettings {
                        contents: contents,
                        minimiseIntoApp: (value("minimize-to-application") as? NSNumber)?.boolValue ?? false)
     }
+
+    /// Desktops and full-screen Spaces on each display, from the Spaces preferences (readable without
+    /// a permission). Nil when they cannot be read.
+    static func spaces() -> [(desktops: Int, fullScreen: Int)]? {
+        let domain = "com.apple.spaces" as CFString
+        CFPreferencesAppSynchronize(domain)
+        guard let config = CFPreferencesCopyAppValue("SpacesDisplayConfiguration" as CFString, domain) as? [String: Any],
+              let data = config["Management Data"] as? [String: Any],
+              let monitors = data["Monitors"] as? [[String: Any]] else { return nil }
+        let counts = monitors.compactMap { monitor -> (desktops: Int, fullScreen: Int)? in
+            guard let spaces = monitor["Spaces"] as? [[String: Any]] else { return nil }
+            let full = spaces.filter { ($0["type"] as? Int) == 4 }.count
+            return (spaces.count - full, full)
+        }
+        return counts.isEmpty ? nil : counts
+    }
 }
