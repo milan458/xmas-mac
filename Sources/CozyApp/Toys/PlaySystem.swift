@@ -878,12 +878,13 @@ final class PlaySystem {
             }
         }
 
-        // Under the menu bar, leaving the notch (and the stockings under it) clear. When the front window on
-        // this screen is full screen the menu bar is hidden, so they hang from the very top of the screen,
-        // which is that window's top edge. (visibleFrame keeps the menu bar's room even then.)
+        // Under the menu bar, leaving the notch (and the stockings under it) clear. When an app has this
+        // screen full screen the menu bar is hidden, so they hang from the very top of the screen, which is
+        // that window's top edge. (visibleFrame keeps the menu bar's room even then.)
         let windows = snapshot.windows
         let frontHere = windows.first { $0.layer == 0 && $0.frame.midX >= screen.minX && $0.frame.midX < screen.maxX }
-        let fullScreen = frontHere.map { PlaySystem.coversScreen($0.frame, screen) } ?? false
+        let fullScreen = (frontHere.map { PlaySystem.coversScreen($0.frame, screen) } ?? false)
+            || ScreenTakeover.hides(ScreenTakeover.menuBar, on: screen, screens: screens.map(\.frame), windows: windows)
         let notch = ExtrasSystem.notchEdge(of: ns)
         let menuY = fullScreen ? Double(screen.maxY) : Double(ns.visibleFrame.maxY)
         hang(edgeMinX: Double(screen.minX), edgeY: menuY, width: Double(screen.width),

@@ -236,6 +236,8 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
 
 - [ ] Put Chrome (or any app) in full screen: the icicles hang from the very top edge of the screen, not a
       menu bar's height below it. Leave full screen: they are back under the menu bar.
+- [ ] Chrome in full screen with snow on: no line of snow where the Dock would be, and the drift runs the
+      whole width of the bottom. Leave full screen: the Dock's snow and the gap in the drift come back.
 - [ ] Notarised build: Settings > General > Updates shows the version and Check for Updates…; the arrow in the
       panel's footer does the same. With no newer release it says you are up to date.
 - [ ] Install release N, publish N+1 (Run workflow again with a higher version), then Check for Updates: Sparkle

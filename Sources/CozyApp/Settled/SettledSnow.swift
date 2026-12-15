@@ -298,8 +298,7 @@ final class SettledSnow {
         let shownDock = dockEdge.flatMap { dock -> DockGeometry.Edge? in
             let centre = dock.minX + dock.width / 2
             guard let screen = screens.first(where: { $0.minX <= centre && centre < $0.maxX }) else { return dock }
-            let hidden = windows.contains { $0.layer == 0 && PlaySystem.coversScreen($0.frame, screen) }
-            return hidden ? nil : dock
+            return ScreenTakeover.hides(ScreenTakeover.dock, on: screen, screens: screens, windows: windows) ? nil : dock
         }
         if let dock = shownDock {
             if dockPile == nil {

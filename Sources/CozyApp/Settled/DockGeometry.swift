@@ -40,3 +40,36 @@ enum DockGeometry {
         return nil
     }
 }
+
+/// Whether an app has taken a screen over, hiding the Dock or the menu bar there: a normal window
+/// filling the screen, or an active app that has hidden them (native full screen, a slideshow, a
+/// game). The window list alone misses some full-screen apps (Chrome on macOS 26), so the active
+/// app's presentation options, which need no permission, count too. With several screens they only
+/// count when the active app's front window is on this one.
+enum ScreenTakeover {
+    static let dock: NSApplication.PresentationOptions = [.fullScreen, .hideDock, .autoHideDock]
+    static let menuBar: NSApplication.PresentationOptions = [.fullScreen, .hideMenuBar, .autoHideMenuBar]
+
+    static func hides(_ what: NSApplication.PresentationOptions, on screen: CGRect, screens: [CGRect],
+                      windows: [TrackedWindow]) -> Bool {
+        if windows.contains(where: { $0.layer == 0 && PlaySystem.coversScreen($0.frame, screen) }) { return true }
+        guard !activeOptions().isDisjoint(with: what) else { return false }
+        guard screens.count > 1 else { return true }
+        let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        guard let front = windows.first(where: { $0.layer == 0 && $0.pid == pid }) else { return true }
+        return screen.contains(CGPoint(x: front.frame.midX, y: front.frame.midY))
+    }
+
+    // The renderer asks every frame; the options are read at most a few times a second (main thread only).
+    private static var cachedOptions: NSApplication.PresentationOptions = []
+    private static var readAt: CFTimeInterval = -1
+
+    private static func activeOptions() -> NSApplication.PresentationOptions {
+        let now = CACurrentMediaTime()
+        if now - readAt > 0.25 {
+            cachedOptions = NSApp.currentSystemPresentationOptions
+            readAt = now
+        }
+        return cachedOptions
+    }
+}

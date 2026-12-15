@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.1.2",
+    "title": "SkyDrift 1.1.2",
+    "items": [
+      "Over full-screen Chrome and other full-screen apps, the snow no longer draws a line where the Dock would be.",
+      "Icicles and stockings hang from the very top of the screen in more full-screen apps."
+    ]
+  },
+  {
     "version": "1.1.1",
     "title": "SkyDrift 1.1.1",
     "items": [
