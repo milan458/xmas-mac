@@ -281,6 +281,12 @@ final class PlaySystem {
         if bits.count > 400 { bits.removeFirst(bits.count - 400) }
     }
 
+    /// A snowman has just been finished: a sparkle over its head and a puff of snow.
+    func celebrateSnowman(head: SIMD2<Double>, radius: Double) {
+        burst(at: head + SIMD2(0, radius * 0.7), count: 16, colour: SIMD4(1, 0.9, 0.55, 1), speed: 70...240, glow: true)
+        burst(at: head, count: 10, speed: 50...170)
+    }
+
     // MARK: Throwing
 
     private func stepThrowing(dt: Double, now: CFTimeInterval) {
@@ -713,7 +719,7 @@ final class PlaySystem {
         appendRink(screen: screen, now: now, textures: textures, local: local, into: sprites)
         appendRope(now: now, textures: textures, local: local, into: sprites)
         appendIcicles(screen: screen, now: now, textures: textures, local: local, into: sprites)
-        appendClothes(textures: textures, local: local, into: sprites)
+        appendClothes(now: now, textures: textures, local: local, into: sprites)
 
         if let man = gingerbread,
            let texture = textures.texture(named: man.leap != nil ? "gingerbread_leap" : "gingerbread_run") {
@@ -792,7 +798,8 @@ final class PlaySystem {
     }
 
     /// Scarf, hat and what each snowman holds, drawn after every ball.
-    private func appendClothes(textures: TextureLibrary, local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
+    private func appendClothes(now: CFTimeInterval, textures: TextureLibrary, local: (SIMD2<Double>) -> SIMD2<Float>,
+                               into sprites: SpriteBatch) {
         let stacks = snowmanStacks()
         guard !stacks.isEmpty else { return }
         let hatTexture = hat ? textures.texture(named: "hat") : nil
@@ -802,12 +809,15 @@ final class PlaySystem {
             let centre = local(stack.head.position)
             let r = Float(stack.head.radius)
             let wearing = scarfGone[stack.bottom.id] == nil ? scarfTexture : nil
-            ToySprites.appendSnowmanClothes(centre: centre, radius: r, hat: hatTexture, scarf: wearing, into: sprites)
-            guard let held = heldTexture else { continue }
+            let appear = toys.snowmanAppear([stack.bottom.id, stack.middle.id, stack.head.id], now: now)
+            ToySprites.appendSnowmanClothes(centre: centre, radius: r, hat: hatTexture, scarf: wearing, appear: appear,
+                                            into: sprites)
+            guard let held = heldTexture, appear > 0.02 else { continue }
             // In the right hand: the end of the right stick arm.
             let m = local(stack.middle.position)
-            let rm = Float(stack.middle.radius)
-            let hand = m + SIMD2(rm * 2.1, rm * 1.0)
+            let rm = Float(stack.middle.radius) * appear
+            let hand = m + SIMD2(Float(stack.middle.radius) * 0.8, Float(stack.middle.radius) * 0.25)
+                + SIMD2(rm * 1.3, rm * 0.75)
             let aspect = Float(held.width) / Float(held.height)
             switch holding {
             case .broom:

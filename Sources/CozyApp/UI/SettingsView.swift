@@ -78,7 +78,7 @@ private struct GeneralSettings: View {
                 Toggle(isOn: $settings.cursorPlay) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Play with the pointer")
-                        Text("A quick pointer parts the falling snow; resting it on the drift melts a dip.")
+                        Text("Pass through the snow on a window top or the Dock and it falls off. A quick sweep kicks up the drift and parts the falling snow; resting on the drift melts a dip.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -408,7 +408,9 @@ private struct ToySettings: View {
             Section("How to play") {
                 shortcut("⌃ Control + flick", "Throw a snowball where you flick.")
                 shortcut("⇧ Shift + move", "Run the snowblower over snow on a window top or the ground.")
-                shortcut("⌥ Option + sweep", "Roll a snowball out of the drift. Push it; it grows as it rolls. Stack three for a snowman.")
+                shortcut("⌥ Option + sweep", "Roll a snowball out of the drift. Push it; it grows as it rolls.")
+                shortcut("Drag a snowball", "Pick it up and drop it on a bigger one. Stack three for a snowman, as big as its balls. Dragged along the drift, it grows.")
+                shortcut("Brush the snow", "Move the pointer through the snow on a window top and it falls to the bottom.")
                 shortcut("Drive", "In the panel: the plough follows the pointer along the window or ground under it.")
                 shortcut("Gingerbread", "Touch him with the pointer three times to catch him.")
             }

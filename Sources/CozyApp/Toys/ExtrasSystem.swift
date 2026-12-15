@@ -35,6 +35,7 @@ final class ExtrasSystem {
     // Pointer.
     private(set) var pointer = SIMD2<Double>.zero
     private var pointerSpeed = 0.0
+    private var pointerVelocity = SIMD2<Double>.zero
     private(set) var pushStrength: Float = 0
     private var restingSince: CFTimeInterval = 0
     private var lastMelt: CFTimeInterval = 0
@@ -171,9 +172,11 @@ final class ExtrasSystem {
     private func stepPointer(dt: Double, now: CFTimeInterval) {
         let mouse = NSEvent.mouseLocation
         let current = SIMD2(Double(mouse.x), Double(mouse.y))
+        let previous = pointer
         let moved = current - pointer
         let instant = (moved.x * moved.x + moved.y * moved.y).squareRoot() / dt
         pointerSpeed = pointerSpeed * 0.5 + instant * 0.5
+        pointerVelocity = pointerVelocity * 0.5 + moved / dt * 0.5
         pointer = current
         guard cursorPlay else {
             pushStrength = 0
@@ -181,6 +184,17 @@ final class ExtrasSystem {
         }
         let target = snowing ? CursorPush.strength(speed: pointerSpeed) : 0
         pushStrength = max(target, pushStrength - Float(dt) * 2.2)
+
+        // Passing through settled snow knocks it off a window top or the Dock, and a quick sweep kicks
+        // up the drift. Not while a button is down (dragging a window or a snowball, selecting), nor
+        // with Option (rolling a snowball out of the drift) or Shift (the snowblower). A jump of more
+        // than a screen's width is the pointer arriving from elsewhere, not a sweep.
+        let flags = NSEvent.modifierFlags
+        if NSEvent.pressedMouseButtons == 0, !flags.contains(.option), !flags.contains(.shift),
+           moved != .zero, abs(moved.x) < 1500, abs(moved.y) < 1500 {
+            settled.brush(from: previous, to: current, velocity: pointerVelocity,
+                          kick: pointerSpeed > PointerBrush.kickSpeed)
+        }
 
         // A pointer resting in the drift melts a little dip under it.
         if pointerSpeed > 25 { restingSince = now }

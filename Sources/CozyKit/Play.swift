@@ -396,6 +396,20 @@ public enum LightShow {
 
 // MARK: Snowman dress-up
 
+/// A snowman that has just been finished pops into being: its face, arms, hat and scarf grow in
+/// with a little overshoot.
+public enum SnowmanAppear {
+    public static let duration: Double = 0.45
+
+    /// 0 when the third ball has just gone on, 1 once it has fully appeared (a little more on the way).
+    public static func scale(age: Double) -> Float {
+        let t = min(max(age / duration, 0), 1)
+        let c1 = 1.70158, c3 = c1 + 1
+        let u = t - 1
+        return Float(1 + c3 * u * u * u + c1 * u * u)
+    }
+}
+
 public enum SnowmanScarf: String, CaseIterable {
     case red, green, blue, gold, purple, none
 

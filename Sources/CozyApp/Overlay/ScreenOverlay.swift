@@ -39,6 +39,10 @@ final class ScreenOverlay {
             // Double-click thaws the frost; for the bury it is just a click.
             effects?.cancel()
         }
+        view.onPress = { [weak toys] point in
+            toys?.grabSnowball(at: SIMD2(Double(point.x), Double(point.y))) ?? false
+        }
+        view.onRelease = { [weak toys] in toys?.releaseSnowball() }
         renderer.screenFrame = screen.frame
         view.delegate = renderer
         window.contentView = view
@@ -72,6 +76,8 @@ final class ScreenOverlay {
                                               storm: config.storm,
                                               precipitation: config.precipitation)
         renderer.targetOpacity = config.enabled ? 1 : 0
+        // Nothing to pick up while the snow is going away.
+        if !config.enabled { window.catchesPointer = false }
         if config.enabled && !window.isVisible {
             window.orderFrontRegardless()
         }
@@ -87,8 +93,14 @@ final class ScreenOverlay {
 
     private func hideIfStillDisabled() {
         guard config?.enabled != true else { return }
+        window.catchesPointer = false
         view.isPaused = true
         window.orderOut(nil)
+    }
+
+    /// Take clicks where a snowball is under the pointer (or one is carried), or let them through.
+    func setCatchesPointer(_ catches: Bool) {
+        window.catchesPointer = catches && config?.enabled == true && window.isVisible
     }
 
     /// Take clicks and keys (effects) or let everything through.

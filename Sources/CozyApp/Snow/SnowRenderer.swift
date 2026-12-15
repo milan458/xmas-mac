@@ -226,20 +226,35 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         if !toys.snowballs.isEmpty {
             let snowmen = toys.snowballs.snowmen
             var parts: [Int: ToySprites.SnowmanPart] = [:]
+            var appear: [Int: Float] = [:]
             for stack in snowmen {
                 parts[stack[0]] = .bottom
                 parts[stack[1]] = .middle
                 parts[stack[2]] = .head
+                let grown = toys.snowmanAppear(stack, now: now)
+                for id in stack { appear[id] = grown }
             }
             let carrot = snowmen.isEmpty ? nil : ProceduralArt.carrot(pipeline.textures)
+            let held = toys.snowballs.heldID
             for ball in toys.snowballs.balls {
                 let centre = SIMD2(Float(ball.position.x - Double(screen.minX)), Float(ball.position.y - Double(screen.minY)))
                 let r = Float(ball.radius) * 3
                 guard centre.x > -r, centre.x < Float(screen.width) + r, centre.y > -r, centre.y < Float(screen.height) + r else { continue }
                 var onSurface = false
                 if case .surface? = ball.support { onSurface = true }
+                let radius = Float(ball.radius)
+                if ball.id == toys.dropTarget {
+                    // Where a carried ball will go: a warm glow that pulses.
+                    let pulse = Float(0.7 + 0.3 * sin(now * 7))
+                    sprites.add(SpriteInstance(center: centre, size: SIMD2(repeating: radius * 3.4), mode: .glow,
+                                               color: SIMD4(1, 0.88, 0.5, 0.9 * pulse)))
+                } else if ball.id == toys.hoveredBall || ball.id == held {
+                    // Under the pointer: it can be picked up.
+                    sprites.add(SpriteInstance(center: centre, size: SIMD2(repeating: radius * 3.1), mode: .glow,
+                                               color: SIMD4(0.78, 0.9, 1, ball.id == held ? 0.4 : 0.6)))
+                }
                 ToySprites.appendSnowball(ball, centre: centre, part: parts[ball.id] ?? .none, onSurface: onSurface,
-                                          carrot: carrot, into: sprites)
+                                          carrot: carrot, appear: appear[ball.id] ?? 1, into: sprites)
             }
             // Hat, scarf and whatever the snowman holds are drawn by PlaySystem, after every ball.
         }

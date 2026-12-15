@@ -68,7 +68,7 @@ Turn each on from the Decorations row.
 
 - [ ] Snowball button: a ball appears; push it with the pointer and it rolls, grows as it picks up
       snow, falls off a window edge and lands.
-- [ ] Stack three: they make a snowman with a face, arms and a carrot.
+- [ ] Stack three: they make a snowman with a face, arms and a carrot (see 12g for stacking by hand).
 - [ ] Snowman button builds one; Clear removes them.
 - [ ] Hold Option and sweep the pointer through the ground drift: a snowball starts there.
 - [ ] A finished snowman wears a teal knitted hat and a red scarf.
@@ -261,6 +261,31 @@ any CVC); the key is shown on the page after paying.
 - [ ] Let leaves settle, then click it (or ⌃⌥⌘P): a gardener walks in from the left, a rush of air at the nozzle,
       and the leaves ahead lift, tumble and fly off the right edge. Leaves behind stay put.
 - [ ] Back in winter, the same button sends the snowcat plough.
+
+## 12g. Playing with the snow and building snowmen by hand
+
+With Settings > Play with the pointer on (it is by default):
+- [ ] Let snow settle on a window top, then move the pointer up or down through it: the snow under the pointer
+      breaks off and falls, landing on a window below or on the drift at the bottom. It fills back in as it snows.
+- [ ] Slide the pointer along a window top through its snow: a whole stretch falls. The same on the Dock's snow.
+- [ ] Holding the mouse button (dragging a window, selecting), Option or Shift: the snow stays put.
+- [ ] A quick sweep sideways through the drift at the bottom kicks snow up ahead of the pointer; a slow one
+      does not. Play with the pointer off: none of this happens.
+
+Snowballs (panel > Snowball, or Option + sweep through the drift):
+- [ ] Move the pointer slowly onto a ball: it glows and does not roll away. A quick pointer still pushes it.
+- [ ] Press on it and drag: it follows the pointer. The app in front stays active (its window keeps its title
+      bar colour, the menu bar does not change), and clicks away from balls go through as before.
+- [ ] Drag it down into the drift and along it: it rolls and grows, and leaves a track in the snow.
+- [ ] Carry it over a bigger ball: that ball glows warm. Let go: it sits on top. Let go a little above it: it
+      drops straight onto it.
+- [ ] A ball much bigger than the one under it does not stay on top; it falls beside it.
+- [ ] Put a third ball on two: a snowman pops in (face, buttons, arms, carrot, hat, scarf) with a sparkle. Its
+      size and the size of its face and clothes follow the balls: try one from small balls and one from big ones.
+- [ ] Nothing goes on a snowman's head. Drag a snowman by its bottom ball: it comes along whole and lands whole.
+      By its head: just the head comes off.
+- [ ] Flick a carried ball and let go while moving: it is thrown, and lands where it falls.
+- [ ] Clear while carrying: the ball goes and clicks go through again.
 
 ## 13. Release (step 13), only once you have a Developer ID
 
