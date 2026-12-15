@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.1.5</title>
+      <pubDate>Tue, 15 Dec 2026 15:13:08 GMT</pubDate>
+      <sparkle:version>13</sparkle:version>
+      <sparkle:shortVersionString>1.1.5</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.1.5</h2><ul><li>Windows that were already minimised when SkyDrift started now count towards the Dock&#x27;s width, so its snow reaches the Dock&#x27;s ends.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.1.5.dmg" length="46612848" type="application/octet-stream" sparkle:edSignature="eKypWN7ZWB4SZ7QXrGaUMfPYTxQO9OE5CAMl3mSsLsCrNfKLtXe7woBYtMlEI8BFQLM0Nj6DDFGPiSNCAoXPBg=="/>
+    </item>
+    <item>
       <title>Version 1.1.4</title>
       <pubDate>Tue, 15 Dec 2026 14:24:01 GMT</pubDate>
       <sparkle:version>12</sparkle:version>
