@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import CozyKit
 
 /// Carries out what other apps ask for: skydrift:// links (Shortcuts' Open URL, Raycast, Alfred,
