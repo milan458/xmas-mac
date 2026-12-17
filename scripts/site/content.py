@@ -109,8 +109,8 @@ FOOTER_GROUPS = [
 # SkyDrift's social accounts (owner, 17 Dec 2026). Fill in the full profile URL; an empty one is left
 # out everywhere (footer, JSON-LD sameAs). X_HANDLE, with its @, becomes twitter:site on every page.
 SOCIAL = [
-    ("Instagram", "instagram", ""),
-    ("YouTube", "youtube", ""),
+    ("Instagram", "instagram", "https://www.instagram.com/skydriftmac"),
+    ("YouTube", "youtube", "https://www.youtube.com/@skydriftformac"),
     ("X", "x", ""),
 ]
 X_HANDLE = ""
