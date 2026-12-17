@@ -1,0 +1,19 @@
+{
+  "business_id": "bus_TEST",
+  "type": "payment.succeeded",
+  "timestamp": "2026-12-17T08:00:00.000Z",
+  "data": {
+    "payload_type": "Payment",
+    "payment_id": "pay_TEST_OWN_1",
+    "status": "succeeded",
+    "total_amount": 999,
+    "currency": "USD",
+    "customer": { "customer_id": "cus_TEST_1", "name": "Ada Buyer", "email": "Ada@Example.com", "metadata": {} },
+    "product_cart": [{ "product_id": "pdt_0Nu0Z7eOD01UIhPcVsqR8", "quantity": 1, "addons": [] }],
+    "metadata": { "ref": "ig-plough-01" },
+    "discount_id": null,
+    "has_license_key": true,
+    "checkout_session_id": null,
+    "created_at": "2026-12-17T07:59:58.000Z"
+  }
+}
