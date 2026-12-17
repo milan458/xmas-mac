@@ -11,7 +11,7 @@ Made by the owner:
 | Decision | Answer |
 |---|---|
 | Plans | **Personal**: 2 Macs, $9.99 (shown against $19.99). **Family Pack**: up to 6 Macs, $29.99 (shown against $59.99). One-time, all future updates included. No "launch price" wording (owner, 14 Dec 2026). |
-| Trial | None (CozyMac has none either). Buy, then download and activate. |
+| Trial | Three days, everything unlocked, no key or sign-up (docs/CHANGE_PLAN.md, 2.2). Then buy and activate. |
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
 | Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
 | Hosting | Cloudflare (Workers static site and R2) and GitHub: section 5 |

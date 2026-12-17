@@ -13,7 +13,10 @@ final class LicenceManager: ObservableObject {
     static let shared = LicenceManager()
 
     enum State: Equatable {
+        /// No key, and the free trial is over.
         case unlicensed
+        /// No key yet: the three-day trial is running (docs/CHANGE_PLAN.md, 2.2).
+        case trial(endsAt: Date)
         case active(LicenceRecord)
         /// The last good check is older than the offline grace period.
         case needsCheck(LicenceRecord)
@@ -26,6 +29,7 @@ final class LicenceManager: ObservableObject {
     let mode: LicenceMode
     private let defaultsKey = "licence"
     private var timer: Timer?
+    private var trialTimer: Timer?
     private let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 20
@@ -35,9 +39,20 @@ final class LicenceManager: ObservableObject {
 
     var isActive: Bool { if case .active = state { return true } else { return false } }
 
+    /// True while the snow may run: an active key, or the trial.
+    var runs: Bool {
+        switch state {
+        case .active, .trial: return true
+        case .unlicensed, .needsCheck: return false
+        }
+    }
+
+    /// True once the trial has been started on this Mac (so "Your 3 days are up" can be said).
+    var trialStarted: Bool { TrialStore.load() != nil }
+
     var record: LicenceRecord? {
         switch state {
-        case .unlicensed: return nil
+        case .unlicensed, .trial: return nil
         case .active(let record), .needsCheck(let record): return record
         }
     }
@@ -49,16 +64,67 @@ final class LicenceManager: ObservableObject {
            let saved = try? JSONDecoder().decode(LicenceRecord.self, from: data),
            mode.plan(forProduct: saved.productID) != nil {
             state = LicencePolicy.isUsable(saved, now: Date()) ? .active(saved) : .needsCheck(saved)
+        } else {
+            // First launch without a key: the trial starts at once, with no window and no prompt.
+            updateTrial(startIfNeeded: true)
         }
     }
 
     /// At launch, then every few hours: checks the key with Dodo when a week has passed.
     func start() {
         checkIfDue()
-        timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in self?.checkIfDue() }
+        timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in self?.tick() }
         timer?.tolerance = 600
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil,
-                                                          queue: .main) { [weak self] _ in self?.checkIfDue() }
+                                                          queue: .main) { [weak self] _ in self?.tick() }
+        if case .trial = state { updateTrial(startIfNeeded: false) }
+    }
+
+    private func tick() {
+        if record == nil {
+            updateTrial(startIfNeeded: false)
+        } else {
+            checkIfDue()
+        }
+    }
+
+    // MARK: Trial
+
+    /// Works out the trial's state without a key: starts it if asked, moves its clock on, sends the
+    /// reminder when due, and wakes up again for the reminder or the end.
+    private func updateTrial(startIfNeeded: Bool) {
+        trialTimer?.invalidate()
+        trialTimer = nil
+        let now = Date()
+        var trial = TrialStore.load()
+        if trial == nil, startIfNeeded {
+            trial = Trial.Record(startedAt: now, latestSeen: now)
+        }
+        if let current = trial {
+            trial = current.seen(now)
+            TrialStore.save(trial!)
+        }
+        switch Entitlement.decide(licence: nil, now: now, trial: trial) {
+        case .trial(let endsAt):
+            if state != .trial(endsAt: endsAt) { state = .trial(endsAt: endsAt) }
+            if case .running(let remaining) = Trial.state(now: now, record: trial) {
+                if Trial.reminderDue(now: now, record: trial), !TrialReminder.sent {
+                    TrialReminder.send(remaining: remaining)
+                }
+                // Wake for the reminder if it's still to come, else for the end. A timer can run late
+                // after sleep; the wake observer covers that.
+                let untilReminder = remaining - Trial.reminderLead
+                let wait = (untilReminder > 0 && !TrialReminder.sent) ? untilReminder : remaining
+                let timer = Timer(timeInterval: wait + 1, repeats: false) { [weak self] _ in
+                    self?.updateTrial(startIfNeeded: false)
+                }
+                timer.tolerance = 30
+                RunLoop.main.add(timer, forMode: .common)
+                trialTimer = timer
+            }
+        default:
+            if state != .unlicensed { state = .unlicensed }
+        }
     }
 
     /// The name in System Settings > General > Sharing, shown in Dodo's list of this key's Macs.
@@ -102,6 +168,8 @@ final class LicenceManager: ObservableObject {
                                            customerEmail: activation.customer?.email, activatedAt: now, lastValidated: now)
                 self.save(record)
                 self.busy = false
+                self.trialTimer?.invalidate()
+                self.trialTimer = nil
                 self.state = .active(record)
             }
         }
@@ -184,9 +252,12 @@ final class LicenceManager: ObservableObject {
         }
     }
 
+    /// The key is gone (refunded, removed, or deactivated here): back to whatever is left of the trial,
+    /// which for a Mac that never had one is nothing.
     private func forget() {
         UserDefaults.standard.removeObject(forKey: defaultsKey)
         state = .unlicensed
+        updateTrial(startIfNeeded: false)
     }
 
     private enum Result {

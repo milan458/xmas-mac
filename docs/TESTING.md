@@ -259,15 +259,27 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
 Get a test key: open https://dodo.pe/skydrift-2-macs, pay with card 4242 4242 4242 4242 (any future date,
 any CVC); the key is shown on the page after paying.
 
-- [ ] First launch with no licence: a "Welcome to SkyDrift" window asks for the key; no snow, and the panel shows
-      only the key field and Quit. A key copied to the clipboard is filled in for you.
+- [ ] First launch with no licence: no window and no prompt; snow starts within seconds. The panel's top line
+      says "Free trial: 3 days left · Buy for $9.99", and Buy opens Dodo's checkout (the link ends
+      `metadata_ref=app-trial`). Settings > Licence shows the trial and a key field.
+- [ ] Copy Diagnostics says "Licence: free trial, ends …" three days after first launch.
+- [ ] Set the Mac's clock two days and one hour ahead and relaunch: one notification ("1 day left in your free trial"),
+      asked permission for only now. Refuse it on a second Mac: no notification, nothing else changes.
+- [ ] Clock three days ahead: snow stops, folder icons go back, and a window says "Your 3 days are up" with
+      Buy · $9.99, Family Pack · $19.99, a key field and "Gift it to a friend" (opens skydriftmac.app/gift).
+      The panel shows the same. Set the clock back to today: the trial stays over.
+- [ ] `defaults delete app.skydriftmac.skydrift trial` with the trial over, relaunch: still over (the Keychain
+      copy, release builds only).
+- [ ] During the trial a key copied to the clipboard is filled in for you in Settings > Licence.
 - [ ] A made-up key says it wasn't found. A FileCaddy key says it's for a different app (and FileCaddy keeps
       its seat).
 - [ ] The test key activates: the window closes and snow starts at once. Settings > Licence shows Personal · 2 Macs,
       the key's last four characters, this Mac's name, and "Test mode".
 - [ ] Activate the same key on a second Mac: works. On a third: "already in use on all the Macs it covers".
-- [ ] Settings > Licence > Deactivate…: snow stops, the window asks for a key, and the key now activates on the
-      third Mac.
+- [ ] Settings > Licence > Deactivate…: after the trial, snow stops, the window asks for a key, and the key now
+      activates on the third Mac. Within the trial, the trial carries on.
+- [ ] A key activated mid-trial: the trial line goes, Settings > Licence shows the plan, and the snow keeps
+      running after the trial's end date.
 - [ ] Refund the test payment in Dodo, then quit and relaunch after a week's check is due (or delete the
       `licence` default's lastValidated): SkyDrift asks for a key again and keeps your settings.
 

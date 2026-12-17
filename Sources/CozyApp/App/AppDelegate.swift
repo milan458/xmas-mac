@@ -17,12 +17,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ScreenSaverInstaller.shared.updateIfInstalled()
         Updater.shared.start()
         Wallpapers.shared.upgradeInstalledCopies()
-        // Snow runs only with an active licence: it starts the moment a key is activated, and stops
-        // if the licence is removed (refunded, or this Mac deactivated).
+        // Snow runs during the free trial and with an active licence: it starts the moment a key is
+        // activated, and stops when the trial ends without one or the licence is removed (refunded, or
+        // this Mac deactivated).
         let licence = LicenceManager.shared
         licence.start()
         licenceWatch = licence.$state
-            .map { if case .active = $0 { return true } else { return false } }
+            .map { state -> Bool in
+                switch state {
+                case .active, .trial: return true
+                case .unlicensed, .needsCheck: return false
+                }
+            }
             .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] active in self?.setRunning(active) }

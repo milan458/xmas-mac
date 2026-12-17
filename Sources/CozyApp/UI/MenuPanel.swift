@@ -15,7 +15,7 @@ struct MenuPanel: View {
     @ObservedObject var licence = LicenceManager.shared
 
     var body: some View {
-        if licence.isActive {
+        if licence.runs {
             panel
         } else {
             VStack(alignment: .leading, spacing: 14) {
@@ -35,6 +35,9 @@ struct MenuPanel: View {
 
     private var panel: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if case .trial(let endsAt) = licence.state {
+                TrialLine(endsAt: endsAt)
+            }
             HStack {
                 Label("Snow", systemImage: "snowflake")
                     .font(.headline)
@@ -230,6 +233,14 @@ struct MenuPanel: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+
+            Button {
+                NSWorkspace.shared.open(LicenceEntryView.giftURL)
+            } label: {
+                Label("Gift SkyDrift to a friend", systemImage: "gift")
+            }
+            .buttonStyle(.link)
+            .font(.caption)
 
             Divider()
 

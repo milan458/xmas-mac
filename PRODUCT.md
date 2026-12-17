@@ -51,9 +51,9 @@ visitors play with fake windows in the browser.
   lights, snowballs and snowman, plough, bury and dig out, frost (scrape with the pointer), Santa sleigh,
   stockings, notch snow, advent surprise, fireworks, pointer play, sound, folder dressing (Desktop,
   Documents, Downloads; six designs).
-- Pricing (owner, 14 Dec 2026): Personal $9.99 for 2 Macs, shown against a struck-through $19.99;
-  Family Pack $29.99 for up to 6 Macs, shown against a struck-through $59.99. The site does not say
-  "launch price". One-time, all future updates included (the site and Terms say "all future updates"). No trial. Checkout via Dodo:
+- Pricing (owner, change plan of 17 Dec 2026): Personal $9.99 for 2 Macs, Family Pack $19.99 for up to
+  6 Macs, with no struck-through prices. One-time, all future updates included (the site and Terms say
+  "all future updates"). A three-day free trial with everything unlocked, no key or sign-up. Checkout via Dodo:
   https://dodo.pe/skydrift-2-macs and https://dodo.pe/skydrift-family (test mode today).
 - Distribution: direct download, signed and notarised DMG; not the Mac App Store. Mac only.
 - Undecided: refund policy (not mentioned anywhere on the site until decided), Intel support (build is universal), app icon.
