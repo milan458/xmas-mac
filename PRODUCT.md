@@ -15,7 +15,7 @@ buying it as a gift, and households buying for several Macs (Family Pack).
 
 ## Product Purpose
 
-SkyDrift is a Mac menu bar app that puts realistic snow and weather on a normal desktop. Snow falls over
+SkyDrift is a Mac app that lives in your menu bar, with a full window when you want it, and puts realistic snow and weather on a normal desktop. Snow falls over
 everything, settles on window tops and the Dock, and breaks off when a window is shaken or dragged. It
 comes with finished, photo-real toys (tree, lights, campfire with a real flame clip, snowballs and
 snowman, plough, gift, frost, bury-and-dig-out, stockings, advent surprises, Christmas folders), and
@@ -52,9 +52,11 @@ visitors play with fake windows in the browser.
   stockings, notch snow, advent surprise, fireworks, pointer play, sound, folder dressing (Desktop,
   Documents, Downloads; six designs).
 - Pricing (owner, 17 Dec 2026): Personal $9.99 for 2 Macs; Family Pack $19.99 for up to 6 Macs (was
-  $29.99 from 14 to 17 Dec). No struck-through prices: the earlier $19.99 and $59.99 were never charged. One-time, all future updates included (the site and Terms say "all future updates"). No trial. Checkout via Dodo:
-  live product links `checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0` (2 Macs) and
-  `.../pdt_0Nu3uEEN53MWUJ5Qkht3J` (Family Pack). Refunds: 14 days, any reason, by email.
+  $29.99 from 14 to 17 Dec). No struck-through prices: the earlier $19.99 and $59.99 were never charged.
+  One-time, all future updates included (the site and Terms say "all future updates"). A three-day free
+  trial with everything unlocked, no key or sign-up. Checkout via Dodo: live product links
+  `checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0` (2 Macs) and `.../pdt_0Nu3uEEN53MWUJ5Qkht3J`
+  (Family Pack). Refunds: 14 days, any reason, by email.
 - Distribution: direct download, signed and notarised DMG; not the Mac App Store. Mac only.
 - Undecided: Intel support (build is universal), app icon.
 - No performance figures are measured yet (docs/performance.md); do not publish CPU numbers.

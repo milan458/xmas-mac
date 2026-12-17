@@ -429,7 +429,7 @@ def llms_full():
 
 # ---------- hand-written pages: shared head links, footer and the home page's structured data ----------
 
-STATIC_CANONICAL = {"index": "/", "download": "/download", "support": "/support", "privacy": "/privacy", "terms": "/terms"}
+STATIC_CANONICAL = {"index": "/", "download": "/download", "support": "/support", "privacy": "/privacy", "terms": "/terms", "gift": "/gift"}
 
 
 def home_schema(text):
@@ -462,7 +462,7 @@ def replace_block(text, name, inner, anchor_re):
 
 
 def patch_static():
-    for name in ["index", "download", "support", "privacy", "terms", "thanks", "404"]:
+    for name in ["index", "download", "support", "privacy", "terms", "thanks", "404", "gift"]:
         path = os.path.join(SITE, name + ".html")
         with open(path, encoding="utf-8") as f:
             text = f.read()

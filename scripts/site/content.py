@@ -96,6 +96,7 @@ FOOTER_GROUPS = [
     ("SkyDrift", [
         ("How to make it snow on a Mac", "/how-to-make-it-snow-on-mac/"),
         ("Family Pack", "/family-pack/"),
+        ("Give as a gift", "/gift"),
         ("Download", "/download"),
         ("Support", "/support"),
         ("Privacy", "/privacy"),

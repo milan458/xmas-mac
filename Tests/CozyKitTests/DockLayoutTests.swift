@@ -76,6 +76,23 @@ final class DockLayoutTests: XCTestCase {
         XCTAssertEqual(DockLayout.slots(five).stacks, 7)
     }
 
+    /// With "Show SkyDrift in the Dock" on, SkyDrift is a regular app and its own icon takes a tile
+    /// (docs/CHANGE_PLAN.md, 2.3), unless it is kept in the Dock already.
+    func testSkyDriftsOwnIconTakesATile() {
+        let own = "app.skydriftmac.skydrift"
+        var dock = DockLayout.Contents(pinned: ["a", "b"], stacks: 1, running: ["a"], showRecents: false)
+        let without = DockLayout.width(tileSize: 48, contents: dock)
+        dock.running.append(own)
+        XCTAssertEqual(DockLayout.width(tileSize: 48, contents: dock) - without, 48 * DockLayout.pitch, accuracy: 0.01)
+        dock.pinned.append(own)
+        let pinned = DockLayout.width(tileSize: 48, contents: dock)
+        XCTAssertEqual(pinned - without, 48 * DockLayout.pitch, accuracy: 0.01, "kept in the Dock: still one tile")
+        // In the recent-apps section when recents are shown.
+        var recents = DockLayout.Contents(pinned: ["a"], stacks: 0, running: ["a", own], showRecents: true)
+        recents.recentCount = 3
+        XCTAssertEqual(DockLayout.slots(recents).recents, 1)
+    }
+
     func testIconSizeFromTheDocksHeight() {
         XCTAssertEqual(DockLayout.tileSize(dockHeight: 81), 55, accuracy: 0.2)
         XCTAssertEqual(DockLayout.tileSize(dockHeight: 5), 16)

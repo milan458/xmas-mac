@@ -1,6 +1,6 @@
 # SkyDrift
 
-A Mac menu bar app that puts realistic snow and weather on a normal desktop. The full plan is in
+A Mac app that lives in your menu bar, with a full window when you want it, and puts realistic snow and weather on a normal desktop. The full plan is in
 [docs/PLAN.md](docs/PLAN.md); research is in [docs/research](docs/research); v1 design assets and the
 reference mock are in [design](design).
 
@@ -48,7 +48,7 @@ Needs macOS 14 or later and Xcode 16 or the Swift 6 toolchain.
 swift run
 ```
 
-or, to run it as a real menu bar app bundle (no Dock icon):
+or, to run it as a real app bundle (Dock icon unless Settings > General says otherwise):
 
 ```bash
 ./scripts/run.sh

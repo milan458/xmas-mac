@@ -40,6 +40,8 @@ final class WindowTracker {
     private var fastUntil: CFTimeInterval = 0
     private var waitingIdle = false
     private var mouseMonitor: Any?
+    /// The same for SkyDrift's own windows, which a global monitor doesn't see.
+    private var localMouseMonitor: Any?
     private var workspaceObservers: [NSObjectProtocol] = []
     private var screenObserver: NSObjectProtocol?
     private var minimised = MinimisedWindows()
@@ -99,12 +101,18 @@ final class WindowTracker {
             mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged]) { [weak self] _ in
                 self?.boost()
             }
+            localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged]) { [weak self] event in
+                self?.boost()
+                return event
+            }
         }
     }
 
     func stop() {
         if let mouseMonitor { NSEvent.removeMonitor(mouseMonitor) }
         mouseMonitor = nil
+        if let localMouseMonitor { NSEvent.removeMonitor(localMouseMonitor) }
+        localMouseMonitor = nil
         workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         workspaceObservers = []
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
@@ -170,7 +178,9 @@ final class WindowTracker {
     // MARK: Minimised windows
 
     private func countMinimised(_ windows: [TrackedWindow], now: CFTimeInterval) -> Int {
-        let normal = windows.filter { $0.layer == 0 }
+        // SkyDrift's own windows are left out: a closed main window stays in the window list, and
+        // would look minimised. Its own minimised window is counted directly (ownMinimised).
+        let normal = windows.filter { $0.layer == 0 && $0.pid != ownPID }
             .map { MinimisedWindows.Window(id: $0.id, pid: $0.pid, frame: $0.frame) }
         var all: Set<UInt32>?
         func existing() -> Set<UInt32> {
@@ -188,8 +198,11 @@ final class WindowTracker {
             if minimised.prune(existing: existing()) { changed = true }
         }
         if changed { saveMinimised() }
-        return minimised.count
+        return minimised.count + WindowTracker.ownMinimised
     }
+
+    /// SkyDrift's own minimised windows (the main window, 0 or 1), set on the main thread by MainWindow.
+    static var ownMinimised = 0
 
     /// Every normal window that exists, on screen or not, with its app's process.
     private static func allWindows() -> [UInt32: Int32] {
@@ -268,7 +281,9 @@ final class WindowTracker {
                 dock.append(frame)
                 continue
             }
-            guard pid != ownPID, layer >= 0, layer < dockLevel else { continue }
+            // SkyDrift's own normal windows (the main window, Settings) carry snow like any other; its
+            // overlays sit above the Dock's level or below layer 0, so they never count.
+            guard layer >= 0, layer < dockLevel, pid != ownPID || layer == 0 else { continue }
             if let alpha = info[kCGWindowAlpha as String] as? Double, alpha <= 0.01 { continue }
             guard bounds.width >= WindowTracker.minimumSize.width,
                   bounds.height >= WindowTracker.minimumSize.height else { continue }

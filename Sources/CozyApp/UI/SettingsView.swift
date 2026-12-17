@@ -31,7 +31,7 @@ struct SettingsView: View {
     }
 }
 
-private struct GeneralSettings: View {
+struct GeneralSettings: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject private var updater = Updater.shared
     @State private var openAtLogin = LoginItem.isEnabled
@@ -40,6 +40,13 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section {
+                Toggle(isOn: $settings.showInDock) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show SkyDrift in the Dock")
+                        Text("Off, SkyDrift lives only in the menu bar. Open its window from the menu bar icon.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Toggle("Open at login", isOn: $openAtLogin)
                     .onChange(of: openAtLogin) { _, enabled in
                         loginError = LoginItem.set(enabled)
@@ -141,7 +148,7 @@ private struct GeneralSettings: View {
     }
 }
 
-private struct DisplaySettings: View {
+struct DisplaySettings: View {
     @ObservedObject var settings: AppSettings
     private struct Screen: Identifiable {
         var id: String
@@ -174,7 +181,7 @@ private struct DisplaySettings: View {
     }
 }
 
-private struct AppExclusionSettings: View {
+struct AppExclusionSettings: View {
     @ObservedObject var settings: AppSettings
     @State private var selection: String?
 
@@ -246,7 +253,7 @@ private struct AppIcon: View {
 }
 
 /// Christmas folder icons: pick a style, choose folders, put the standard icon back any time.
-private struct FolderIconSettings: View {
+struct FolderIconSettings: View {
     @ObservedObject private var icons = FolderIcons.shared
     @State private var style: FolderStyle = .snowy
     @State private var message: String?
@@ -368,7 +375,7 @@ private struct FolderIconSettings: View {
 }
 
 /// Winter toys: what the snowman wears, which toys are on, and how to play with them.
-private struct ToySettings: View {
+struct ToySettings: View {
     @ObservedObject var settings: AppSettings
 
     var body: some View {
@@ -454,7 +461,7 @@ private struct ToySettings: View {
 }
 
 /// The painted scenes: on the desktop as wallpaper, and in the screen saver.
-private struct SceneSettings: View {
+struct SceneSettings: View {
     @ObservedObject private var wallpapers = Wallpapers.shared
     @ObservedObject private var saver = ScreenSaverInstaller.shared
     private let columns = [GridItem(.adaptive(minimum: 120), spacing: 10)]
@@ -578,7 +585,7 @@ private struct SceneTile: View {
     }
 }
 
-private struct HolidaySettings: View {
+struct HolidaySettings: View {
     @ObservedObject var settings: AppSettings
 
     var body: some View {

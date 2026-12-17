@@ -13,6 +13,12 @@ enum Diagnostics {
         lines.append("Low Power Mode: \(ProcessInfo.processInfo.isLowPowerModeEnabled)")
         // A paid key only unlocks a live build.
         lines.append("Licence mode: \(LicenceManager.shared.mode.rawValue)")
+        switch LicenceManager.shared.state {
+        case .active(let record): lines.append("Licence: active, \(record.plan.title)")
+        case .needsCheck(let record): lines.append("Licence: needs a check, \(record.plan.title)")
+        case .trial(let endsAt): lines.append("Licence: free trial, ends \(endsAt.formatted(date: .abbreviated, time: .shortened))")
+        case .unlicensed: lines.append("Licence: none (trial over)")
+        }
         lines.append("")
         for (i, screen) in NSScreen.screens.enumerated() {
             lines.append("Screen \(i): frame \(fmt(screen.frame)) visible \(fmt(screen.visibleFrame)) scale \(screen.backingScaleFactor)")
