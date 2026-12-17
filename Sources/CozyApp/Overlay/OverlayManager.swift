@@ -43,7 +43,8 @@ struct OverlayConfig: Equatable {
         } else if let front = frontApp.bundleID, settings.excludedApps.contains(front) {
             pausedReason = "Hidden for the app in front"
         } else {
-            pausedReason = nil
+            // The focus timer's clear stretch, or waiting for the user to step away.
+            pausedReason = SnowScheduler.shared.quietReason
         }
         disabledDisplays = settings.disabledDisplays
         var userIntensity = settings.intensity
@@ -67,6 +68,8 @@ struct OverlayConfig: Equatable {
                 precipitation = .snow
             }
         }
+        // The focus timer's break: a flurry.
+        if SnowScheduler.shared.flurry { userIntensity = max(userIntensity, 1) }
         storm = max(forecastStorm, WindModel.storm(intensity: userIntensity))
         enabled = settings.snowEnabled && !screensAsleep && pausedReason == nil
         behindWindows = settings.behindWindows
@@ -227,7 +230,7 @@ final class OverlayManager {
         // means the config is read after the change.
         settings.objectWillChange
             .merge(with: conditions.objectWillChange, CallMonitor.shared.objectWillChange, FrontApp.shared.objectWillChange,
-                   WeatherService.shared.objectWillChange)
+                   WeatherService.shared.objectWillChange, SnowScheduler.shared.objectWillChange)
             .receive(on: RunLoop.main)
             .sink { [weak self] in self?.applyConfig() }
             .store(in: &cancellables)
@@ -286,6 +289,7 @@ final class OverlayManager {
             if !settings.snowEnabled { settings.snowEnabled = true }
             settings.musicEnabled.toggle()
         case .snow: settings.snowEnabled.toggle()
+        case .focus: SnowScheduler.shared.toggleFocus()
         }
     }
 
@@ -416,10 +420,13 @@ final class OverlayManager {
     }
 
     private func applyConfig() {
+        // Starts or stops the once-a-second check as step-away snow is switched on or off.
+        SnowScheduler.shared.update()
         let current = config
         settled.intensity = current.intensity
         settled.behindWindows = current.behindWindows
         settled.pileOnWindows = current.pileOnWindows
+        settled.keepFrontWindowClear = settings.keepFrontWindowClear
         settled.snowing = current.enabled
         settled.precipitation = current.precipitation
         WeatherService.shared.city = settings.weatherCity

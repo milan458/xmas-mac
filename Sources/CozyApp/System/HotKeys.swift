@@ -5,7 +5,7 @@ import Carbon.HIToolbox
 /// Registered with `RegisterEventHotKey`, which hears only these exact key combinations, so no
 /// Accessibility or Input Monitoring permission is needed and no other keystroke is ever seen.
 enum Shortcut: UInt32, CaseIterable {
-    case santa = 1, fox, drive, plough, lights, snowman, gingerbread, fight, music, snow
+    case santa = 1, fox, drive, plough, lights, snowman, gingerbread, fight, music, snow, focus
 
     /// Shown before every key.
     static let modifiersSymbol = "⌃⌥⌘"
@@ -22,6 +22,7 @@ enum Shortcut: UInt32, CaseIterable {
         case .fight: return "T"
         case .music: return "M"
         case .snow: return "X"
+        case .focus: return "O"
         }
     }
 
@@ -37,6 +38,7 @@ enum Shortcut: UInt32, CaseIterable {
         case .fight: return kVK_ANSI_T
         case .music: return kVK_ANSI_M
         case .snow: return kVK_ANSI_X
+        case .focus: return kVK_ANSI_O
         }
     }
 
@@ -52,6 +54,7 @@ enum Shortcut: UInt32, CaseIterable {
         case .fight: return "Snowball fight"
         case .music: return "Christmas music on or off"
         case .snow: return "Snow on or off"
+        case .focus: return "Focus timer on or off"
         }
     }
 

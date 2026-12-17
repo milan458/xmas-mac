@@ -77,6 +77,29 @@ struct GeneralSettings: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                Toggle(isOn: $settings.keepFrontWindowClear) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Keep the front window clear")
+                        Text("No snow settles on the window you're working in.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Toggle(isOn: $settings.snowOnlyWhenAway) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Snow only when I step away")
+                        Text("It clears the moment you touch the keyboard or mouse.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if settings.snowOnlyWhenAway {
+                    Picker("Start snowing after", selection: $settings.awayMinutes) {
+                        Text("1 minute").tag(1)
+                        Text("2 minutes").tag(2)
+                        Text("5 minutes").tag(5)
+                        Text("10 minutes").tag(10)
+                        Text("15 minutes").tag(15)
+                    }
+                }
                 Toggle(isOn: $settings.showInScreenRecordings) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Show in screen recordings")

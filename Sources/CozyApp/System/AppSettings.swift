@@ -45,6 +45,9 @@ final class AppSettings: ObservableObject {
         static let snowmanHat = "snowmanHat"
         static let snowmanHolding = "snowmanHolding"
         static let showInDock = "showInDock"
+        static let snowOnlyWhenAway = "snowOnlyWhenAway"
+        static let awayMinutes = "awayMinutes"
+        static let keepFrontWindowClear = "keepFrontWindowClear"
     }
 
     private let defaults: UserDefaults
@@ -238,6 +241,18 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    /// "Snow only when I step away": snow starts after `awayMinutes` with no input, clears on return.
+    @Published var snowOnlyWhenAway: Bool {
+        didSet { defaults.set(snowOnlyWhenAway, forKey: Key.snowOnlyWhenAway) }
+    }
+    @Published var awayMinutes: Int {
+        didSet { defaults.set(awayMinutes, forKey: Key.awayMinutes) }
+    }
+    /// No snow settles on the frontmost window.
+    @Published var keepFrontWindowClear: Bool {
+        didSet { defaults.set(keepFrontWindowClear, forKey: Key.keepFrontWindowClear) }
+    }
+
     @Published var snowmanHolding: SnowmanHolding {
         didSet { defaults.set(snowmanHolding.rawValue, forKey: Key.snowmanHolding) }
     }
@@ -303,6 +318,9 @@ final class AppSettings: ObservableObject {
             Key.shortcutsEnabled: true,
             Key.snowmanHat: true,
             Key.showInDock: true,
+            Key.snowOnlyWhenAway: false,
+            Key.awayMinutes: 5,
+            Key.keepFrontWindowClear: false,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
@@ -340,6 +358,9 @@ final class AppSettings: ObservableObject {
         snowmanScarf = SnowmanScarf(rawValue: defaults.string(forKey: Key.snowmanScarf) ?? "") ?? .red
         snowmanHat = defaults.bool(forKey: Key.snowmanHat)
         showInDock = defaults.bool(forKey: Key.showInDock)
+        snowOnlyWhenAway = defaults.bool(forKey: Key.snowOnlyWhenAway)
+        awayMinutes = defaults.integer(forKey: Key.awayMinutes)
+        keepFrontWindowClear = defaults.bool(forKey: Key.keepFrontWindowClear)
         snowmanHolding = SnowmanHolding(rawValue: defaults.string(forKey: Key.snowmanHolding) ?? "") ?? .nothing
     }
 }

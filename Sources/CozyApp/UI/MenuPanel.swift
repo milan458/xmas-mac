@@ -13,6 +13,7 @@ struct MenuPanel: View {
     @State private var cityDraft = ""
 
     @ObservedObject var licence = LicenceManager.shared
+    @ObservedObject private var scheduler = SnowScheduler.shared
     /// In the main window's Home page rather than the menu bar: wider, no footer.
     var embedded = false
 
@@ -158,6 +159,10 @@ struct MenuPanel: View {
             .toggleStyle(.switch)
 
             wallpaperMenu
+
+            Divider()
+
+            FocusRow(settings: settings, scheduler: scheduler)
 
             Divider()
 
@@ -422,6 +427,9 @@ struct MenuPanel: View {
         if conditions.reduceMotion {
             notes.append("Reduce Motion: gentler snow")
         }
+        if !scheduler.focusRunning, settings.snowOnlyWhenAway, let reason = scheduler.quietReason {
+            notes.append(reason)
+        }
         return notes.isEmpty ? nil : notes.joined(separator: " · ")
     }
 }
@@ -562,6 +570,39 @@ private struct PanelShaper: NSViewRepresentable {
             image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
             image.resizingMode = .stretch
             return image
+        }
+    }
+}
+
+/// The focus timer (25 minutes clear, a 5-minute flurry for the break) and step-away snow.
+struct FocusRow: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var scheduler: SnowScheduler
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Button {
+                    scheduler.toggleFocus()
+                } label: {
+                    Label(scheduler.focusRunning ? "Stop focus" : "Focus timer", systemImage: "timer")
+                }
+                .help("25 minutes with the screen clear, then a 5-minute flurry for your break, over and over. ⌃⌥⌘O")
+                if let started = scheduler.focusStartedAt {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(FocusTimer.text(FocusTimer.phase(startedAt: started, now: context.date)))
+                            .font(.callout.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+            }
+            Toggle(isOn: $settings.snowOnlyWhenAway) {
+                Text("Snow only when I step away")
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .help("Snow starts after \(settings.awayMinutes) minutes without the keyboard or mouse, and clears when you're back. The minutes are in Settings > General.")
         }
     }
 }

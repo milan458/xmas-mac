@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.3.0",
+    "title": "SkyDrift 1.3",
+    "items": [
+      "A Toys page in SkyDrift's window: every toy as a picture tile, to play now or keep on your desktop.",
+      "Home has a painted scene and an optional tour that lets you try the weather, a snowman and the plough.",
+      "Snow only when you step away: it starts after a few minutes without the keyboard or mouse and clears when you're back.",
+      "A focus timer: 25 minutes with a clear screen, then a five-minute flurry for your break. Control-Option-Command-O.",
+      "Keep the front window clear: no snow settles on the window you're working in."
+    ]
+  },
+  {
     "version": "1.2.1",
     "title": "SkyDrift 1.2.1",
     "items": [

@@ -351,6 +351,17 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Blizzard: more flakes and more CPU than Light. Snow off: 0 fps and 0 flakes after a few seconds.
 - [ ] On battery the fps reads 30. Copy Diagnostics includes the "Cost" line.
 
+## 12j. Step-away snow, focus timer, front window clear (1.3)
+
+- [ ] Panel (and Home) > "Snow only when I step away" on: the snow clears and the panel says it is waiting.
+      Leave the Mac alone for the minutes set in Settings > General (try 1 minute): snow starts. Touch the
+      mouse: it clears within a couple of seconds.
+- [ ] "Focus timer": the screen stays clear and the panel counts down from 25:00. At 0 a flurry starts and
+      counts 5:00; then it clears again. "Stop focus" ends it and the snow returns to normal.
+      Control-Option-Command-O does the same.
+- [ ] Settings > General > "Keep the front window clear": no snow settles on the window you're typing in;
+      click another window and the first one starts gathering snow again.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

@@ -97,6 +97,8 @@ final class SettledSnow {
 
     // Inputs
     var intensity: Double = 0.6
+    /// "Keep the front window clear": no snow settles on the frontmost window (docs/CHANGE_PLAN.md, 2.7).
+    var keepFrontWindowClear = false
     /// Windows shaken hard enough to knock their snow off since the toys last looked, with the
     /// window's velocity: snowballs resting on them come off too (ToySystem).
     private var pendingShakes: [(surface: Int, velocity: SIMD2<Double>)] = []
@@ -274,7 +276,8 @@ final class SettledSnow {
 
         // Window tops. Behind-windows mode draws under every window, so their tops cannot hold snow.
         if pileOnWindows && !behindWindows {
-            for (index, window) in windows.enumerated() where window.layer == 0 {
+            let front = keepFrontWindowClear ? windows.first(where: { $0.layer == 0 })?.id : nil
+            for (index, window) in windows.enumerated() where window.layer == 0 && window.id != front {
                 let frame = window.frame
                 // A full-screen window's top is the screen's top edge: no room above it for snow.
                 guard !touchesScreenTop(frame) else { continue }
