@@ -108,7 +108,7 @@ MORE = [
         "clip": "live",
         "body": [
             "<h2>How it decides</h2>",
-            "<ul><li><strong>Snow or sleet in the forecast:</strong> snow falls, as heavy as the forecast says.</li><li><strong>Rain at 0.5 °C or colder:</strong> treated as snow, because that's what it usually is.</li><li><strong>Warmer rain:</strong> rain falls, and melts the settled snow.</li><li><strong>Clear, cloudy or foggy:</strong> nothing falls; whatever settled stays until rain or spring melts it.</li><li><strong>Wind:</strong> the forecast's wind pushes the flakes sideways in gusts.</li></ul>",
+            "<ul><li><strong>Snow or sleet in the forecast:</strong> snow falls, as heavy as the forecast says.</li><li><strong>Rain at 0.5 °C or colder:</strong> treated as snow, because that's what it usually is.</li><li><strong>Warmer rain:</strong> rain falls, and melts the settled snow.</li><li><strong>Thunderstorms:</strong> rain, with lightning now and then, and thunder if sound is on.</li><li><strong>Fog:</strong> banks of fog drift along the bottom of the screen.</li><li><strong>Clear or cloudy:</strong> nothing falls; whatever settled stays until rain or spring melts it.</li><li><strong>Wind:</strong> the forecast's wind pushes the flakes sideways in gusts.</li></ul>",
             "<p>The amount slider scales what the forecast says, from a quarter to double, so a light flurry can still look like a light flurry.</p>",
             "<h2>A real snow alarm</h2>",
             "<p>Because it follows the actual forecast, Live mode doubles as a quiet signal: if snow starts falling on your desktop, it's probably time to look out of the window.</p>",

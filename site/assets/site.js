@@ -85,7 +85,9 @@
     const snow = (code >= 71 && code <= 77) || code === 85 || code === 86;
     const rain = (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
     if (snow || (rain && temp <= 0.5)) return { kind: 'snow', words: 'snowing', app: 'SkyDrift would be snowing too, and the snow would settle.' };
+    if (rain && code >= 95) return { kind: 'rain', words: 'stormy', app: 'SkyDrift would rain on your desktop, with lightning now and then and thunder if sound is on.' };
     if (rain) return { kind: 'rain', words: 'raining', app: 'SkyDrift would rain on your desktop and melt what had settled.' };
+    if (code === 45 || code === 48) return { kind: 'none', words: 'foggy', app: 'SkyDrift would roll banks of fog along the bottom of your screen.' };
     const calm = code === 0 ? 'clear' : code === 1 ? 'fair' : code === 2 ? 'partly cloudy' : code === 3 ? 'cloudy' : code === 45 || code === 48 ? 'foggy' : 'dry';
     return { kind: 'none', words: calm, app: 'Nothing is falling, so SkyDrift would keep the sky still until it does.' };
   }

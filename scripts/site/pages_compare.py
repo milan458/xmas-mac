@@ -18,7 +18,7 @@ SKY = {
     "where": "Direct download from skydriftmac.app",
     "macos": "macOS 14 Sonoma or later",
     "settle": "Window tops, the Dock and the screen bottom; rides along with a dragged window",
-    "weather": "Snow, rain, live weather, and the seasons: blossom in spring, butterflies and fireflies in summer, leaves in autumn",
+    "weather": "Snow, rain, fog and thunder, live weather, and the seasons: blossom in spring, butterflies and fireflies in summer, leaves in autumn",
     "live": "Yes, from MET Norway (Open-Meteo as backup)",
     "perms": "No Screen Recording or Accessibility; location only for Live",
     "calls": "Fades while the camera or microphone is in use",
@@ -42,7 +42,7 @@ COMPARE = [
             "<h2>Head to head</h2>",
             """<ul class="tiles">
 <li><a href="/alternatives/cozymac/"><b>SkyDrift vs CozyMac</b><span>Both $9.99 and sold direct. CozyMac has more weather scenes and a Windows version; SkyDrift covers 2 Macs and fades during calls.</span></a></li>
-<li><a href="/alternatives/weatherling/"><b>SkyDrift vs Weatherling</b><span>Weatherling is $1.99 with fog and thunder; SkyDrift adds the Dock, seasons, toys and call fading.</span></a></li>
+<li><a href="/alternatives/weatherling/"><b>SkyDrift vs Weatherling</b><span>Weatherling is $1.99 with sunlight and grass; SkyDrift adds the Dock, seasons, toys and call fading.</span></a></li>
 <li><a href="/alternatives/snowwall/"><b>SkyDrift vs SnowWall</b><span>SnowWall is free to start and needs macOS 26; SkyDrift runs on macOS 14 and fades during calls.</span></a></li>
 <li><a href="/alternatives/wonderfall/"><b>SkyDrift vs Wonderfall</b><span>Wonderfall is $3.99 with custom images; SkyDrift adds the Dock, toys and call fading.</span></a></li>
 <li><a href="/alternatives/koiart/"><b>SkyDrift vs KoiArt</b><span>KoiArt runs on Mac and Windows, with gifts and an online snowball game; SkyDrift adds live weather, seasons and call fading.</span></a></li>
@@ -103,10 +103,10 @@ COMPARE = [
         "crumb": "SkyDrift vs Weatherling",
         "page_type": "Article",
         "title": "SkyDrift vs Weatherling · Mac weather overlay apps compared (2026)",
-        "description": "SkyDrift vs Weatherling: Weatherling is $1.99 with fog and thunder. SkyDrift is $9.99 for 2 Macs with Dock snow, seasons, toys and call fading.",
+        "description": "SkyDrift vs Weatherling: Weatherling is $1.99 with sunlight and grass. SkyDrift is $9.99 for 2 Macs with Dock snow, seasons, toys and call fading.",
         "h1": "SkyDrift vs Weatherling",
-        "intro": "Weatherling and SkyDrift both put live weather on your Mac and both say no to Screen Recording permission. Weatherling is $1.99 on the Mac App Store and draws more kinds of weather, including fog and thunder. SkyDrift costs more ($9.99 for 2 Macs) and adds snow on the Dock, the four seasons, desktop toys and fading during calls.",
-        "card": "Weatherling is cheaper with fog and thunder; SkyDrift adds the Dock, seasons, toys and call fading.",
+        "intro": "Weatherling and SkyDrift both put live weather on your Mac and both say no to Screen Recording permission. Weatherling is $1.99 on the Mac App Store and draws a few kinds of weather SkyDrift doesn't, such as sunlight and grass. SkyDrift costs more ($9.99 for 2 Macs) and adds snow on the Dock, the four seasons, desktop toys and fading during calls.",
+        "card": "Weatherling is cheaper, with sunlight and grass; SkyDrift adds the Dock, seasons, toys and call fading.",
         "sky": "winter_valley",
         "clip": "live",
         "body": [
@@ -123,14 +123,14 @@ COMPARE = [
                 ("During calls", SKY["calls"], NS),
             ]),
             "<h2>Where Weatherling is the better pick</h2>",
-            "<ul><li>Price: $1.99 is hard to argue with.</li><li>You want fog, thunder or sunlight. SkyDrift doesn't draw them.</li><li>You'd rather buy from the Mac App Store.</li></ul>",
+            "<ul><li>Price: $1.99 is hard to argue with.</li><li>You want sunlight or grass effects. SkyDrift doesn't draw them.</li><li>You'd rather buy from the Mac App Store.</li></ul>",
             "<h2>Where SkyDrift is the better pick</h2>",
             "<ul><li>Snow on the Dock and along the bottom of the screen, not only on windows.</li><li>All four seasons in one app: blossom, butterflies, leaves and snow (<a href=\"/seasons/\">seasons</a>).</li><li>Desktop toys: tree, campfire, snowman, Santa and advent surprises (<a href=\"/cozy-desktop-toys/\">toys</a>).</li><li>It fades out on its own during calls (<a href=\"/pauses-during-calls/\">how</a>).</li><li>A painted screen saver and 12 5K wallpapers.</li></ul>",
         ],
         "faq": [
             ("Is Weatherling cheaper than SkyDrift?", "Yes. Weatherling is $1.99 on the Mac App Store. SkyDrift is $9.99 once for 2 Macs."),
             ("Do both apps avoid Screen Recording permission?", "Yes. Weatherling's listing says it never asks for Screen Recording or Accessibility, and SkyDrift never asks for either."),
-            ("Which one shows fog and thunder?", "Weatherling. SkyDrift draws snow, rain and seasonal effects, not fog or thunder."),
+            ("Which one shows fog and thunder?", "Both, since SkyDrift 1.3. Weatherling also draws sunlight and grass, which SkyDrift doesn't."),
         ],
         "related": ["live-weather-desktop", "alternatives", "best-snow-apps-for-mac-2026"],
     },
@@ -318,7 +318,7 @@ COMPARE = [
             "<ul><li><strong>Free:</strong> Snow Focus, Let It Snow Desktop, Snowy!, or SnowWall's free tier.</li><li><strong>Cheapest paid:</strong> Weatherling at $1.99.</li><li><strong>Most effects:</strong> SnowWall Pro ($14.99, macOS 26).</li><li><strong>Also on Windows:</strong> CozyMac.</li><li><strong>Snow on windows and the Dock, live weather, seasons, no permissions and call fading:</strong> SkyDrift.</li></ul>",
             "<h2>The apps</h2>",
             "<ol class=\"apps\">"
-            "<li><h3>SkyDrift</h3><p><strong>$9.99 once for 2 Macs</strong>, $19.99 for 6 · macOS 14 · direct download.</p><p>Snow that settles on window tops, the Dock and the screen bottom; rain; live weather from MET Norway; blossom, butterflies and leaves the rest of the year; desktop toys and a painted screen saver. Never asks for Screen Recording or Accessibility, and fades while your camera or microphone is on. No fog or thunder.</p><p><em>Suits:</em> people who want one app for the whole year and are on a lot of calls.</p></li>"
+            "<li><h3>SkyDrift</h3><p><strong>$9.99 once for 2 Macs</strong>, $19.99 for 6 · macOS 14 · direct download.</p><p>Snow that settles on window tops, the Dock and the screen bottom; rain; live weather from MET Norway; blossom, butterflies and leaves the rest of the year; desktop toys and a painted screen saver. Never asks for Screen Recording or Accessibility, and fades while your camera or microphone is on. Fog and thunder since 1.3.</p><p><em>Suits:</em> people who want one app for the whole year and are on a lot of calls.</p></li>"
             "<li><h3>CozyMac</h3><p><strong>$9.99 once per computer</strong> · macOS 14 · direct download, Windows too.</p><p>Snow on windows, folders and the Dock; rain; 10 weather scenes; live weather from MET Norway and the US National Weather Service; Santa, fireplace, lights, snowman and 4K wallpapers. <a href=\"/alternatives/cozymac/\">Compared with SkyDrift</a>.</p><p><em>Suits:</em> people who want lots of weather scenes, or also use Windows.</p></li>"
             "<li><h3>Weatherling</h3><p><strong>$1.99 once</strong> · macOS 14 · Mac App Store.</p><p>Rain, snow, leaves, fog, sunlight, grass, wind and thunder; snow, rain and leaves settle on windows; optional Apple Weather sync. Says it never asks for Screen Recording or Accessibility. <a href=\"/alternatives/weatherling/\">Compared with SkyDrift</a>.</p><p><em>Suits:</em> the best value if you want lots of weather for little money.</p></li>"
             "<li><h3>SnowWall</h3><p><strong>Free, Pro $14.99 once</strong> · macOS 26 · Mac App Store.</p><p>Snowfall, rain and Christmas free; Pro adds blizzard, frozen, thunderstorm, fog, fireflies, cherry blossom, rain on glass, leaves, starry night, confetti, hearts and emoji. Settles along the top of the front window. <a href=\"/alternatives/snowwall/\">Compared with SkyDrift</a>.</p><p><em>Suits:</em> people on macOS 26 who want the most effects.</p></li>"

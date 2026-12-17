@@ -194,6 +194,7 @@ h3 { font: 600 21px/1.2 var(--font); font-stretch: 104%; letter-spacing: -0.01em
 .film-tile h3 { margin: 0; }
 .film-tile p { margin-top: 6px; }
 .toy-more { max-width: none; margin-top: 18px; }
+.work-cards { margin-top: 18px; }
 .toy-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
 .toy-list li { color: var(--ink-2); }
 .toy-list b { display: block; color: #fff; font-weight: 600; }

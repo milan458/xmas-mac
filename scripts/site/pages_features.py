@@ -32,11 +32,12 @@ FEATURES = [
             """<ul class="tiles">
 <li><a href="/no-permissions/"><b>No permissions</b><span>No Screen Recording, no Accessibility, no account. Location only if you pick Live.</span></a></li>
 <li><a href="/pauses-during-calls/"><b>Fades during calls</b><span>The snow fades while your camera or microphone is in use and comes back after.</span></a></li>
+<li><a href="/focus-timer-and-shortcuts/"><b>Focus timer and Shortcuts</b><span>A clear screen for 25 minutes, snow only when you step away, a Focus filter, Shortcuts and Siri.</span></a></li>
 <li><a href="/multiple-displays-and-notch/"><b>Every display, and the notch</b><span>Snow on each screen, a switch per display, a hide list per app, and snow along the notch.</span></a></li>
 <li><a href="/family-pack/"><b>Family Pack</b><span>Up to 6 Macs for $19.99, once.</span></a></li>
 </ul>""",
             "<h2>What SkyDrift doesn't do</h2>",
-            "<p>It doesn't draw fog, thunder or lightning. On a foggy or stormy day in Live mode, it shows whatever is falling (rain or snow), or nothing. It's a Mac app only, and it isn't on the Mac App Store; you download it from this site.</p>",
+            "<p>It's a Mac app only, and it isn't on the Mac App Store; you download it from this site.</p>",
         ],
         "faq": [
             ("What is SkyDrift?", "A Mac menu bar app that puts realistic snow, rain, live weather and the seasons on your desktop. Snow settles on window tops and the Dock. It costs $9.99 once for 2 Macs."),
@@ -96,7 +97,7 @@ FEATURES = [
         "priority": "0.9",
         "body": [
             "<h2>What Live mode shows</h2>",
-            "<table class=\"facts\"><thead><tr><th>Outside</th><th>On your desktop</th></tr></thead><tbody><tr><td>Snow or sleet</td><td>Snow, light to heavy to match the forecast</td></tr><tr><td>Rain</td><td>Rain, which melts any settled snow</td></tr><tr><td>Rain near freezing (0.5 °C or colder)</td><td>Snow</td></tr><tr><td>Clear, cloudy or foggy</td><td>Nothing falling</td></tr><tr><td>Windy</td><td>Stronger gusts that push the flakes sideways</td></tr></tbody></table>",
+            "<table class=\"facts\"><thead><tr><th>Outside</th><th>On your desktop</th></tr></thead><tbody><tr><td>Snow or sleet</td><td>Snow, light to heavy to match the forecast</td></tr><tr><td>Rain</td><td>Rain, which melts any settled snow</td></tr><tr><td>Rain near freezing (0.5 °C or colder)</td><td>Snow</td></tr><tr><td>Thunderstorm</td><td>Rain, with lightning now and then and thunder if sound is on</td></tr><tr><td>Fog</td><td>Banks of fog drifting along the bottom of the screen</td></tr><tr><td>Clear or cloudy</td><td>Nothing falling</td></tr><tr><td>Windy</td><td>Stronger gusts that push the flakes sideways</td></tr></tbody></table>",
             "<p>The amount slider still works in Live mode: it scales the forecast from a quarter of its strength up to double, so a light shower can be a light shower or a proper downpour on your screen.</p>",
             "<h2>Where the weather comes from</h2>",
             "<p>SkyDrift asks <strong>MET Norway</strong>, the Norwegian Meteorological Institute's free forecast service, every 30 minutes. If that doesn't answer, it asks <strong>Open-Meteo</strong> instead. Both work worldwide.</p>",
@@ -110,7 +111,7 @@ FEATURES = [
             ("Can my Mac desktop show the real weather outside?", "Yes, with SkyDrift's Live mode. It shows snow when it's snowing where you are, rain when it's raining, and nothing falling when it's clear."),
             ("Where does SkyDrift get its weather?", "From MET Norway's free forecast, read every 30 minutes, with Open-Meteo as a fallback."),
             ("Does Live weather need my exact location?", "No. SkyDrift rounds your location to about a kilometre before asking for the forecast, and only asks for location if you pick Live."),
-            ("Does SkyDrift show fog or thunderstorms?", "No. On a foggy day nothing falls, and in a storm you see the rain or snow, with stronger gusts when it's windy. There's no fog, thunder or lightning effect."),
+            ("Does SkyDrift show fog or thunderstorms?", "Yes, since version 1.3. Banks of fog drift along the bottom of the screen, and a thunderstorm brings lightning now and then, with its thunder if sound is on. Live weather brings them when the forecast does, or pick the Summer storm preset."),
             ("Do I need a weather account or API key?", "No. The forecast services SkyDrift uses are free and need no account."),
         ],
         "related": ["snow-when-it-snows-outside", "rain-on-mac-screen", "alternatives/weatherling"],
@@ -139,7 +140,7 @@ FEATURES = [
         "faq": [
             ("How do I make it rain on my Mac desktop?", "Install SkyDrift, click the SkyDrift icon in the menu bar and choose Rain. For rain only when it's really raining, choose Live."),
             ("Does the rain pile up on my windows?", "No. Rain doesn't settle. It melts any snow that had settled on your windows and Dock."),
-            ("Is there a thunderstorm or lightning effect?", "No. SkyDrift draws rain and snow, not thunder, lightning or fog."),
+            ("Is there a thunderstorm or lightning effect?", "Yes, since version 1.3: lightning now and then during a thunderstorm, with thunder if sound is on. Live weather brings it when the forecast does, or pick the Summer storm preset."),
         ],
         "related": ["live-weather-desktop", "seasons", "features"],
     },
@@ -209,6 +210,45 @@ FEATURES = [
             ("Can I keep the snow on during calls?", "Yes. Turn off the call fade in SkyDrift's Settings."),
         ],
         "related": ["no-permissions", "multiple-displays-and-notch", "alternatives/snowwall"],
+    },
+    {
+        "slug": "focus-timer-and-shortcuts",
+        "updated": "2026-12-17",
+        "section": "Features",
+        "kicker": "Feature",
+        "crumb": "Focus timer and Shortcuts",
+        "title": "Desktop snow that works around you: focus timer, step-away snow, Shortcuts and Siri · SkyDrift",
+        "description": "SkyDrift's focus timer clears the screen for 25 minutes then snows for your break. Snow only when you step away, keep the front window clear, a Focus filter, Shortcuts, Siri and skydrift:// links.",
+        "h1": "Snow that works around you",
+        "intro": "Snow on your desktop shouldn't cost you your work. SkyDrift 1.3 can keep the screen clear while you focus and snow for your break, snow only while you're away, keep the window you're working in clear, and rest during a Focus. It also takes orders from Shortcuts, Siri, keyboard shortcuts and skydrift:// links.",
+        "card": "A focus timer, snow only when you step away, a clear front window, a Focus filter, Shortcuts and Siri.",
+        "sky": "winter_lake",
+        "clip": "settle",
+        "body": [
+            "<h2>Focus timer</h2>",
+            "<p>Start it from the menu bar or with Control-Option-Command-O. You get 25 minutes with a clear screen, then a five-minute flurry for your break, and round again. Stop it the same way.</p>",
+            "<h2>Snow only when you step away</h2>",
+            "<p>Turn it on in Settings and pick a wait of 1 to 15 minutes. When you've left the keyboard and mouse that long, the snow starts; it clears the moment you touch either again. SkyDrift reads only how long it's been since the last key or click, which macOS reports without a permission prompt.</p>",
+            "<h2>Keep the front window clear</h2>",
+            "<p>No snow settles on the window you're working in. Every other window, the Dock and the bottom of the screen still collect it.</p>",
+            "<h2>A Focus filter</h2>",
+            "<p>In System Settings › Focus, add SkyDrift's filter to Do Not Disturb or any Focus and turn on Rest the snow. The snow rests while that Focus is on and comes back after.</p>",
+            "<h2>Shortcuts and Siri</h2>",
+            "<ul><li><strong>Turn Snow On or Off</strong></li><li><strong>Set SkyDrift's Weather</strong>: snow, rain, Live or the seasons</li><li><strong>Set Snowfall</strong>: from light up to Whiteout</li><li><strong>Set a SkyDrift Weather Preset</strong>: Quiet night, Blizzard, Spring rain, Summer storm or Golden autumn</li><li><strong>Play with SkyDrift</strong>: call Santa, run the plough, bury and dig out, the fox, a snowman, the gingerbread man, a snowball fight, frost</li><li><strong>Start or Stop the Focus Timer</strong></li></ul>",
+            "<p>They appear in the Shortcuts app on their own, so you can run them from a shortcut, an automation or by asking Siri.</p>",
+            "<h2>skydrift:// links</h2>",
+            "<p>For Raycast, Alfred, scripts or a shortcut's Open URL step:</p>",
+            "<ul><li><code>skydrift://snow/on</code>, <code>skydrift://snow/off</code></li><li><code>skydrift://weather/rain</code> (snow, rain, live or seasons)</li><li><code>skydrift://intensity/heavy</code> (light, steady, heavy, blizzard, whiteout)</li><li><code>skydrift://preset/quiet-night</code></li><li><code>skydrift://santa</code>, <code>skydrift://toy/plough</code></li><li><code>skydrift://focus/start</code></li><li><code>skydrift://open/toys</code></li></ul>",
+            "<h2>Keyboard shortcuts</h2>",
+            "<p>Eleven, from any app: hold Control, Option and Command and press S for Santa, F for the fox, P to plough, D to drive the plough, B for a snowman, G for the gingerbread man, T for a snowball fight, L for the lights, M for music, X for snow and O for the focus timer. Change the letters, or turn some off, in Settings › Toys.</p>",
+        ],
+        "faq": [
+            ("Does SkyDrift have a focus timer?", "Yes. 25 minutes with a clear screen, then a five-minute flurry for your break. Control-Option-Command-O starts and stops it."),
+            ("Can the snow fall only when I'm away from my Mac?", "Yes. Turn on Snow only when I step away in Settings, pick 1 to 15 minutes, and the snow clears as soon as you touch the keyboard or mouse."),
+            ("Does SkyDrift work with Shortcuts and Siri?", "Yes, since version 1.3. Its actions turn snow on or off, set the weather, snowfall or a preset, play a toy, and start the focus timer."),
+            ("Can a Focus turn the snow off?", "Yes. Add SkyDrift's Focus filter to Do Not Disturb or any Focus and turn on Rest the snow."),
+        ],
+        "related": ["pauses-during-calls", "cozy-desktop-toys", "no-permissions"],
     },
     {
         # Assets/SaverScenes: 12 jpgs at 5440x3072. SettingsView: Wallpapers + ScreenSaverInstaller. support.html: Install Screen Saver..., Options... picks scenes.
