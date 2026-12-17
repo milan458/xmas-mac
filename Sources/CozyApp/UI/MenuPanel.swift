@@ -298,6 +298,7 @@ struct MenuPanel: View {
             }
         }
         .modifier(PanelChrome(embedded: embedded))
+        .onAppear { if !embedded { SurpriseWatcher.shared.seen() } }
     }
 
     /// Bury and frost take over the screen and stop at a click, so the panel gets out of the way

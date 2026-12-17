@@ -10,8 +10,7 @@ struct CozyAppMain: App {
         MenuBarExtra {
             MenuPanel(settings: .shared, conditions: .shared)
         } label: {
-            Image(nsImage: MenuBarIcon.image)
-                .accessibilityLabel("SkyDrift")
+            MenuBarLabel()
         }
         .menuBarExtraStyle(.window)
 

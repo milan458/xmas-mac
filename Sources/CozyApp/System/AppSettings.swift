@@ -51,6 +51,8 @@ final class AppSettings: ObservableObject {
         static let keepFrontWindowClear = "keepFrontWindowClear"
         static let fogEnabled = "fogEnabled"
         static let campfireOnDock = "campfireOnDock"
+        static let driftUntilChristmas = "driftUntilChristmas"
+        static let surpriseSeenDay = "surpriseSeenDay"
         static let thunderEnabled = "thunderEnabled"
     }
 
@@ -262,6 +264,16 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(keepFrontWindowClear, forKey: Key.keepFrontWindowClear) }
     }
 
+    /// The drift along the bottom grows a little deeper each day from 1 to 25 December, with a
+    /// marker counting the days (docs/CHANGE_PLAN.md, 2.10). No effect the rest of the year.
+    @Published var driftUntilChristmas: Bool {
+        didSet { defaults.set(driftUntilChristmas, forKey: Key.driftUntilChristmas) }
+    }
+    /// The day the panel was last opened ("2026-12-17"), for the menu bar icon's surprise dot.
+    @Published var surpriseSeenDay: String? {
+        didSet { defaults.set(surpriseSeenDay, forKey: Key.surpriseSeenDay) }
+    }
+
     /// The campfire sits on the Dock (when the Dock is at the bottom) rather than on the ground.
     @Published var campfireOnDock: Bool {
         didSet { defaults.set(campfireOnDock, forKey: Key.campfireOnDock) }
@@ -357,6 +369,7 @@ final class AppSettings: ObservableObject {
             Key.keepFrontWindowClear: false,
             Key.fogEnabled: false,
             Key.campfireOnDock: true,
+            Key.driftUntilChristmas: true,
             Key.thunderEnabled: false,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
@@ -401,6 +414,8 @@ final class AppSettings: ObservableObject {
         keepFrontWindowClear = defaults.bool(forKey: Key.keepFrontWindowClear)
         fogEnabled = defaults.bool(forKey: Key.fogEnabled)
         campfireOnDock = defaults.bool(forKey: Key.campfireOnDock)
+        driftUntilChristmas = defaults.bool(forKey: Key.driftUntilChristmas)
+        surpriseSeenDay = defaults.string(forKey: Key.surpriseSeenDay)
         thunderEnabled = defaults.bool(forKey: Key.thunderEnabled)
         snowmanHolding = SnowmanHolding(rawValue: defaults.string(forKey: Key.snowmanHolding) ?? "") ?? .nothing
     }

@@ -496,6 +496,19 @@ final class OverlayManager {
         overlays.forEach { $0.apply(current) }
         overlays.forEach { $0.setCatchesPointer(toys.catchesPointer) }
         updateThunder(current)
+        updateChristmasDrift(current)
+    }
+
+    /// "Drift until Christmas": the drift's ceiling for today, and the marker counting the days.
+    private func updateChristmasDrift(_ current: OverlayConfig) {
+        let now = Date()
+        let ceiling = settings.driftUntilChristmas ? ChristmasDrift.ceiling(on: now) : nil
+        settled.groundCeiling = Float(ceiling ?? 1)
+        let text = ceiling == nil ? nil : ChristmasDrift.markerText(on: now)
+        let height = CGFloat(SettledSnow.groundFullDepth) * CGFloat(ceiling ?? 1)
+        for (index, overlay) in overlays.enumerated() {
+            overlay.setDriftMarker(index == 0 ? text : nil, height: height)
+        }
     }
 
     /// Lightning every half minute or so while there is thunder, and its sound a moment later.

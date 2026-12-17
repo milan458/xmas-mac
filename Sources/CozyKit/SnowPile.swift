@@ -15,8 +15,13 @@ public struct SnowPile {
     public let cellWidth: Float
     public let maxHeight: Float
     public let cornerRadius: Float
-    /// Per-cell ceiling, 0...maxHeight: irregular profile times the corner taper.
+    /// Per-cell ceiling, 0...maxHeight: irregular profile times the corner taper, times `ceilingScale`.
     public private(set) var caps: [Float]
+    /// The profile before `ceilingScale`.
+    private var baseCaps: [Float] = []
+    /// How deep the pile may get, as a share of its full depth (0...1). "Drift until Christmas" raises
+    /// it day by day; lowering it trims the snow down to the new ceiling.
+    public private(set) var ceilingScale: Float = 1
     private var rng: SplitMix64
 
     /// Peak of one landing's bump, in points, and its shape over five cells.
@@ -36,7 +41,16 @@ public struct SnowPile {
         let count = SnowPile.cellCount(width: width, cellWidth: cellWidth)
         heights = Array(repeating: 0, count: count)
         caps = []
-        caps = makeCaps(count: count)
+        baseCaps = makeCaps(count: count)
+        caps = baseCaps
+    }
+
+    public mutating func setCeiling(scale: Float) {
+        let scale = min(1, max(0, scale))
+        guard scale != ceilingScale else { return }
+        ceilingScale = scale
+        caps = baseCaps.map { $0 * scale }
+        for i in heights.indices { heights[i] = min(heights[i], caps[i]) }
     }
 
     public static func cellCount(width: Double, cellWidth: Float) -> Int {
@@ -66,7 +80,8 @@ public struct SnowPile {
                 new[i] = old[min(old.count - 1, source)]
             }
         }
-        caps = makeCaps(count: count)
+        baseCaps = makeCaps(count: count)
+        caps = baseCaps.map { $0 * ceilingScale }
         heights = zip(new, caps).map { min($0, $1) }
     }
 

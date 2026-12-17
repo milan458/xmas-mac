@@ -104,6 +104,16 @@ final class SettledSnow {
     private var pendingShakes: [(surface: Int, velocity: SIMD2<Double>)] = []
     /// Extra settling while nobody is at the Mac (PlaySystem's away mode).
     var rateBoost: Float = 1
+    /// "Drift until Christmas": how deep the ground drift may get today, as a share of its full depth.
+    var groundCeiling: Float = 1 {
+        didSet {
+            guard groundCeiling != oldValue else { return }
+            for key in Array(groundPiles.keys) { groundPiles[key]?.setCeiling(scale: groundCeiling) }
+        }
+    }
+    /// The drift's full depth, points (the marker sits at `groundCeiling` of it).
+    static var groundFullDepth: Float { groundKind.maxHeight }
+
     var snowing = true {
         didSet { updateTimer() }
     }
@@ -332,8 +342,10 @@ final class SettledSnow {
         for (index, screen) in screens.enumerated() {
             if groundPiles[index] == nil {
                 let kind = SettledSnow.groundKind
-                groundPiles[index] = SnowPile(width: Double(screen.width), maxHeight: kind.maxHeight,
-                                              cornerRadius: kind.cornerRadius, seed: UInt64(index) + 0x6A0)
+                var pile = SnowPile(width: Double(screen.width), maxHeight: kind.maxHeight,
+                                    cornerRadius: kind.cornerRadius, seed: UInt64(index) + 0x6A0)
+                pile.setCeiling(scale: groundCeiling)
+                groundPiles[index] = pile
             }
             var occluders: [CGRect] = []
             if !behindWindows, let dock = shownDock {

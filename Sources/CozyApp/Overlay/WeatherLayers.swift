@@ -10,6 +10,7 @@ final class WeatherLayers {
     private var fogLayers: [CAGradientLayer] = []
     private let flashLayer = CALayer()
     private var fogOn = false
+    private var marker: CATextLayer?
     private var drifting = false
 
     init(host: CALayer) {
@@ -44,6 +45,39 @@ final class WeatherLayers {
         animation.keyTimes = Thunder.flashKeyTimes.map { NSNumber(value: $0) }
         animation.duration = Thunder.flashDuration
         flashLayer.add(animation, forKey: "flash")
+    }
+
+    /// "8 days to Christmas", at the height the drift may reach today, near the left of the screen
+    /// (docs/CHANGE_PLAN.md, 2.10). nil takes it away.
+    func setDriftMarker(_ text: String?, height: CGFloat, scale: CGFloat) {
+        guard let text else {
+            marker?.removeFromSuperlayer()
+            marker = nil
+            return
+        }
+        let label = marker ?? {
+            let layer = CATextLayer()
+            layer.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
+            layer.fontSize = 11
+            layer.foregroundColor = NSColor.white.cgColor
+            layer.backgroundColor = NSColor(white: 0, alpha: 0.28).cgColor
+            layer.cornerRadius = 8
+            layer.alignmentMode = .center
+            layer.shadowOpacity = 0
+            host.insertSublayer(layer, below: flashLayer)
+            marker = layer
+            return layer
+        }()
+        label.contentsScale = scale
+        let string = "❄︎ " + text
+        if label.string as? String != string { label.string = string }
+        let width = (string as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold)]).width + 18
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        label.bounds = CGRect(x: 0, y: 0, width: ceil(width), height: 16)
+        // Text layers draw from the top: 1.5 points of padding centres 11-point text in 16.
+        label.position = CGPoint(x: 28 + label.bounds.width / 2, y: height + 12)
+        CATransaction.commit()
     }
 
     private func buildFog(drift: Bool) {

@@ -394,6 +394,15 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
       side or hidden: on the ground.
 - [ ] `open skydrift://preset/summer-storm` and Shortcuts > "Set a SkyDrift Weather Preset".
 
+## 12m. Drift until Christmas and the surprise dot (1.3)
+
+- [ ] In December, with snow on: a small "❄︎ N days to Christmas" tag sits near the left of the main
+      screen, at the height the drift may reach today. The drift stops growing at about that height
+      (it's lower early in the month and full depth on the 25th). Settings > Holidays > "Drift until
+      Christmas" off: the tag goes and the drift grows to its usual depth. From 26 December: no tag.
+- [ ] 1 to 24 December: the menu bar icon has a small dot. Open the panel: the dot goes and stays
+      gone until tomorrow. Advent surprise off: no dot.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

@@ -92,3 +92,41 @@ public struct SeasonCalendar: Sendable {
         }
     }
 }
+
+/// "Drift until Christmas" (docs/CHANGE_PLAN.md, 2.10): the drift along the bottom of the screen may
+/// grow a little deeper each day from 1 December, reaching its full depth on Christmas Day.
+public enum ChristmasDrift {
+    /// The share of the full depth on 1 December.
+    public static let firstDay = 0.3
+
+    /// The ceiling for a date, or nil outside 1 to 25 December (the drift is its usual depth).
+    public static func ceiling(on date: Date, calendar: SeasonCalendar = SeasonCalendar()) -> Double? {
+        let parts = calendar.calendar.dateComponents([.month, .day], from: date)
+        guard parts.month == 12, let day = parts.day, (1...25).contains(day) else { return nil }
+        return firstDay + (1 - firstDay) * Double(day - 1) / 24
+    }
+
+    /// The marker's words: "8 days to Christmas", "1 day to Christmas", "Christmas Day".
+    public static func markerText(on date: Date, calendar: SeasonCalendar = SeasonCalendar()) -> String? {
+        guard ceiling(on: date, calendar: calendar) != nil else { return nil }
+        let days = calendar.daysUntilChristmas(from: date)
+        switch days {
+        case 0: return "Christmas Day"
+        case 1: return "1 day to Christmas"
+        default: return "\(days) days to Christmas"
+        }
+    }
+}
+
+/// The menu bar icon's dot: today's advent surprise is out and the panel hasn't been opened since.
+public enum SurpriseDot {
+    /// "2026-12-17": the day key stored when the panel is opened.
+    public static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    public static func shows(on date: Date, adventOn: Bool, seenDay: String?, calendar: SeasonCalendar = SeasonCalendar()) -> Bool {
+        adventOn && calendar.adventDay(date) != nil && seenDay != dayKey(date, calendar: calendar.calendar)
+    }
+}

@@ -636,7 +636,20 @@ struct HolidaySettings: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Toggle("Advent surprise (1 to 24 December)", isOn: $settings.showAdvent)
+                Toggle(isOn: $settings.showAdvent) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Advent surprise (1 to 24 December)")
+                        Text("A new picture every day. A dot on the menu bar icon says it's out, until you open the panel.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Toggle(isOn: $settings.driftUntilChristmas) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Drift until Christmas")
+                        Text("From 1 December the drift along the bottom grows a little deeper each day, with a marker counting down to the 25th.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Toggle("Southern hemisphere (for Seasons)", isOn: $settings.southernHemisphere)
             }
             Section("Try it now") {

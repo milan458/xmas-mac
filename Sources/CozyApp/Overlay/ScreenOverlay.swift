@@ -87,6 +87,12 @@ final class ScreenOverlay {
         updatePaused()
     }
 
+    /// The "days to Christmas" marker; only the main screen shows it.
+    func setDriftMarker(_ text: String?, height: CGFloat) {
+        let shown = config?.enabled == true && config?.precipitation == .snow ? text : nil
+        weather?.setDriftMarker(shown, height: height, scale: window.backingScaleFactor)
+    }
+
     /// A lightning flash over this screen.
     func flash() {
         guard config?.enabled == true, config?.thunder == true, window.isVisible else { return }
