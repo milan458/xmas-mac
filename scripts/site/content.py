@@ -106,7 +106,7 @@ FOOTER_GROUPS = [
 ]
 
 # Hand-written pages (served by Cloudflare without .html) that go into the sitemap.
-STATIC_PAGES = ["download", "support", "privacy", "terms"]
+STATIC_PAGES = ["download", "gift", "support", "privacy", "terms"]
 
 ROBOTS = """# SkyDrift welcomes search engines and AI assistants.
 User-agent: *
