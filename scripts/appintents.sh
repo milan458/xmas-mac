@@ -59,4 +59,12 @@ xcrun appintentsmetadataprocessor \
     --compile-time-extraction \
     --deployment-aware-processing
 
-ls "$APP/Contents/Resources/Metadata.appintents"
+# What Shortcuts will see, for the build log.
+/usr/bin/python3 - "$APP/Contents/Resources/Metadata.appintents/extract.actionsdata" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+actions = data.get("actions", {})
+print("Shortcuts actions:", ", ".join(sorted(actions)) or "none")
+print("Enums:", ", ".join(sorted(e.get("identifier", "?") for e in data.get("enums", []))) or "none")
+print("App shortcuts:", len(data.get("autoShortcuts", [])))
+PY
