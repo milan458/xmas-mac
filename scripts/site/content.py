@@ -106,6 +106,15 @@ FOOTER_GROUPS = [
 ]
 
 # Hand-written pages (served by Cloudflare without .html) that go into the sitemap.
+# SkyDrift's social accounts (owner, 17 Dec 2026). Fill in the full profile URL; an empty one is left
+# out everywhere (footer, JSON-LD sameAs). X_HANDLE, with its @, becomes twitter:site on every page.
+SOCIAL = [
+    ("Instagram", "instagram", ""),
+    ("YouTube", "youtube", ""),
+    ("X", "x", ""),
+]
+X_HANDLE = ""
+
 STATIC_PAGES = ["download", "gift", "support", "privacy", "terms"]
 
 ROBOTS = """# SkyDrift welcomes search engines and AI assistants.
