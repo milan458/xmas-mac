@@ -1,6 +1,6 @@
 # SkyDrift
 
-> SkyDrift is a Mac menu bar app (macOS 14 Sonoma or later) that puts realistic snow, rain, live weather and the seasons on a normal desktop. Snow falls over everything and settles on window tops, the Dock and the bottom of the screen. It needs no Screen Recording or Accessibility permission, fades while a camera or microphone is in use, and costs $9.99 once for 2 Macs or $29.99 for up to 6 Macs. Sold directly at skydriftmac.app as a signed and notarised download, not on the Mac App Store. Made by Inertia Projects.
+> SkyDrift is a Mac menu bar app (macOS 14 Sonoma or later) that puts realistic snow, rain, live weather and the seasons on a normal desktop. Snow falls over everything and settles on window tops, the Dock and the bottom of the screen. It needs no Screen Recording or Accessibility permission, fades while a camera or microphone is in use, and costs $9.99 once for 2 Macs or $19.99 for up to 6 Macs. Sold directly at skydriftmac.app as a signed and notarised download, not on the Mac App Store. Made by Inertia Projects.
 
 Key facts:
 - Weather modes: Snow, Rain, Live (follows the real forecast where you are, from MET Norway with Open-Meteo as a fallback; location rounded to about 1 km and asked for only when Live is picked, or type a city instead) and Seasons.
@@ -21,7 +21,7 @@ Key facts:
 - [A Christmas tree, a campfire and a snowman on your desktop](https://skydriftmac.app/cozy-desktop-toys/): Tree, campfire, lights, snowman, Santa, advent surprises: all photo-real.
 - [Snow on every display, and on the notch](https://skydriftmac.app/multiple-displays-and-notch/): Every screen at once, a switch per display, and snow along the notch.
 - [A painted screen saver and 12 season wallpapers](https://skydriftmac.app/screen-saver-and-wallpapers/): 12 painted season scenes in 5K, as wallpaper or a slow, panning screen saver.
-- [Family Pack: up to 6 Macs, $29.99 once](https://skydriftmac.app/family-pack/): One key for up to 6 Macs, $29.99 once. Personal covers 2 Macs for $9.99.
+- [Family Pack: up to 6 Macs, $19.99 once](https://skydriftmac.app/family-pack/): One key for up to 6 Macs, $19.99 once. Personal covers 2 Macs for $9.99.
 
 ## Seasons
 

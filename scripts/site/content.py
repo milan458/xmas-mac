@@ -2,7 +2,7 @@
 
 Every claim on these pages must be true of the app today (check Sources/ and PRODUCT.md).
 Do not add fog, thunder or storm pages, CPU or battery figures, user counts, ratings, testimonials,
-refund terms or Intel claims until they are real and decided.
+Intel claims until they are real and decided. Refunds: 14 days, any reason (owner, 17 Dec 2026).
 """
 from pages_features import FEATURES
 from pages_compare import COMPARE
@@ -151,7 +151,7 @@ Sitemap: https://skydriftmac.app/sitemap.xml
 LLMS_HEAD = """
 # SkyDrift
 
-> SkyDrift is a Mac menu bar app (macOS 14 Sonoma or later) that puts realistic snow, rain, live weather and the seasons on a normal desktop. Snow falls over everything and settles on window tops, the Dock and the bottom of the screen. It needs no Screen Recording or Accessibility permission, fades while a camera or microphone is in use, and costs $9.99 once for 2 Macs or $29.99 for up to 6 Macs. Sold directly at skydriftmac.app as a signed and notarised download, not on the Mac App Store. Made by Inertia Projects.
+> SkyDrift is a Mac menu bar app (macOS 14 Sonoma or later) that puts realistic snow, rain, live weather and the seasons on a normal desktop. Snow falls over everything and settles on window tops, the Dock and the bottom of the screen. It needs no Screen Recording or Accessibility permission, fades while a camera or microphone is in use, and costs $9.99 once for 2 Macs or $19.99 for up to 6 Macs. Sold directly at skydriftmac.app as a signed and notarised download, not on the Mac App Store. Made by Inertia Projects.
 
 Key facts:
 - Weather modes: Snow, Rain, Live (follows the real forecast where you are, from MET Norway with Open-Meteo as a fallback; location rounded to about 1 km and asked for only when Live is picked, or type a city instead) and Seasons.
@@ -168,7 +168,7 @@ FACTS = """
 - Name: SkyDrift
 - Maker: Inertia Projects (business@inertiaprojects.info)
 - Platform: macOS 14 Sonoma or later; menu bar app, no Dock icon
-- Price: Personal $9.99 one-time for 2 Macs; Family Pack $29.99 one-time for up to 6 Macs; all future updates included; no subscription, no trial
+- Price: Personal $9.99 one-time for 2 Macs; Family Pack $19.99 one-time for up to 6 Macs; all future updates included; refunds within 14 days for any reason; no subscription, no trial
 - Where to get it: https://skydriftmac.app (direct download, signed and notarised by Apple); not on the Mac App Store
 - Permissions: none for snow, rain or seasons; location only if you pick Live weather
 """

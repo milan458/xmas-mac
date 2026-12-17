@@ -10,12 +10,12 @@ Made by the owner:
 
 | Decision | Answer |
 |---|---|
-| Plans | **Personal**: 2 Macs, $9.99 (shown against $19.99). **Family Pack**: up to 6 Macs, $29.99 (shown against $59.99). One-time, all future updates included. No "launch price" wording (owner, 14 Dec 2026). |
+| Plans | **Personal**: 2 Macs, $9.99. **Family Pack**: up to 6 Macs, $19.99 ($3.33 a Mac; was $29.99 from 14 to 17 Dec). One-time, all future updates included. No struck-through prices (owner, 17 Dec 2026; replaces the 14 Dec $19.99/$59.99 strike-throughs). |
 | Trial | None (CozyMac has none either). Buy, then download and activate. |
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
 | Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
 | Hosting | Cloudflare (Workers static site and R2) and GitHub: section 5 |
-| Refunds | None for now, and no refund wording on the site (owner, 14 Dec 2026). Dodo, as merchant of record, may still ask for a refund policy before approving live mode, and can refund on its own buyer terms or a chargeback. |
+| Refunds | 14 days, any reason, by email; a refunded key stops working. On Terms, Support, the home FAQ, the Family Pack page and the price receipt (17 Dec 2026, reversing the 14 Dec "none for now"). Dodo, as merchant of record, may still ask for a refund policy before approving live mode, and can refund on its own buyer terms or a chargeback. |
 | Intel Macs | Not decided; the build stays universal, which costs nothing so far. |
 
 Still open:
@@ -24,7 +24,7 @@ Still open:
 |---|---|---|
 | Apple Developer Program | No notarisation without it | Steps in section 1 |
 
-**About the crossed-out $19.99.** In the EU (Omnibus Directive), the UK and under US FTC guidance, a
+**About the crossed-out $19.99 (resolved 17 Dec 2026: the strike-throughs are gone).** In the EU (Omnibus Directive), the UK and under US FTC guidance, a
 struck-through "was" price must be a real earlier price. In the EU it must be the lowest price charged
 in the 30 days before the reduction. Showing $19.99 that was never charged risks complaints and payment
 disputes. Safe ways to do it:
@@ -112,7 +112,7 @@ entitlement, so this follows the same pattern.
 | Licence entitlement, 2 Macs | `ent_0Nu0Z6JCcAUcmOR3owN7D` | automatic, 2 activations, no expiry |
 | Licence entitlement, 6 Macs | `ent_0Nu0Z6MiCsCvEaNhFJofC` | automatic, 6 activations, no expiry |
 | Product: SkyDrift · 2 Macs | `pdt_0Nu0Z7eOD01UIhPcVsqR8` | $9.99 one-time, digital products |
-| Product: SkyDrift · Family Pack (6 Macs) | `pdt_0Nu0Z7iEDpKAxc4sCWdti` | $29.99 one-time, digital products |
+| Product: SkyDrift · Family Pack (6 Macs) | `pdt_0Nu0Z7iEDpKAxc4sCWdti` | $19.99 one-time, digital products (was $29.99 until 17 Dec) |
 | Checkout, 2 Macs | https://dodo.pe/skydrift-2-macs | then back to https://skydriftmac.app/thanks |
 | Checkout, Family Pack | https://dodo.pe/skydrift-family | then back to https://skydriftmac.app/thanks |
 
@@ -247,15 +247,16 @@ Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
 
 - **Home**: a hero loop (the screen recordings made for Reels/TikTok), the features as short muted
   loops (snow on windows, plough, Santa, bury and frost, seasons, wallpapers, screen saver), and the two
-  plans side by side: Personal $9.99 for 2 Macs ("launch price", see section 0) and Family Pack $29.99
+  plans side by side: Personal $9.99 for 2 Macs and Family Pack $19.99
   for 6 Macs, each with its Dodo checkout button.
-- **Thanks** (`/thanks`, where Dodo returns buyers): the download button and "your key is in your
-  email".
-- Built 13 Dec 2026: `site/privacy.html`, `site/terms.html` and `site/thanks.html`. The owner asked for no
-  refund wording anywhere on the site for now, so Terms has none and the FAQ refund question is gone.
+- **Thanks** (`/thanks`, where Dodo returns buyers): the download button and the activation steps.
+  Dodo shows the key on its page after payment (and adds it to the redirect); the site does not promise
+  an email with the key.
+- Built 13 Dec 2026: `site/privacy.html`, `site/terms.html` and `site/thanks.html`. Refund wording
+  (14 days, any reason) was added on 17 Dec 2026.
 - **Download** (for people who already bought), **Changelog** (from What's New), **Privacy** (no
   account, no analytics; location only for live weather, rounded to about a kilometre, sent only to MET
-  Norway and Open-Meteo; no screen recording, ever), **Terms** (no refund wording), **Support**
+  Norway and Open-Meteo; no screen recording, ever), **Terms** (14-day refund), **Support**
   (business@inertiaprojects.info, and how to move a licence to a new Mac).
 
 ## 6. The release workflow (one tag, everything else automatic)

@@ -39,7 +39,7 @@ def word_mark(uid):
 ICONS = ['<link rel="icon" href="/favicon.ico" sizes="48x48">',
          '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
          '<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">',
-         # Christmas and New Year sale pop-up, once a day (site/assets/sale.js; set ON to false to end it).
+         # Gift pop-up, once a day until 6 Jan 2027 (site/assets/sale.js; off until /gift is live).
          '<script src="/assets/sale.js" defer></script>',
          # Carries ?r= (where the visitor came from) into checkout links (docs/CONTENT.md).
          '<script src="/assets/ref.js" defer></script>']
@@ -170,7 +170,7 @@ def cta_block(p):
     return f"""<aside class="cta" aria-label="Get SkyDrift">
   <div>
     <p class="cta-title">SkyDrift for Mac</p>
-    <p class="cta-sub">$9.99 once for 2 Macs, or $29.99 for up to 6 Macs. macOS 14 Sonoma or later. No subscription, no account.</p>
+    <p class="cta-sub">$9.99 once for 2 Macs, or $19.99 for up to 6 Macs. macOS 14 Sonoma or later. No subscription, no account.</p>
   </div>
   <div class="cta-btns"><a class="btn" href="{BUY_H}">Buy for 2 Macs</a><a class="btn btn-ghost" href="/download">Download</a></div>
 </aside>"""
@@ -270,7 +270,7 @@ APP = {
     "publisher": {"@id": f"{BASE}/#org"},
     "offers": [
         {"@type": "Offer", "name": "Personal (2 Macs)", "price": "9.99", "priceCurrency": "USD", "url": BUY, "availability": "https://schema.org/InStock"},
-        {"@type": "Offer", "name": "Family Pack (up to 6 Macs)", "price": "29.99", "priceCurrency": "USD", "url": BUY_FAMILY, "availability": "https://schema.org/InStock"},
+        {"@type": "Offer", "name": "Family Pack (up to 6 Macs)", "price": "19.99", "priceCurrency": "USD", "url": BUY_FAMILY, "availability": "https://schema.org/InStock"},
     ],
 }
 

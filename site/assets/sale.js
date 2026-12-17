@@ -1,14 +1,14 @@
-// Christmas and New Year sale pop-up (owner, 14 Dec 2026). Shows once per calendar day per visitor,
-// on every page except Thanks. To end the sale, set ON to false (or delete this file's <script> tag
-// from scripts/site/build.py and rebuild).
+// Gift pop-up (docs/CHANGE_PLAN.md 1.1 step 3; replaces the 14 Dec "50% off" pop-up, whose crossed-out
+// prices were never charged). Shows once per calendar day per visitor, on every page except Thanks and
+// Gift, until END. It points at /gift, so ON stays false until the gift page and its backend are live
+// (1.5). To end it early, set ON to false.
 (function () {
   'use strict';
-  const ON = true;
-  const KEY = 'skydrift-sale-seen';
-  const BUY = 'https://checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0?quantity=1&redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks';
-  const FAMILY = 'https://checkout.dodopayments.com/buy/pdt_0Nu3uEEN53MWUJ5Qkht3J?quantity=1&redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks';
+  const ON = false;
+  const END = new Date('2027-01-07T00:00:00Z');   // hidden from 6 Jan 2027 onward
+  const KEY = 'skydrift-gift-seen';
 
-  if (!ON || /\/thanks(\.html)?\/?$/.test(location.pathname)) return;
+  if (!ON || new Date() >= END || /\/(thanks|gift)(\.html)?\/?$/.test(location.pathname)) return;
   const d = new Date();
   const today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   try { if (localStorage.getItem(KEY) === today) return; } catch (e) { return; }
@@ -20,14 +20,10 @@
     dlg.innerHTML =
       '<div class="sale-card glass" data-ledge tabindex="-1" autofocus>' +
         '<form method="dialog"><button class="sale-x" aria-label="Close">×</button></form>' +
-        '<p class="sale-k">Christmas and New Year</p>' +
-        '<h2 id="sale-h"><span>50%</span> off everything</h2>' +
-        '<p class="sale-p">SkyDrift is half price for the holidays, on the whole site.</p>' +
-        '<div class="sale-plans">' +
-          '<a href="' + BUY + '"><b>Personal · 2 Macs</b><span><s>$19.99</s> $9.99</span></a>' +
-          '<a href="' + FAMILY + '"><b>Family Pack · 6 Macs</b><span><s>$59.99</s> $29.99</span></a>' +
-        '</div>' +
-        '<a class="btn sale-buy" href="' + BUY + '">Get SkyDrift for $9.99</a>' +
+        '<p class="sale-k">For Christmas</p>' +
+        '<h2 id="sale-h">Gift SkyDrift to a friend</h2>' +
+        '<p class="sale-p">Enter their email, pay once, and we send them the app and their key.</p>' +
+        '<a class="btn sale-buy" href="/gift">Send a gift</a>' +
         '<form method="dialog"><button class="sale-later">Maybe later</button></form>' +
       '</div>';
     document.body.appendChild(dlg);

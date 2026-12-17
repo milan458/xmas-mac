@@ -1,6 +1,6 @@
 # SkyDrift
 
-> SkyDrift is a Mac menu bar app (macOS 14 Sonoma or later) that puts realistic snow, rain, live weather and the seasons on a normal desktop. Snow falls over everything and settles on window tops, the Dock and the bottom of the screen. It needs no Screen Recording or Accessibility permission, fades while a camera or microphone is in use, and costs $9.99 once for 2 Macs or $29.99 for up to 6 Macs. Sold directly at skydriftmac.app as a signed and notarised download, not on the Mac App Store. Made by Inertia Projects.
+> SkyDrift is a Mac menu bar app (macOS 14 Sonoma or later) that puts realistic snow, rain, live weather and the seasons on a normal desktop. Snow falls over everything and settles on window tops, the Dock and the bottom of the screen. It needs no Screen Recording or Accessibility permission, fades while a camera or microphone is in use, and costs $9.99 once for 2 Macs or $19.99 for up to 6 Macs. Sold directly at skydriftmac.app as a signed and notarised download, not on the Mac App Store. Made by Inertia Projects.
 
 Key facts:
 - Weather modes: Snow, Rain, Live (follows the real forecast where you are, from MET Norway with Open-Meteo as a fallback; location rounded to about 1 km and asked for only when Live is picked, or type a city instead) and Seasons.
@@ -15,7 +15,7 @@ Key facts:
 - Name: SkyDrift
 - Maker: Inertia Projects (business@inertiaprojects.info)
 - Platform: macOS 14 Sonoma or later; menu bar app, no Dock icon
-- Price: Personal $9.99 one-time for 2 Macs; Family Pack $29.99 one-time for up to 6 Macs; all future updates included; no subscription, no trial
+- Price: Personal $9.99 one-time for 2 Macs; Family Pack $19.99 one-time for up to 6 Macs; all future updates included; refunds within 14 days for any reason; no subscription, no trial
 - Where to get it: https://skydriftmac.app (direct download, signed and notarised by Apple); not on the Mac App Store
 - Permissions: none for snow, rain or seasons; location only if you pick Live weather
 
@@ -53,7 +53,7 @@ SkyDrift is a menu bar app that puts weather on your Mac desktop: snow that sett
 
 - Every display, and the notch: Snow on each screen, a switch per display, a hide list per app, and snow along the notch.
 
-- Family Pack: Up to 6 Macs for $29.99, once.
+- Family Pack: Up to 6 Macs for $19.99, once.
 
 ## What SkyDrift doesn't do
 
@@ -68,7 +68,7 @@ Q: Which Macs does SkyDrift run on?
 A: Any Mac with macOS 14 Sonoma or later.
 
 Q: Is SkyDrift a subscription?
-A: No. You pay once: $9.99 for 2 Macs or $29.99 for up to 6, with all future updates included.
+A: No. You pay once: $9.99 for 2 Macs or $19.99 for up to 6, with all future updates included.
 
 
 ---
@@ -443,18 +443,20 @@ A: Yes. Add the app to the hide list in Settings and the snow hides whenever tha
 
 ---
 
-# Family Pack: up to 6 Macs, $29.99 once
+# Family Pack: up to 6 Macs, $19.99 once
 
 URL: https://skydriftmac.app/family-pack/
 Updated: 2026-12-14
 
-The SkyDrift Family Pack is one licence key for up to 6 Macs, for $29.99 paid once, with all future updates included. If you only need it on your own laptop and desktop, the Personal licence covers 2 Macs for $9.99.
+The SkyDrift Family Pack is one licence key for up to 6 Macs, for $19.99 paid once, with all future updates included. If you only need it on your own laptop and desktop, the Personal licence covers 2 Macs for $9.99.
 
 ## Which licence?
 
 | | Personal | Family Pack |
 | Macs | 2 | Up to 6 |
-| Price | $9.99 once | $29.99 once |
+| Price | $9.99 once | $19.99 once |
+| Per Mac | $5.00 | $3.33 |
+| Refund | 14 days, any reason | 14 days, any reason |
 | Updates | All future updates | All future updates |
 | Everything in the app | Yes | Yes |
 | Move to a new Mac | Yes | Yes |
@@ -475,10 +477,13 @@ SkyDrift needs macOS 14 Sonoma or later on each Mac. There's no free trial, so c
 ## Questions
 
 Q: How many Macs does a SkyDrift licence cover?
-A: Personal covers 2 Macs for $9.99. The Family Pack covers up to 6 Macs for $29.99. Both are one-time payments.
+A: Personal covers 2 Macs for $9.99. The Family Pack covers up to 6 Macs for $19.99. Both are one-time payments.
 
 Q: Is SkyDrift a subscription?
 A: No. You pay once and get all future updates.
+
+Q: Can I get a refund?
+A: Yes, within 14 days of buying, for any reason. Write to support from the email you paid with. A refunded key stops working.
 
 Q: Can I give SkyDrift as a gift?
 A: Yes. You get the licence key as soon as you pay, so you can pass it on. The person you give it to downloads SkyDrift and enters the key.
@@ -541,7 +546,7 @@ SkyDrift and CozyMac are the closest pair on this list: both sell direct for $9.
 ## Side by side
 
 | | SkyDrift | CozyMac |
-| Price | $9.99 once for 2 Macs; $29.99 for 6 | $9.99 once per computer |
+| Price | $9.99 once for 2 Macs; $19.99 for 6 | $9.99 once per computer |
 | Where to get it | Direct download from skydriftmac.app | Direct download from its site; a Windows version too |
 | Needs | macOS 14 Sonoma or later | macOS 14, Apple silicon or Intel |
 | Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | Windows, folders and the Dock |
@@ -559,7 +564,7 @@ SkyDrift and CozyMac are the closest pair on this list: both sell direct for $9.
 
 ## Where SkyDrift is the better pick
 
-- You have two Macs: SkyDrift's $9.99 covers both, or 6 for $29.99.
+- You have two Macs: SkyDrift's $9.99 covers both, or 6 for $19.99.
 - You're on video calls a lot: SkyDrift fades out while your camera or microphone is on, and can keep itself out of screen sharing.
 - You want a stated promise of no Screen Recording or Accessibility permission (details).
 - You want the seasons after winter: blossom, butterflies and leaves.
@@ -585,7 +590,7 @@ Weatherling and SkyDrift both put live weather on your Mac and both say no to Sc
 ## Side by side
 
 | | SkyDrift | Weatherling |
-| Price | $9.99 once for 2 Macs; $29.99 for 6 | $1.99 once, no in-app purchases |
+| Price | $9.99 once for 2 Macs; $19.99 for 6 | $1.99 once, no in-app purchases |
 | Where to get it | Direct download from skydriftmac.app | Mac App Store |
 | Needs | macOS 14 Sonoma or later | macOS 14 |
 | Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | On windows (rain, snow and leaves) |
@@ -633,7 +638,7 @@ SnowWall is free to try, with a $14.99 Pro upgrade that unlocks a long list of e
 ## Side by side
 
 | | SkyDrift | SnowWall |
-| Price | $9.99 once for 2 Macs; $29.99 for 6 | Free; Pro is $14.99 once (in-app purchase) |
+| Price | $9.99 once for 2 Macs; $19.99 for 6 | Free; Pro is $14.99 once (in-app purchase) |
 | Where to get it | Direct download from skydriftmac.app | Mac App Store |
 | Needs | macOS 14 Sonoma or later | macOS 26 |
 | Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | Along the top of the window in front |
@@ -677,7 +682,7 @@ Wonderfall and SkyDrift cover similar ground: snow, rain, leaves and petals that
 ## Side by side
 
 | | SkyDrift | Wonderfall |
-| Price | $9.99 once for 2 Macs; $29.99 for 6 | $3.99 once |
+| Price | $9.99 once for 2 Macs; $19.99 for 6 | $3.99 once |
 | Where to get it | Direct download from skydriftmac.app | Its own site |
 | Needs | macOS 14 Sonoma or later | macOS 14.6 |
 | Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | Snow and leaves settle on window tops; rain splashes |
@@ -721,7 +726,7 @@ Snow Focus is a good free choice: it settles snow on your window tops, can follo
 ## Side by side
 
 | | SkyDrift | Snow Focus |
-| Price | $9.99 once for 2 Macs; $29.99 for 6 | Free, with an optional $1.99 tip |
+| Price | $9.99 once for 2 Macs; $19.99 for 6 | Free, with an optional $1.99 tip |
 | Where to get it | Direct download from skydriftmac.app | Mac App Store |
 | Needs | macOS 14 Sonoma or later | macOS 13 |
 | Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | Window tops |
@@ -773,7 +778,7 @@ Who wrote this: we make SkyDrift, so it's listed first. Every other app was chec
 
 ## The apps
 
-- SkyDrift: $9.99 once for 2 Macs , $29.99 for 6 - macOS 14 - direct download. Snow that settles on window tops, the Dock and the screen bottom; rain; live weather from MET Norway; blossom, butterflies and leaves the rest of the year; desktop toys and a painted screen saver. Never asks for Screen Recording or Accessibility, and fades while your camera or microphone is on. No fog or thunder. Suits: people who want one app for the whole year and are on a lot of calls.
+- SkyDrift: $9.99 once for 2 Macs , $19.99 for 6 - macOS 14 - direct download. Snow that settles on window tops, the Dock and the screen bottom; rain; live weather from MET Norway; blossom, butterflies and leaves the rest of the year; desktop toys and a painted screen saver. Never asks for Screen Recording or Accessibility, and fades while your camera or microphone is on. No fog or thunder. Suits: people who want one app for the whole year and are on a lot of calls.
 - CozyMac: $9.99 once per computer - macOS 14 - direct download, Windows too. Snow on windows, folders and the Dock; rain; 10 weather scenes; live weather from MET Norway and the US National Weather Service; Santa, fireplace, lights, snowman and 4K wallpapers. Compared with SkyDrift. Suits: people who want lots of weather scenes, or also use Windows.
 - Weatherling: $1.99 once - macOS 14 - Mac App Store. Rain, snow, leaves, fog, sunlight, grass, wind and thunder; snow, rain and leaves settle on windows; optional Apple Weather sync. Says it never asks for Screen Recording or Accessibility. Compared with SkyDrift. Suits: the best value if you want lots of weather for little money.
 - SnowWall: Free, Pro $14.99 once - macOS 26 - Mac App Store. Snowfall, rain and Christmas free; Pro adds blizzard, frozen, thunderstorm, fog, fireflies, cherry blossom, rain on glass, leaves, starry night, confetti, hearts and emoji. Settles along the top of the front window. Compared with SkyDrift. Suits: people on macOS 26 who want the most effects.
@@ -965,7 +970,7 @@ To make it snow on your Mac desktop, install a snow app; macOS has no built-in s
 ## Step by step
 
 - 1. Check your macOS: Apple menu > About This Mac. SkyDrift needs macOS 14 Sonoma or later.
-- 2. Buy and download: Buy SkyDrift ($9.99 once for 2 Macs, or $29.99 for 6). Your licence key is shown as soon as you pay. Then download SkyDrift.dmg.
+- 2. Buy and download: Buy SkyDrift ($9.99 once for 2 Macs, or $19.99 for 6). Your licence key is shown as soon as you pay. Then download SkyDrift.dmg.
 - 3. Install: Open the .dmg and drag SkyDrift into Applications. It's signed and notarised by Apple, so it opens without warnings. It isn't on the Mac App Store.
 - 4. Open it and enter your key: Open SkyDrift from Applications. It lives in the menu bar as the SkyDrift icon, not in the Dock. Click it, choose Enter Licence Key and paste the key.
 - 5. Pick Snow: Click the SkyDrift icon and choose Snow. Within a minute the snow starts piling up on window tops, the Dock and the bottom of the screen.

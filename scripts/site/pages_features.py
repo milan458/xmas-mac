@@ -33,7 +33,7 @@ FEATURES = [
 <li><a href="/no-permissions/"><b>No permissions</b><span>No Screen Recording, no Accessibility, no account. Location only if you pick Live.</span></a></li>
 <li><a href="/pauses-during-calls/"><b>Fades during calls</b><span>The snow fades while your camera or microphone is in use and comes back after.</span></a></li>
 <li><a href="/multiple-displays-and-notch/"><b>Every display, and the notch</b><span>Snow on each screen, a switch per display, a hide list per app, and snow along the notch.</span></a></li>
-<li><a href="/family-pack/"><b>Family Pack</b><span>Up to 6 Macs for $29.99, once.</span></a></li>
+<li><a href="/family-pack/"><b>Family Pack</b><span>Up to 6 Macs for $19.99, once.</span></a></li>
 </ul>""",
             "<h2>What SkyDrift doesn't do</h2>",
             "<p>It doesn't draw fog, thunder or lightning. On a foggy or stormy day in Live mode, it shows whatever is falling (rain or snow), or nothing. It's a Mac app only, and it isn't on the Mac App Store; you download it from this site.</p>",
@@ -41,7 +41,7 @@ FEATURES = [
         "faq": [
             ("What is SkyDrift?", "A Mac menu bar app that puts realistic snow, rain, live weather and the seasons on your desktop. Snow settles on window tops and the Dock. It costs $9.99 once for 2 Macs."),
             ("Which Macs does SkyDrift run on?", "Any Mac with macOS 14 Sonoma or later."),
-            ("Is SkyDrift a subscription?", "No. You pay once: $9.99 for 2 Macs or $29.99 for up to 6, with all future updates included."),
+            ("Is SkyDrift a subscription?", "No. You pay once: $9.99 for 2 Macs or $19.99 for up to 6, with all future updates included."),
         ],
         "related": ["snow-on-mac-windows-and-dock", "how-to-make-it-snow-on-mac", "best-snow-apps-for-mac-2026"],
     },
@@ -318,16 +318,16 @@ FEATURES = [
         "section": "Features",
         "kicker": "Pricing",
         "crumb": "Family Pack",
-        "title": "SkyDrift Family Pack · desktop weather for up to 6 Macs, $29.99 once",
-        "description": "The SkyDrift Family Pack covers up to 6 Macs for $29.99, paid once, with all future updates. Personal covers 2 Macs for $9.99. No subscription.",
-        "h1": "Family Pack: up to 6 Macs, $29.99 once",
-        "intro": "The SkyDrift Family Pack is one licence key for up to 6 Macs, for $29.99 paid once, with all future updates included. If you only need it on your own laptop and desktop, the Personal licence covers 2 Macs for $9.99.",
-        "card": "One key for up to 6 Macs, $29.99 once. Personal covers 2 Macs for $9.99.",
+        "title": "SkyDrift Family Pack · desktop weather for up to 6 Macs, $19.99 once",
+        "description": "The SkyDrift Family Pack covers up to 6 Macs for $19.99, paid once, with all future updates. Personal covers 2 Macs for $9.99. No subscription.",
+        "h1": "Family Pack: up to 6 Macs, $19.99 once",
+        "intro": "The SkyDrift Family Pack is one licence key for up to 6 Macs, for $19.99 paid once, with all future updates included. If you only need it on your own laptop and desktop, the Personal licence covers 2 Macs for $9.99.",
+        "card": "One key for up to 6 Macs, $19.99 once. Personal covers 2 Macs for $9.99.",
         "sky": "winter_village",
         "clip": "start",
         "body": [
             "<h2>Which licence?</h2>",
-            "<table class=\"facts\"><thead><tr><th></th><th>Personal</th><th>Family Pack</th></tr></thead><tbody><tr><td>Macs</td><td>2</td><td>Up to 6</td></tr><tr><td>Price</td><td>$9.99 once</td><td>$29.99 once</td></tr><tr><td>Updates</td><td>All future updates</td><td>All future updates</td></tr><tr><td>Everything in the app</td><td>Yes</td><td>Yes</td></tr><tr><td>Move to a new Mac</td><td>Yes</td><td>Yes</td></tr></tbody></table>",
+            "<table class=\"facts\"><thead><tr><th></th><th>Personal</th><th>Family Pack</th></tr></thead><tbody><tr><td>Macs</td><td>2</td><td>Up to 6</td></tr><tr><td>Price</td><td>$9.99 once</td><td>$19.99 once</td></tr><tr><td>Per Mac</td><td>$5.00</td><td>$3.33</td></tr><tr><td>Refund</td><td>14 days, any reason</td><td>14 days, any reason</td></tr><tr><td>Updates</td><td>All future updates</td><td>All future updates</td></tr><tr><td>Everything in the app</td><td>Yes</td><td>Yes</td></tr><tr><td>Move to a new Mac</td><td>Yes</td><td>Yes</td></tr></tbody></table>",
             "<p><a class=\"btn\" href=\"https://checkout.dodopayments.com/buy/pdt_0Nu3uEEN53MWUJ5Qkht3J?quantity=1&amp;redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks\">Buy the Family Pack</a></p>",
             "<h2>How it works</h2>",
             "<ol class=\"steps\"><li><h3>Buy once</h3><p>Checkout is handled by Dodo Payments. Your licence key is shown as soon as you pay.</p></li><li><h3>Install on each Mac</h3><p><a href=\"/download\">Download SkyDrift</a> on each Mac, open it from the SkyDrift icon in the menu bar and choose Enter Licence Key.</p></li><li><h3>Move seats any time</h3><p>Replacing a Mac? In Settings, click Deactivate this Mac to free its seat, then enter the key on the new one.</p></li></ol>",
@@ -336,8 +336,9 @@ FEATURES = [
             "<p>SkyDrift needs macOS 14 Sonoma or later on each Mac. There's no free trial, so check that the Macs you're buying for are on Sonoma or later first (Apple menu › About This Mac).</p>",
         ],
         "faq": [
-            ("How many Macs does a SkyDrift licence cover?", "Personal covers 2 Macs for $9.99. The Family Pack covers up to 6 Macs for $29.99. Both are one-time payments."),
+            ("How many Macs does a SkyDrift licence cover?", "Personal covers 2 Macs for $9.99. The Family Pack covers up to 6 Macs for $19.99. Both are one-time payments."),
             ("Is SkyDrift a subscription?", "No. You pay once and get all future updates."),
+            ("Can I get a refund?", "Yes, within 14 days of buying, for any reason. Write to support from the email you paid with. A refunded key stops working."),
             ("Can I give SkyDrift as a gift?", "Yes. You get the licence key as soon as you pay, so you can pass it on. The person you give it to downloads SkyDrift and enters the key."),
             ("What if I replace one of my Macs?", "In SkyDrift's Settings, click Deactivate this Mac to free the seat, then enter the key on the new Mac. If the old Mac is gone, write to support and we'll free it."),
         ],
