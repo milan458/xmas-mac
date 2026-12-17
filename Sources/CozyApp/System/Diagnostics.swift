@@ -11,6 +11,8 @@ enum Diagnostics {
         lines.append("SkyDrift \(info?["CFBundleShortVersionString"] as? String ?? "dev") (\(info?["CFBundleVersion"] as? String ?? "-"))")
         lines.append("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         lines.append("Low Power Mode: \(ProcessInfo.processInfo.isLowPowerModeEnabled)")
+        // A paid key only unlocks a live build.
+        lines.append("Licence mode: \(LicenceManager.shared.mode.rawValue)")
         lines.append("")
         for (i, screen) in NSScreen.screens.enumerated() {
             lines.append("Screen \(i): frame \(fmt(screen.frame)) visible \(fmt(screen.visibleFrame)) scale \(screen.backingScaleFactor)")

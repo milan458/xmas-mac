@@ -12,8 +12,9 @@ SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 # Updates (Sparkle). Without SPARKLE_PUBLIC_KEY the app is built without an updater.
 FEED_URL="${FEED_URL:-https://skydriftmac.app/appcast.xml}"
 SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-}"
-# Licences: "test" uses Dodo's test server and test products, "live" the real ones (CozyKit/Licence.swift).
-LICENCE_MODE="${LICENCE_MODE:-test}"
+# Licences: "live" takes real keys (the default, as for every published build); "test" uses Dodo's test
+# server and test products (CozyKit/Licence.swift).
+LICENCE_MODE="${LICENCE_MODE:-live}"
 case "$LICENCE_MODE" in test|live) ;; *) echo "LICENCE_MODE must be test or live" >&2; exit 1 ;; esac
 ARCH_FLAGS=(--arch arm64 --arch x86_64)              # Intel support is still an open question
 
