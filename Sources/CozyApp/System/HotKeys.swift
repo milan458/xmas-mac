@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import CozyKit
 
 /// Keyboard shortcuts that work from any app: Control-Option-Command plus a letter.
 /// Registered with `RegisterEventHotKey`, which hears only these exact key combinations, so no
@@ -10,7 +11,8 @@ enum Shortcut: UInt32, CaseIterable {
     /// Shown before every key.
     static let modifiersSymbol = "⌃⌥⌘"
 
-    var key: String {
+    /// The key it starts with. The user can give it another in Settings > Toys (docs/CHANGE_PLAN.md, 2.8).
+    var defaultKey: String {
         switch self {
         case .santa: return "S"
         case .fox: return "F"
@@ -23,22 +25,6 @@ enum Shortcut: UInt32, CaseIterable {
         case .music: return "M"
         case .snow: return "X"
         case .focus: return "O"
-        }
-    }
-
-    var keyCode: Int {
-        switch self {
-        case .santa: return kVK_ANSI_S
-        case .fox: return kVK_ANSI_F
-        case .drive: return kVK_ANSI_D
-        case .plough: return kVK_ANSI_P
-        case .lights: return kVK_ANSI_L
-        case .snowman: return kVK_ANSI_B
-        case .gingerbread: return kVK_ANSI_G
-        case .fight: return kVK_ANSI_T
-        case .music: return kVK_ANSI_M
-        case .snow: return kVK_ANSI_X
-        case .focus: return kVK_ANSI_O
         }
     }
 
@@ -58,8 +44,23 @@ enum Shortcut: UInt32, CaseIterable {
         }
     }
 
-    /// "⌃⌥⌘S"
-    var label: String { Shortcut.modifiersSymbol + key }
+    /// The name it is stored under.
+    var name: String { String(describing: self) }
+
+    static var defaultKeys: [String: String] {
+        Dictionary(uniqueKeysWithValues: allCases.map { ($0.name, $0.defaultKey) })
+    }
+
+    /// Every shortcut's key after the user's changes; a missing one is off.
+    static func keys(chosen: [String: String] = AppSettings.shared.hotKeyLetters) -> [String: String] {
+        HotKeyLetters.resolve(defaults: defaultKeys, chosen: chosen)
+    }
+
+    /// The letter it uses now, or nil when it is off.
+    var key: String? { Shortcut.keys()[name] }
+
+    /// "⌃⌥⌘S", or "" when it is off.
+    var label: String { key.map { Shortcut.modifiersSymbol + $0 } ?? "" }
 }
 
 final class HotKeys {
@@ -70,10 +71,13 @@ final class HotKeys {
     private(set) var unavailable: Set<Shortcut> = []
 
     private var refs: [EventHotKeyRef] = []
+    /// The keys registered now, to re-register when the user changes one.
+    private var registered: [String: String] = [:]
     private var handler: EventHandlerRef?
     private static let signature: OSType = 0x534B_5944 // 'SKYD'
 
     func setEnabled(_ enabled: Bool) {
+        if enabled, !refs.isEmpty, registered != Shortcut.keys() { unregister() }
         if enabled, refs.isEmpty { register() } else if !enabled, !refs.isEmpty { unregister() }
     }
 
@@ -81,10 +85,12 @@ final class HotKeys {
         installHandler()
         unavailable = []
         let modifiers = UInt32(controlKey | optionKey | cmdKey)
+        registered = Shortcut.keys()
         for shortcut in Shortcut.allCases {
+            guard let key = registered[shortcut.name], let keyCode = HotKeyLetters.keyCodes[key] else { continue }
             var ref: EventHotKeyRef?
             let id = EventHotKeyID(signature: HotKeys.signature, id: shortcut.rawValue)
-            let status = RegisterEventHotKey(UInt32(shortcut.keyCode), modifiers, id, GetApplicationEventTarget(), 0, &ref)
+            let status = RegisterEventHotKey(UInt32(keyCode), modifiers, id, GetApplicationEventTarget(), 0, &ref)
             if status == noErr, let ref {
                 refs.append(ref)
             } else {
@@ -97,6 +103,7 @@ final class HotKeys {
     private func unregister() {
         for ref in refs { UnregisterEventHotKey(ref) }
         refs = []
+        registered = [:]
     }
 
     private func installHandler() {

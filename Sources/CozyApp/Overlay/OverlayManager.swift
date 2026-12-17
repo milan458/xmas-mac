@@ -42,6 +42,8 @@ struct OverlayConfig: Equatable {
             pausedReason = calls.cameraInUse ? "Camera in use" : "Microphone in use"
         } else if let front = frontApp.bundleID, settings.excludedApps.contains(front) {
             pausedReason = "Hidden for the app in front"
+        } else if RemoteControl.shared.focusFilterPaused {
+            pausedReason = "Resting for your Focus"
         } else {
             // The focus timer's clear stretch, or waiting for the user to step away.
             pausedReason = SnowScheduler.shared.quietReason
@@ -230,7 +232,8 @@ final class OverlayManager {
         // means the config is read after the change.
         settings.objectWillChange
             .merge(with: conditions.objectWillChange, CallMonitor.shared.objectWillChange, FrontApp.shared.objectWillChange,
-                   WeatherService.shared.objectWillChange, SnowScheduler.shared.objectWillChange)
+                   WeatherService.shared.objectWillChange, SnowScheduler.shared.objectWillChange,
+                   RemoteControl.shared.objectWillChange)
             .receive(on: RunLoop.main)
             .sink { [weak self] in self?.applyConfig() }
             .store(in: &cancellables)

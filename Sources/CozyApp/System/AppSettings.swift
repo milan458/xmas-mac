@@ -41,6 +41,7 @@ final class AppSettings: ObservableObject {
         static let iceRink = "iceRink"
         static let musicEnabled = "musicEnabled"
         static let shortcutsEnabled = "shortcutsEnabled"
+        static let hotKeyLetters = "hotKeyLetters"
         static let snowmanScarf = "snowmanScarf"
         static let snowmanHat = "snowmanHat"
         static let snowmanHolding = "snowmanHolding"
@@ -224,6 +225,11 @@ final class AppSettings: ObservableObject {
     @Published var shortcutsEnabled: Bool {
         didSet { defaults.set(shortcutsEnabled, forKey: Key.shortcutsEnabled) }
     }
+    /// The keys the user gave the shortcuts, by name ("santa": "K"); "" turns one off. Shortcuts not
+    /// listed keep their own key (HotKeys.swift).
+    @Published var hotKeyLetters: [String: String] {
+        didSet { defaults.set(hotKeyLetters, forKey: Key.hotKeyLetters) }
+    }
 
     @Published var snowmanScarf: SnowmanScarf {
         didSet { defaults.set(snowmanScarf.rawValue, forKey: Key.snowmanScarf) }
@@ -355,6 +361,7 @@ final class AppSettings: ObservableObject {
         iceRink = defaults.bool(forKey: Key.iceRink)
         musicEnabled = defaults.bool(forKey: Key.musicEnabled)
         shortcutsEnabled = defaults.bool(forKey: Key.shortcutsEnabled)
+        hotKeyLetters = defaults.dictionary(forKey: Key.hotKeyLetters) as? [String: String] ?? [:]
         snowmanScarf = SnowmanScarf(rawValue: defaults.string(forKey: Key.snowmanScarf) ?? "") ?? .red
         snowmanHat = defaults.bool(forKey: Key.snowmanHat)
         showInDock = defaults.bool(forKey: Key.showInDock)

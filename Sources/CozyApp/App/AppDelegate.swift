@@ -52,6 +52,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// skydrift:// links from Shortcuts, Raycast, Alfred or a script (docs/CHANGE_PLAN.md, 2.8).
+    func application(_ application: NSApplication, open urls: [URL]) {
+        RemoteControl.shared.open(urls)
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }

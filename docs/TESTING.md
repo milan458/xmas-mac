@@ -362,6 +362,21 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Settings > General > "Keep the front window clear": no snow settles on the window you're typing in;
       click another window and the first one starts gathering snow again.
 
+## 12k. Shortcuts, links, Focus filter and your own keys (1.3)
+
+- [ ] Shortcuts app > New shortcut > search "SkyDrift": Turn Snow On or Off, Set SkyDrift's Weather,
+      Set Snowfall, Play with SkyDrift, Start or Stop the Focus Timer. Each runs without bringing
+      SkyDrift forward. (If none appear, the CI log's Bundle step has an App Intents warning.)
+- [ ] Spotlight or Siri: "Call Santa in SkyDrift".
+- [ ] Terminal: `open skydrift://snow/off`, `open skydrift://weather/rain`, `open skydrift://intensity/blizzard`,
+      `open skydrift://santa`, `open skydrift://bury` then `open skydrift://dig-out`, `open skydrift://focus/start`,
+      `open skydrift://open/toys`. A made-up one (`skydrift://dragon`) does nothing.
+- [ ] System Settings > Focus > Do Not Disturb > Focus Filters > Add > SkyDrift > Rest the snow on. Turn the
+      Focus on: the snow rests and the panel says "Resting for your Focus". Turn it off: snow is back.
+- [ ] Settings > Toys > Keyboard shortcuts: give Santa X. Control-Option-Command-X calls Santa, and
+      "Snow on or off" shows Off. The panel's help tips show the new key. "Put the keys back" restores them.
+- [ ] Without a licence, every link and action opens the licence window instead.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

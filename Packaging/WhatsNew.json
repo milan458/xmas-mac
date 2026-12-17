@@ -7,7 +7,11 @@
       "Home has a painted scene and an optional tour that lets you try the weather, a snowman and the plough.",
       "Snow only when you step away: it starts after a few minutes without the keyboard or mouse and clears when you're back.",
       "A focus timer: 25 minutes with a clear screen, then a five-minute flurry for your break. Control-Option-Command-O.",
-      "Keep the front window clear: no snow settles on the window you're working in."
+      "Keep the front window clear: no snow settles on the window you're working in.",
+      "Shortcuts and Siri: turn snow on or off, set the weather or the snowfall, call Santa and the other toys, start the focus timer.",
+      "A Focus filter: let the snow rest while Do Not Disturb or any Focus is on.",
+      "skydrift:// links for Raycast, Alfred and scripts, such as skydrift://snow/off or skydrift://santa.",
+      "Give the keyboard shortcuts other letters, or turn some off, in Settings > Toys."
     ]
   },
   {

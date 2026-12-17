@@ -457,12 +457,15 @@ struct ToySettings: View {
             Section {
                 Toggle("Keyboard shortcuts", isOn: $settings.shortcutsEnabled)
                 ForEach(Shortcut.allCases, id: \.self) { item in
-                    shortcut(item.label, item.title)
+                    ShortcutKeyRow(shortcut: item, settings: settings)
+                }
+                if !settings.hotKeyLetters.isEmpty {
+                    Button("Put the keys back as they were") { settings.hotKeyLetters = [:] }
                 }
             } header: {
                 Text("Keyboard shortcuts")
             } footer: {
-                Text("Control, Option and Command together, from any app. SkyDrift hears only these keys, so no permission is needed. If another app already uses one, that app keeps it.")
+                Text("Control, Option and Command together, from any app. Pick another letter for any of them, or Off. SkyDrift hears only these keys, so no permission is needed. If another app already uses one, that app keeps it.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -646,4 +649,37 @@ struct HolidaySettings: View {
         .frame(minHeight: 300)
     }
 
+}
+
+/// One Control-Option-Command shortcut with a menu of letters. Taking a letter another shortcut
+/// has turns that one off until it is given another.
+struct ShortcutKeyRow: View {
+    let shortcut: Shortcut
+    @ObservedObject var settings: AppSettings
+
+    private var selection: Binding<String> {
+        Binding(
+            get: { Shortcut.keys(chosen: settings.hotKeyLetters)[shortcut.name] ?? "" },
+            set: { letter in
+                var chosen = settings.hotKeyLetters
+                if !letter.isEmpty {
+                    for (name, key) in chosen where key == letter && name != shortcut.name { chosen[name] = "" }
+                }
+                chosen[shortcut.name] = letter == shortcut.defaultKey ? nil : letter
+                // Its own default letter may still be another shortcut's choice: keep it explicit then.
+                if letter == shortcut.defaultKey, chosen.values.contains(letter) { chosen[shortcut.name] = letter }
+                settings.hotKeyLetters = chosen
+            })
+    }
+
+    var body: some View {
+        Picker(selection: selection) {
+            Text("Off").tag("")
+            ForEach(HotKeyLetters.all, id: \.self) { letter in
+                Text(Shortcut.modifiersSymbol + letter).tag(letter)
+            }
+        } label: {
+            Text(shortcut.title)
+        }
+    }
 }

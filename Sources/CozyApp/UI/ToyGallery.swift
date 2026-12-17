@@ -15,21 +15,21 @@ struct ToyGallery: View {
             VStack(alignment: .leading, spacing: 22) {
                 section("Play now", "Each one starts at once, on your desktop.") {
                     action(.callSanta, "Call Santa", picture: "santa_rope_wave", symbol: "bell",
-                           "Climbs down from the menu bar with a present.", shortcut: "⌃⌥⌘S")
+                           "Climbs down from the menu bar with a present.", shortcut: Shortcut.santa.label)
                     action(.snowman, "Build a snowman", picture: "hat", symbol: "figure.stand",
-                           "Three balls, a scarf and a hat, on the ground.", shortcut: "⌃⌥⌘B")
+                           "Three balls, a scarf and a hat, on the ground.", shortcut: Shortcut.snowman.label)
                     action(.snowball, "Roll a snowball", picture: nil, symbol: "circle.fill",
                            "Push it, or drag it onto a bigger one. Three make a snowman.")
                     action(.snowballFight, "Snowball fight", picture: nil, symbol: "circle.circle",
-                           "Two snowmen throw at each other. Join in with Control and a flick.", shortcut: "⌃⌥⌘T")
+                           "Two snowmen throw at each other. Join in with Control and a flick.", shortcut: Shortcut.fight.label)
                     action(.gingerbread, "Gingerbread man", picture: "gingerbread_run", symbol: "figure.run",
-                           "Runs along the snow. Touch him three times to catch him.", shortcut: "⌃⌥⌘G")
+                           "Runs along the snow. Touch him three times to catch him.", shortcut: Shortcut.gingerbread.label)
                     action(.sendFox, "Send the fox", picture: "fox_sneak", symbol: "hare",
-                           "Sneaks up for a snowman's scarf. A snowball makes him drop it.", shortcut: "⌃⌥⌘F")
+                           "Sneaks up for a snowman's scarf. A snowball makes him drop it.", shortcut: Shortcut.fox.label)
                     action(.drivePlough, "Drive the plough", picture: "plough", symbol: "steeringwheel",
-                           "Follows the pointer and clears the snow under it.", shortcut: "⌃⌥⌘D")
+                           "Follows the pointer and clears the snow under it.", shortcut: Shortcut.drive.label)
                     action(.plough, "Plough the bottom", picture: "snowblower", symbol: "truck.box",
-                           "Clears the drift along the bottom of the screen.", shortcut: "⌃⌥⌘P")
+                           "Clears the drift along the bottom of the screen.", shortcut: Shortcut.plough.label)
                     action(.bury, "Bury the desktop", picture: nil, symbol: "square.stack.3d.down.forward",
                            "Snow fills the screen, then a plough digs you out. Esc stops it.")
                     action(.frost, "Frost the screen", picture: nil, symbol: "snowflake.circle",

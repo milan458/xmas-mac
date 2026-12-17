@@ -51,6 +51,12 @@ if ! otool -l "$APP/Contents/MacOS/$APP_NAME" | grep -q "@executable_path/../Fra
     install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/$APP_NAME"
 fi
 
+# Shortcuts actions (scripts/appintents.sh). Not fatal: without it the actions only miss Shortcuts.
+if ! ./scripts/appintents.sh "$APP" "$BUNDLE_ID"; then
+    echo "::warning::App Intents metadata was not made; SkyDrift's actions won't show in Shortcuts" >&2
+    (xcrun appintentsmetadataprocessor --help 2>&1 || true) | head -80
+fi
+
 # A secure timestamp is needed for notarisation; ad hoc signatures cannot have one.
 TIMESTAMP=()
 if [[ "$SIGN_IDENTITY" != "-" ]]; then TIMESTAMP=(--timestamp); fi

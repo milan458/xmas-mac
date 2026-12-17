@@ -14,6 +14,7 @@ struct MenuPanel: View {
 
     @ObservedObject var licence = LicenceManager.shared
     @ObservedObject private var scheduler = SnowScheduler.shared
+    @ObservedObject private var remote = RemoteControl.shared
     /// In the main window's Home page rather than the menu bar: wider, no footer.
     var embedded = false
 
@@ -175,7 +176,7 @@ struct MenuPanel: View {
                     ToyToggle(title: "Gift", systemImage: "gift", isOn: $settings.showGift)
                     ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
                     ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
-                        .help("Lights along the top of the front window. ⌃⌥⌘L")
+                        .help("Lights along the top of the front window. \(Shortcut.lights.label)")
                     ToyToggle(title: "Santa", systemImage: "moon.stars", isOn: $settings.showSanta)
                 }
                 HStack(spacing: 8) {
@@ -187,28 +188,28 @@ struct MenuPanel: View {
                         .help("Quiet wind, fire crackle and sleigh bells. Volume is in Settings.")
                     ActionButton(title: "Call Santa", systemImage: "bell",
                                  isOn: actions.running.contains(.callSanta)) { AppActions.shared.perform(.callSanta) }
-                        .help("Santa climbs down a rope from the menu bar and leaves a present. With Santa on, he drops by now and then too. ⌃⌥⌘S")
+                        .help("Santa climbs down a rope from the menu bar and leaves a present. With Santa on, he drops by now and then too. \(Shortcut.santa.label)")
                 }
                 HStack(spacing: 8) {
                     ActionButton(title: "Snowball", systemImage: "circle") { AppActions.shared.perform(.snowball) }
                         .help("Drops a snowball on the front window. Push it, or drag it: along the drift it grows, and dropped on a bigger ball it stays on top. Three make a snowman.")
                     ActionButton(title: "Snowman", systemImage: "figure.stand") { AppActions.shared.perform(.snowman) }
-                        .help("Builds a snowman on the ground. Three snowballs dragged onto each other make one too. ⌃⌥⌘B")
+                        .help("Builds a snowman on the ground. Three snowballs dragged onto each other make one too. \(Shortcut.snowman.label)")
                     ActionButton(title: "Clear", systemImage: "xmark.circle") { AppActions.shared.perform(.clearSnowballs) }
                         .help("Removes snowballs and snowmen.")
                     ActionButton(title: "Fox", systemImage: "hare",
                                  isOn: actions.running.contains(.sendFox)) { AppActions.shared.perform(.sendFox) }
-                        .help("The fox sneaks up for a snowman's scarf. Hit him with a snowball (Control + flick) and he drops it. ⌃⌥⌘F")
+                        .help("The fox sneaks up for a snowman's scarf. Hit him with a snowball (Control + flick) and he drops it. \(Shortcut.fox.label)")
                     ToyToggle(title: "Music", systemImage: "music.quarternote.3", isOn: $settings.musicEnabled)
-                        .help("Christmas carols on a music box. Volume is in Settings. ⌃⌥⌘M")
+                        .help("Christmas carols on a music box. Volume is in Settings. \(Shortcut.music.label)")
                 }
                 HStack(spacing: 8) {
                     ActionButton(title: nonWinterSeason == .autumn ? "Leaf Blower" : "Plough",
                                  systemImage: nonWinterSeason == .autumn ? "wind" : "truck.box",
                                  isOn: actions.running.contains(.plough)) { AppActions.shared.perform(.plough) }
                         .help(nonWinterSeason == .autumn
-                              ? "A gardener blows the fallen leaves off the bottom of the screen. ⌃⌥⌘P"
-                              : "Clears the snow along the bottom of the screen. ⌃⌥⌘P")
+                              ? "A gardener blows the fallen leaves off the bottom of the screen. \(Shortcut.plough.label)"
+                              : "Clears the snow along the bottom of the screen. \(Shortcut.plough.label)")
                     ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward",
                                  isOn: actions.running.contains(.bury)) { performClosingPanel(.bury) }
                         .help(actions.running.contains(.bury) ? "Dig out now." : "Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
@@ -220,13 +221,13 @@ struct MenuPanel: View {
                     ActionButton(title: "Drive", systemImage: "steeringwheel",
                                  isOn: actions.running.contains(.drivePlough)) { AppActions.shared.perform(.drivePlough) }
                         .help(actions.running.contains(.drivePlough) ? "Park the plough."
-                              : "The plough follows the pointer along the window top or ground under it, clearing the snow. ⌃⌥⌘D")
+                              : "The plough follows the pointer along the window top or ground under it, clearing the snow. \(Shortcut.drive.label)")
                     ActionButton(title: "Ginger", systemImage: "figure.run",
                                  isOn: actions.running.contains(.gingerbread)) { AppActions.shared.perform(.gingerbread) }
-                        .help("A gingerbread man runs along the snow. Touch him with the pointer three times to catch him. ⌃⌥⌘G")
+                        .help("A gingerbread man runs along the snow. Touch him with the pointer three times to catch him. \(Shortcut.gingerbread.label)")
                     ActionButton(title: "Fight", systemImage: "circle.circle",
                                  isOn: actions.running.contains(.snowballFight)) { AppActions.shared.perform(.snowballFight) }
-                        .help("Two snowmen have a snowball fight. Join in: hold Control and flick the pointer. ⌃⌥⌘T")
+                        .help("Two snowmen have a snowball fight. Join in: hold Control and flick the pointer. \(Shortcut.fight.label)")
                     ToyToggle(title: "Show", systemImage: "music.note", isOn: $settings.lightShow)
                         .help("The window lights dance: chases and pulses on a beat.")
                     ToyToggle(title: "Rink", systemImage: "figure.skating", isOn: $settings.iceRink)
@@ -427,6 +428,9 @@ struct MenuPanel: View {
         if conditions.reduceMotion {
             notes.append("Reduce Motion: gentler snow")
         }
+        if remote.focusFilterPaused {
+            notes.append("Resting for your Focus")
+        }
         if !scheduler.focusRunning, settings.snowOnlyWhenAway, let reason = scheduler.quietReason {
             notes.append(reason)
         }
@@ -587,7 +591,7 @@ struct FocusRow: View {
                 } label: {
                     Label(scheduler.focusRunning ? "Stop focus" : "Focus timer", systemImage: "timer")
                 }
-                .help("25 minutes with the screen clear, then a 5-minute flurry for your break, over and over. ⌃⌥⌘O")
+                .help("25 minutes with the screen clear, then a 5-minute flurry for your break, over and over. \(Shortcut.focus.label)")
                 if let started = scheduler.focusStartedAt {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         Text(FocusTimer.text(FocusTimer.phase(startedAt: started, now: context.date)))
