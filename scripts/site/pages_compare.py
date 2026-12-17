@@ -4,12 +4,13 @@ Each page has a "where it's better" section, because a fair comparison is the on
 
 CHECKED = "Checked on each app's own page on 14 December 2026. Prices are in US dollars unless shown otherwise and can change."
 NS = "Not stated on its page"
+CHECKED_17 = "Checked on each app's own page on 17 December 2026. Prices are in US dollars unless shown otherwise and can change."
 
 
-def table(rival, rows):
+def table(rival, rows, checked=CHECKED):
     head = f"<div class=\"table-scroll\"><table class=\"cmp\"><thead><tr><th></th><th>SkyDrift</th><th>{rival}</th></tr></thead><tbody>"
     body = "".join(f"<tr><th scope=\"row\">{a}</th><td>{b}</td><td>{c}</td></tr>" for a, b, c in rows)
-    return head + body + f"</tbody></table></div><p class=\"note\">{CHECKED}</p>"
+    return head + body + f"</tbody></table></div><p class=\"note\">{checked}</p>"
 
 
 SKY = {
@@ -31,10 +32,10 @@ COMPARE = [
         "kicker": "Compare",
         "crumb": "Alternatives",
         "title": "SkyDrift alternatives · Mac snow and weather apps compared",
-        "description": "How SkyDrift compares with CozyMac, Weatherling, SnowWall, Wonderfall and Snow Focus: price, where snow settles, live weather, permissions and calls.",
+        "description": "How SkyDrift compares with CozyMac, Weatherling, SnowWall, Wonderfall, KoiArt and Snow Focus: price, where snow settles, live weather, permissions and calls.",
         "h1": "SkyDrift and the other Mac snow apps",
         "intro": "There are a dozen good apps that put snow on a Mac. SkyDrift's difference is the combination: snow that settles on windows and the Dock, live weather and all four seasons, no Screen Recording or Accessibility permission, and fading away during calls, for a one-time $9.99. Here's how it lines up against each one, including where the other app is the better pick.",
-        "card": "Side-by-side comparisons with five other Mac snow apps.",
+        "card": "Side-by-side comparisons with six other Mac snow apps.",
         "sky": "winter_square",
         "clip": "settle",
         "body": [
@@ -44,6 +45,7 @@ COMPARE = [
 <li><a href="/alternatives/weatherling/"><b>SkyDrift vs Weatherling</b><span>Weatherling is $1.99 with fog and thunder; SkyDrift adds the Dock, seasons, toys and call fading.</span></a></li>
 <li><a href="/alternatives/snowwall/"><b>SkyDrift vs SnowWall</b><span>SnowWall is free to start and needs macOS 26; SkyDrift runs on macOS 14 and fades during calls.</span></a></li>
 <li><a href="/alternatives/wonderfall/"><b>SkyDrift vs Wonderfall</b><span>Wonderfall is $3.99 with custom images; SkyDrift adds the Dock, toys and call fading.</span></a></li>
+<li><a href="/alternatives/koiart/"><b>SkyDrift vs KoiArt</b><span>KoiArt runs on Mac and Windows, with gifts and an online snowball game; SkyDrift adds live weather, seasons and call fading.</span></a></li>
 <li><a href="/alternatives/snow-focus/"><b>SkyDrift vs Snow Focus</b><span>Snow Focus is free and runs on macOS 13; SkyDrift adds the Dock, seasons, toys and call fading.</span></a></li>
 </ul>""",
             "<h2>All of them at a glance</h2>",
@@ -171,6 +173,7 @@ COMPARE = [
     },
     {
         "slug": "alternatives/wonderfall",
+        "updated": "2026-12-17",
         "section": "Compare",
         "kicker": "Compare",
         "crumb": "SkyDrift vs Wonderfall",
@@ -186,22 +189,22 @@ COMPARE = [
             "<h2>Side by side</h2>",
             table("Wonderfall", [
                 ("Price", SKY["price"], "$3.99 once"),
-                ("Where to get it", SKY["where"], "Its own site"),
+                ("Where to get it", SKY["where"], "Mac App Store"),
                 ("Needs", SKY["macos"], "macOS 14.6"),
                 ("Where snow settles", SKY["settle"], "Snow and leaves settle on window tops; rain splashes"),
                 ("Weather", SKY["weather"], "Snow, rain, leaves, petals, fireflies and your own images"),
                 ("Live weather", SKY["live"], "Yes, using Apple's WeatherKit (asks for location)"),
-                ("Extras", "Tree, campfire, window lights, snowman, Santa, advent, music box, screen saver", "Lights on the menu bar or Dock; holiday light styles"),
+                ("Extras", "Tree, campfire, window lights, snowman, Santa, fox, gingerbread man, snowball fight, plough, advent, music box, screen saver", "Lights; a snowman in a sweater; Santa and his reindeer; penguins; Christmas trees; a snowplow; a shovel, broom and squeegee; a \"more realistic snow\" setting"),
                 ("Permissions", SKY["perms"], NS),
                 ("During calls", SKY["calls"], NS),
-            ]),
+            ], CHECKED_17),
             "<h2>Where Wonderfall is the better pick</h2>",
-            "<ul><li>It's cheaper at $3.99.</li><li>You want to make your own falling images, or you want leaves that settle on window tops. SkyDrift's leaves and petals land on the bottom of the screen.</li></ul>",
+            "<ul><li>It's cheaper at $3.99.</li><li>You want to make your own falling images.</li></ul>",
             "<h2>Where SkyDrift is the better pick</h2>",
             "<ul><li>Snow on the Dock and the bottom of the screen too.</li><li>Desktop toys and a painted screen saver (<a href=\"/cozy-desktop-toys/\">toys</a>).</li><li>It fades out during calls, and can stay out of screen sharing.</li><li>A stated promise of no Screen Recording or Accessibility permission.</li><li>Two Macs on one licence.</li></ul>",
         ],
         "faq": [
-            ("How much is Wonderfall?", "Wonderfall's site lists it at $3.99. SkyDrift is $9.99 once for 2 Macs."),
+            ("How much is Wonderfall?", "Wonderfall's Mac App Store listing shows $3.99. SkyDrift is $9.99 once for 2 Macs."),
             ("Can I use my own images in SkyDrift?", "No. SkyDrift uses its own snow, rain, petals, leaves and butterflies. Wonderfall supports custom images."),
         ],
         "related": ["seasons", "alternatives", "best-snow-apps-for-mac-2026"],
@@ -243,7 +246,47 @@ COMPARE = [
         "related": ["no-permissions", "alternatives", "best-snow-apps-for-mac-2026"],
     },
     {
+        "slug": "alternatives/koiart",
+        "updated": "2026-12-17",
+        "section": "Compare",
+        "kicker": "Compare",
+        "crumb": "SkyDrift vs KoiArt",
+        "page_type": "Article",
+        "title": "SkyDrift vs KoiArt · Mac snow apps compared (2026)",
+        "description": "SkyDrift vs KoiArt: KoiArt is $9 for 1 computer or $15 for 5, on Mac and Windows, with gifts and an online snowball game. SkyDrift is $9.99 for 2 Macs with live weather, seasons and call fading.",
+        "h1": "SkyDrift vs KoiArt",
+        "intro": "KoiArt and SkyDrift both settle snow on your windows and the Dock and both come with Christmas toys. KoiArt runs on Mac and Windows, sells per computer, and adds things to do with friends: sending gifts and an online snowball battle. SkyDrift is Mac only, covers 2 Macs for $9.99, follows the real weather and the seasons, and fades during calls.",
+        "card": "KoiArt runs on Mac and Windows with gifts and an online game; SkyDrift adds live weather, seasons and call fading.",
+        "sky": "winter_village",
+        "clip": "settle",
+        "body": [
+            "<h2>Side by side</h2>",
+            table("KoiArt", [
+                ("Price", SKY["price"], "$9 for 1 computer or $15 for 5, Mac or PC, once"),
+                ("Where to get it", SKY["where"], "Direct from its own site"),
+                ("Needs", SKY["macos"], "macOS 14 or later; Windows 10 or 11"),
+                ("Where snow settles", SKY["settle"], "Window tops and the Dock"),
+                ("Weather", SKY["weather"], "Snow, leaves, starfall, rain, sakura and fireflies"),
+                ("Live weather", SKY["live"], NS),
+                ("Extras", "Tree, campfire, window lights, snowman, Santa, fox, gingerbread man, snowball fight, plough, advent, music box, screen saver", "Christmas trees, baubles and snowmen; gifts sent to friends by a little train; an online snowball battle (\"Age of Christmas\"); 17 wallpapers"),
+                ("Permissions", SKY["perms"], NS),
+                ("During calls", SKY["calls"], NS),
+            ], CHECKED_17),
+            "<h2>Where KoiArt is the better pick</h2>",
+            "<ul><li>You also use a Windows PC: KoiArt runs on both.</li><li>You want to play with friends: send them gifts, or have a snowball battle online.</li><li>You need it on 5 computers: $15 covers them.</li></ul>",
+            "<h2>Where SkyDrift is the better pick</h2>",
+            "<ul><li>Live weather: snow when it's snowing where you are (<a href=\"/live-weather-desktop/\">how</a>).</li><li>The seasons after winter, with painted scenes as wallpaper and a screen saver (<a href=\"/seasons/\">seasons</a>).</li><li>It fades out during calls, and can stay out of screen sharing.</li><li>A stated promise of no Screen Recording or Accessibility permission.</li><li>Every toy is a finished, photo-real picture or a filmed clip.</li></ul>",
+        ],
+        "faq": [
+            ("How much is KoiArt?", "KoiArt's site lists $9 for 1 computer or $15 for 5, Mac or PC, paid once. SkyDrift is $9.99 once for 2 Macs."),
+            ("Does SkyDrift run on Windows?", "No, SkyDrift is Mac only for now. KoiArt runs on Windows 10 and 11 as well as the Mac."),
+            ("Do both put snow on the Dock?", "Yes. Both settle snow on window tops and the Dock."),
+        ],
+        "related": ["alternatives", "best-snow-apps-for-mac-2026", "no-permissions"],
+    },
+    {
         "slug": "best-snow-apps-for-mac-2026",
+        "updated": "2026-12-17",
         "section": "Compare",
         "kicker": "Guide",
         "crumb": "Best snow apps for Mac 2026",
@@ -294,7 +337,7 @@ COMPARE = [
             ("What is the best free snow app for Mac?", "Snow Focus is a strong free pick: snow settles on window tops, it can follow the real weather, and it doesn't need Screen Recording. Let It Snow Desktop and Snowy! are also free."),
             ("Which Mac snow app settles snow on the Dock?", "SkyDrift, CozyMac and Snowy! all put snow on the Dock as well as windows."),
             ("Which Mac snow apps don't need Screen Recording permission?", "SkyDrift, Weatherling, Snow Focus, SnowWall and Frostline all say they work without it. Festivitas needs Accessibility access."),
-            ("Is there a Mac snow app that pauses during Zoom calls?", "SkyDrift fades its snow while your camera or microphone is in use. None of the other apps' pages we checked mention pausing for calls."),
+            ("Is there a Mac snow app that pauses during Zoom calls?", "SkyDrift fades its snow while your camera or microphone is in use, on its own, with no setting to remember. Some other apps now pause for calls too; check each app's page for how it does it."),
         ],
         "related": ["alternatives", "how-to-make-it-snow-on-mac", "no-permissions"],
     },

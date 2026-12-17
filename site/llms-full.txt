@@ -511,6 +511,8 @@ There are a dozen good apps that put snow on a Mac. SkyDrift's difference is the
 
 - SkyDrift vs Wonderfall: Wonderfall is $3.99 with custom images; SkyDrift adds the Dock, toys and call fading.
 
+- SkyDrift vs KoiArt: KoiArt runs on Mac and Windows, with gifts and an online snowball game; SkyDrift adds live weather, seasons and call fading.
+
 - SkyDrift vs Snow Focus: Snow Focus is free and runs on macOS 13; SkyDrift adds the Dock, seasons, toys and call fading.
 
 ## All of them at a glance
@@ -675,7 +677,7 @@ A: The basic app is free. SnowWall Pro is a $14.99 one-time in-app purchase.
 # SkyDrift vs Wonderfall
 
 URL: https://skydriftmac.app/alternatives/wonderfall/
-Updated: 2026-12-14
+Updated: 2026-12-17
 
 Wonderfall and SkyDrift cover similar ground: snow, rain, leaves and petals that land on your windows, with local weather. Wonderfall is $3.99 and lets you make your own falling images. SkyDrift is $9.99 for 2 Macs and adds snow on the Dock, desktop toys, a screen saver and fading during calls.
 
@@ -683,19 +685,19 @@ Wonderfall and SkyDrift cover similar ground: snow, rain, leaves and petals that
 
 | | SkyDrift | Wonderfall |
 | Price | $9.99 once for 2 Macs; $19.99 for 6 | $3.99 once |
-| Where to get it | Direct download from skydriftmac.app | Its own site |
+| Where to get it | Direct download from skydriftmac.app | Mac App Store |
 | Needs | macOS 14 Sonoma or later | macOS 14.6 |
 | Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | Snow and leaves settle on window tops; rain splashes |
 | Weather | Snow, rain, live weather, and the seasons: blossom in spring, butterflies and fireflies in summer, leaves in autumn | Snow, rain, leaves, petals, fireflies and your own images |
 | Live weather | Yes, from MET Norway (Open-Meteo as backup) | Yes, using Apple's WeatherKit (asks for location) |
-| Extras | Tree, campfire, window lights, snowman, Santa, advent, music box, screen saver | Lights on the menu bar or Dock; holiday light styles |
+| Extras | Tree, campfire, window lights, snowman, Santa, fox, gingerbread man, snowball fight, plough, advent, music box, screen saver | Lights; a snowman in a sweater; Santa and his reindeer; penguins; Christmas trees; a snowplow; a shovel, broom and squeegee; a "more realistic snow" setting |
 | Permissions | No Screen Recording or Accessibility; location only for Live | Not stated on its page |
-| During calls | Fades while the camera or microphone is in use | Not stated on its page |Checked on each app's own page on 14 December 2026. Prices are in US dollars unless shown otherwise and can change.
+| During calls | Fades while the camera or microphone is in use | Not stated on its page |Checked on each app's own page on 17 December 2026. Prices are in US dollars unless shown otherwise and can change.
 
 ## Where Wonderfall is the better pick
 
 - It's cheaper at $3.99.
-- You want to make your own falling images, or you want leaves that settle on window tops. SkyDrift's leaves and petals land on the bottom of the screen.
+- You want to make your own falling images.
 
 ## Where SkyDrift is the better pick
 
@@ -708,7 +710,7 @@ Wonderfall and SkyDrift cover similar ground: snow, rain, leaves and petals that
 ## Questions
 
 Q: How much is Wonderfall?
-A: Wonderfall's site lists it at $3.99. SkyDrift is $9.99 once for 2 Macs.
+A: Wonderfall's Mac App Store listing shows $3.99. SkyDrift is $9.99 once for 2 Macs.
 
 Q: Can I use my own images in SkyDrift?
 A: No. SkyDrift uses its own snow, rain, petals, leaves and butterflies. Wonderfall supports custom images.
@@ -759,10 +761,58 @@ A: Yes. Snow Focus says Screen Recording isn't required, and SkyDrift never asks
 
 ---
 
+# SkyDrift vs KoiArt
+
+URL: https://skydriftmac.app/alternatives/koiart/
+Updated: 2026-12-17
+
+KoiArt and SkyDrift both settle snow on your windows and the Dock and both come with Christmas toys. KoiArt runs on Mac and Windows, sells per computer, and adds things to do with friends: sending gifts and an online snowball battle. SkyDrift is Mac only, covers 2 Macs for $9.99, follows the real weather and the seasons, and fades during calls.
+
+## Side by side
+
+| | SkyDrift | KoiArt |
+| Price | $9.99 once for 2 Macs; $19.99 for 6 | $9 for 1 computer or $15 for 5, Mac or PC, once |
+| Where to get it | Direct download from skydriftmac.app | Direct from its own site |
+| Needs | macOS 14 Sonoma or later | macOS 14 or later; Windows 10 or 11 |
+| Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | Window tops and the Dock |
+| Weather | Snow, rain, live weather, and the seasons: blossom in spring, butterflies and fireflies in summer, leaves in autumn | Snow, leaves, starfall, rain, sakura and fireflies |
+| Live weather | Yes, from MET Norway (Open-Meteo as backup) | Not stated on its page |
+| Extras | Tree, campfire, window lights, snowman, Santa, fox, gingerbread man, snowball fight, plough, advent, music box, screen saver | Christmas trees, baubles and snowmen; gifts sent to friends by a little train; an online snowball battle ("Age of Christmas"); 17 wallpapers |
+| Permissions | No Screen Recording or Accessibility; location only for Live | Not stated on its page |
+| During calls | Fades while the camera or microphone is in use | Not stated on its page |Checked on each app's own page on 17 December 2026. Prices are in US dollars unless shown otherwise and can change.
+
+## Where KoiArt is the better pick
+
+- You also use a Windows PC: KoiArt runs on both.
+- You want to play with friends: send them gifts, or have a snowball battle online.
+- You need it on 5 computers: $15 covers them.
+
+## Where SkyDrift is the better pick
+
+- Live weather: snow when it's snowing where you are (how).
+- The seasons after winter, with painted scenes as wallpaper and a screen saver (seasons).
+- It fades out during calls, and can stay out of screen sharing.
+- A stated promise of no Screen Recording or Accessibility permission.
+- Every toy is a finished, photo-real picture or a filmed clip.
+
+## Questions
+
+Q: How much is KoiArt?
+A: KoiArt's site lists $9 for 1 computer or $15 for 5, Mac or PC, paid once. SkyDrift is $9.99 once for 2 Macs.
+
+Q: Does SkyDrift run on Windows?
+A: No, SkyDrift is Mac only for now. KoiArt runs on Windows 10 and 11 as well as the Mac.
+
+Q: Do both put snow on the Dock?
+A: Yes. Both settle snow on window tops and the Dock.
+
+
+---
+
 # The best snow apps for Mac in 2026
 
 URL: https://skydriftmac.app/best-snow-apps-for-mac-2026/
-Updated: 2026-12-14
+Updated: 2026-12-17
 
 The best snow app for your Mac depends on what you want: free (Snow Focus, Let It Snow Desktop, Snowy!), cheapest paid with lots of weather (Weatherling, $1.99), the most effects (SnowWall Pro), or snow that settles on windows and the Dock with live weather, the seasons and call fading (SkyDrift, $9.99 for 2 Macs). Here are eleven, each checked on its own page in December 2026.
 
@@ -806,7 +856,7 @@ Q: Which Mac snow apps don't need Screen Recording permission?
 A: SkyDrift, Weatherling, Snow Focus, SnowWall and Frostline all say they work without it. Festivitas needs Accessibility access.
 
 Q: Is there a Mac snow app that pauses during Zoom calls?
-A: SkyDrift fades its snow while your camera or microphone is in use. None of the other apps' pages we checked mention pausing for calls.
+A: SkyDrift fades its snow while your camera or microphone is in use, on its own, with no setting to remember. Some other apps now pause for calls too; check each app's page for how it does it.
 
 
 ---
@@ -1015,3 +1065,46 @@ A: SkyDrift pauses when the screen is asleep or the snow is hidden, and drops to
 
 Q: How do I turn the snow off?
 A: Click the SkyDrift icon in the menu bar and turn off the Snow switch, or choose Quit from the same menu.
+
+
+---
+
+# Is there a free snow app for Mac?
+
+URL: https://skydriftmac.app/free-snow-app-for-mac/
+Updated: 2026-12-17
+
+Yes. Snow Focus, Snowy! and Let It Snow Desktop are free on the Mac App Store, SnowWall is free with a paid Pro upgrade, and Frostline is free and open source. Here's what each one does, so you can pick one, and what SkyDrift adds for $9.99 once if the free ones don't do what you want.
+
+## The free ones
+
+- Snow Focus: (Mac App Store, macOS 13, optional $1.99 tip): snow, cherry blossom, rain and a snow globe; settles on window tops; can follow real snow and rain; says Screen Recording isn't required. Compared with SkyDrift.
+- Snowy!: (Mac App Store, direct or Homebrew, macOS 15.6): snow piles on windows, the Dock and the bottom of the screen; lights.
+- Let It Snow Desktop: (Mac App Store, macOS 14): snow with live weather.
+- SnowWall: (Mac App Store, macOS 26): snowfall, rain and a Christmas scene free; Pro is $14.99 once for many more effects. Settles along the top of the front window. Compared.
+- Frostline: (GitHub, MIT licence, macOS 12): window snow, plough, bury, frost and folders; no permissions, never goes online. It isn't notarised, so macOS warns when you open it.
+Facts from each app's own page, checked on 14 December 2026. Prices and requirements can change.
+
+## What you get by paying for SkyDrift
+
+- Snow that settles on every window top, the Dock and the bottom of the screen, rides along when you drag a window and falls off when you shake it (how it works).
+- Live weather from MET Norway, and the seasons after winter: blossom, butterflies and leaves (seasons).
+- Toys that are finished, photo-real pictures and filmed clips: the tree, a campfire with a real flame, Santa on a rope, the plough, the fox, a snowball fight (toys).
+- 12 painted scenes as wallpaper and a screen saver.
+- It fades out during calls, and never asks for Screen Recording or Accessibility permission (why that matters).
+- $9.99 once for 2 Macs, with every future update. No subscription, no account.
+
+## Which to choose
+
+If you want a light snowfall for free, start with Snow Focus or Snowy!. If you want the snow to behave like snow, piling up and sliding off, with toys and the rest of the year after Christmas, that's what SkyDrift is for. The full list, with the paid apps too, is on the best snow apps for Mac in 2026.
+
+## Questions
+
+Q: Is there a free snow app for Mac?
+A: Yes. Snow Focus, Snowy! and Let It Snow Desktop are free on the Mac App Store, SnowWall is free with a paid Pro upgrade, and Frostline is free and open source.
+
+Q: Is SkyDrift free?
+A: No. SkyDrift is $9.99 once for 2 Macs, with all future updates. No subscription.
+
+Q: Do free snow apps need Screen Recording permission?
+A: Snow Focus and Frostline say they don't. SkyDrift never asks for Screen Recording or Accessibility either.

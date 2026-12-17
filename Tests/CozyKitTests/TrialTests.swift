@@ -126,6 +126,6 @@ final class TrialTests: XCTestCase {
         XCTAssertTrue(family.contains("pdt_0Nu3uEEN53MWUJ5Qkht3J"))
         let test = LicenceMode.test.checkoutURL(.personal, ref: "app-trial")
         XCTAssertEqual(test.host, "test.checkout.dodopayments.com")
-        XCTAssertEqual(LicencePlan.family.price, "$19.99")
+        XCTAssertEqual(LicencePlan.personal.price, "$9.99")
     }
 }

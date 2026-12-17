@@ -177,4 +177,45 @@ MORE = [
         ],
         "related": ["snow-on-mac-windows-and-dock", "best-snow-apps-for-mac-2026", "cozy-desktop-toys"],
     },
+    {
+        "slug": "free-snow-app-for-mac",
+        "updated": "2026-12-17",
+        "section": "Guides",
+        "kicker": "Guide",
+        "crumb": "Is there a free snow app for Mac?",
+        "page_type": "Article",
+        "title": "Is there a free snow app for Mac? Yes: five, and what they leave out (2026)",
+        "description": "Free snow apps for Mac: Snow Focus, Snowy!, Let It Snow Desktop, SnowWall and Frostline, what each one does, and what you get by paying for SkyDrift.",
+        "h1": "Is there a free snow app for Mac?",
+        "intro": "Yes. Snow Focus, Snowy! and Let It Snow Desktop are free on the Mac App Store, SnowWall is free with a paid Pro upgrade, and Frostline is free and open source. Here's what each one does, so you can pick one, and what SkyDrift adds for $9.99 once if the free ones don't do what you want.",
+        "card": "Five free ways to make it snow on a Mac, what each does, and what SkyDrift adds.",
+        "sky": "winter_lake",
+        "clip": "settle",
+        "body": [
+            "<h2>The free ones</h2>",
+            "<ul>"
+            "<li><strong>Snow Focus</strong> (Mac App Store, macOS 13, optional $1.99 tip): snow, cherry blossom, rain and a snow globe; settles on window tops; can follow real snow and rain; says Screen Recording isn't required. <a href=\"/alternatives/snow-focus/\">Compared with SkyDrift</a>.</li>"
+            "<li><strong>Snowy!</strong> (Mac App Store, direct or Homebrew, macOS 15.6): snow piles on windows, the Dock and the bottom of the screen; lights.</li>"
+            "<li><strong>Let It Snow Desktop</strong> (Mac App Store, macOS 14): snow with live weather.</li>"
+            "<li><strong>SnowWall</strong> (Mac App Store, macOS 26): snowfall, rain and a Christmas scene free; Pro is $14.99 once for many more effects. Settles along the top of the front window. <a href=\"/alternatives/snowwall/\">Compared</a>.</li>"
+            "<li><strong>Frostline</strong> (GitHub, MIT licence, macOS 12): window snow, plough, bury, frost and folders; no permissions, never goes online. It isn't notarised, so macOS warns when you open it.</li>"
+            "</ul>",
+            "<p class=\"note\">Facts from each app's own page, checked on 14 December 2026. Prices and requirements can change.</p>",
+            "<h2>What you get by paying for SkyDrift</h2>",
+            "<ul><li>Snow that settles on every window top, the Dock and the bottom of the screen, rides along when you drag a window and falls off when you shake it (<a href=\"/snow-on-mac-windows-and-dock/\">how it works</a>).</li>"
+            "<li>Live weather from MET Norway, and the seasons after winter: blossom, butterflies and leaves (<a href=\"/seasons/\">seasons</a>).</li>"
+            "<li>Toys that are finished, photo-real pictures and filmed clips: the tree, a campfire with a real flame, Santa on a rope, the plough, the fox, a snowball fight (<a href=\"/cozy-desktop-toys/\">toys</a>).</li>"
+            "<li>12 painted scenes as wallpaper and a screen saver.</li>"
+            "<li>It fades out during calls, and never asks for Screen Recording or Accessibility permission (<a href=\"/no-permissions/\">why that matters</a>).</li>"
+            "<li>$9.99 once for 2 Macs, with every future update. No subscription, no account.</li></ul>",
+            "<h2>Which to choose</h2>",
+            "<p>If you want a light snowfall for free, start with Snow Focus or Snowy!. If you want the snow to behave like snow, piling up and sliding off, with toys and the rest of the year after Christmas, that's what SkyDrift is for. The full list, with the paid apps too, is on <a href=\"/best-snow-apps-for-mac-2026/\">the best snow apps for Mac in 2026</a>.</p>",
+        ],
+        "faq": [
+            ("Is there a free snow app for Mac?", "Yes. Snow Focus, Snowy! and Let It Snow Desktop are free on the Mac App Store, SnowWall is free with a paid Pro upgrade, and Frostline is free and open source."),
+            ("Is SkyDrift free?", "No. SkyDrift is $9.99 once for 2 Macs, with all future updates. No subscription."),
+            ("Do free snow apps need Screen Recording permission?", "Snow Focus and Frostline say they don't. SkyDrift never asks for Screen Recording or Accessibility either."),
+        ],
+        "related": ["best-snow-apps-for-mac-2026", "how-to-make-it-snow-on-mac", "no-permissions"],
+    },
 ]

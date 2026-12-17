@@ -92,6 +92,7 @@ FOOTER_GROUPS = [
         ("SnowWall", "/alternatives/snowwall/"),
         ("Wonderfall", "/alternatives/wonderfall/"),
         ("Snow Focus", "/alternatives/snow-focus/"),
+        ("KoiArt", "/alternatives/koiart/"),
     ]),
     ("SkyDrift", [
         ("How to make it snow on a Mac", "/how-to-make-it-snow-on-mac/"),
@@ -105,7 +106,7 @@ FOOTER_GROUPS = [
 ]
 
 # Hand-written pages (served by Cloudflare without .html) that go into the sitemap.
-STATIC_PAGES = ["download", "support", "privacy", "terms"]
+STATIC_PAGES = ["download", "gift", "support", "privacy", "terms"]
 
 ROBOTS = """# SkyDrift welcomes search engines and AI assistants.
 User-agent: *
