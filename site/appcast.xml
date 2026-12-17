@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.2.1</title>
+      <pubDate>Thu, 17 Dec 2026 08:47:31 GMT</pubDate>
+      <sparkle:version>18</sparkle:version>
+      <sparkle:shortVersionString>1.2.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.2.1</h2><ul><li>SkyDrift no longer starts a free trial on new Macs; a licence key is needed, as before 1.2. If your trial has already started, it runs its full three days.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.2.1.dmg" length="46844539" type="application/octet-stream" sparkle:edSignature="7sKF2inIC2f9fna9KnsdIq8HwIxsE4g00OwRCzRPq4TM8haWmHS98bcLB500MOb1wKuH11+OJq9WuerJpn1uCw=="/>
+    </item>
+    <item>
       <title>Version 1.2.0</title>
       <pubDate>Thu, 17 Dec 2026 08:20:18 GMT</pubDate>
       <sparkle:version>17</sparkle:version>
