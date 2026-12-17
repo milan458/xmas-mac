@@ -213,6 +213,13 @@ Reels traffic arrives on phones and cannot install. CozyMac has this; SkyDrift d
 
 #### 1.10 Vertical clips for Reels
 
+Read `research_notes/SkyDrift competitors content and pricing/reel_structure_watched.md` first. Seven
+rival reels were watched shot by shot on 17 Dec, and they changed the brief: the hits are **phone
+footage of the screen** (keyboard and desk in frame), not screen recordings, and they are **tours of
+four to seven features in 2.5 to 6 second shots**, opening on the plough already moving, with a
+caption per shot. So the main clips must be filmed by the owner (Part 3, item 7). What a session can
+do is below: a cutting script for screen-capture inserts and hybrids, and the shot lists.
+
 1. Add `design/reels/cut.py`, modelled on `design/x/cut.py`: for each named moment, cut 12 to 21
    seconds from the source recordings, output 1080x1920 H.264, the recording scaled to fill width
    with a blurred copy of itself behind, one hook line burned into the first 2 seconds, and a clean
@@ -227,7 +234,19 @@ Reels traffic arrives on phones and cannot install. CozyMac has this; SkyDrift d
 4. Hook lines to render as variants (do not imply an Apple feature in SkyDrift's own posts; that hook
    draws "Apple is a joke" replies and is misleading): "no one: my Mac on December 1st", "the Mac
    app everyone needs this December", "it's snowing on my MacBook", "POV: you shook the window".
-5. Add `docs/CONTENT.md`: the format rules from the report, the caption with the comment keyword
+5. `docs/CONTENT.md` must include two shot lists to film, taken from the watched reels:
+   - **Short, no text (KoiArt style), 13 to 16 s, five shots:** plough along the Dock (phone, close);
+     roll snowballs off a music window into a snowman; dress the snowman; close or drag the window so
+     the snowman and snow fall; plough again.
+   - **Long, captioned (CozyMac style), 20 to 30 s, five to seven shots:** plough clearing a buried
+     screen with the hook; "snow piles up if you leave your Mac alone"; plough on a window top, then
+     drag the window; snowball fight; snow dropping from one window onto the one below; Santa on a
+     rope; closing line "send this to a friend with a Mac". Captions read as a friend reacting, one
+     per shot, black on a white rounded label.
+   Both: dark room, backlit keyboard in frame, a Christmas playlist open in a music window, a warm
+   scene as wallpaper. SkyDrift moments no rival has, to slot in: the fox stealing the scarf, the
+   campfire melting the drift, the ice rink on the music window, the gingerbread man.
+6. Add to `docs/CONTENT.md` as well: the format rules from the report, the caption with the comment keyword
    ("Comment SNOW and I'll send you the link"), the `?r=` link scheme, and a 14-day posting list.
 
 ### P1: next
@@ -474,9 +493,10 @@ of them stayed under 8K plays. They hold users; they do not bring them. Revisit 
 6. **Open the Instagram account** (then TikTok and YouTube Shorts with the same clips), and set up a
    comment-keyword tool that sends the link by message when someone comments "SNOW". Post several
    clips a day; expect about one hit in four to ten. Send the handles so the site can link them.
-7. **Record new footage** of the plough, the pointer brush and the drag-and-shake at Retina
-   resolution on a warm scene from Settings > Scenes, and film the same moments with a phone pointed
-   at the MacBook (KoiArt's biggest reel may be phone-filmed; test both).
+7. **Film the reels with a phone pointed at the Mac.** Every rival hit that was watched is shot this
+   way, in a dark room with the keyboard in frame. Follow the two shot lists in 1.10 step 5. Also
+   record the plough, the pointer brush and the drag-and-shake as Retina screen captures on a warm
+   scene, for hybrid cuts and for the site.
 8. **Install CozyMac and KoiArt on one Mac and record them beside SkyDrift.** Realism is the headline
    claim and nothing yet shows it. Until this exists, the site should not say "more realistic than".
 9. **Decide the creator offer**: 10% off for viewers, 30% to the creator, and whether to offer a
