@@ -103,7 +103,9 @@ struct LicenceEntryView: View {
         switch licence.state {
         case .needsCheck: return "Check your licence"
         case .trial(let endsAt): return "Free trial: \(Trial.remainingText(endsAt.timeIntervalSinceNow))"
-        default: return licence.trialStarted ? "Your 3 days are up" : "Enter your licence key"
+        default:
+            if licence.trialStarted { return "Your 3 days are up" }
+            return compact ? "Enter your licence key" : "Welcome to SkyDrift"
         }
     }
 

@@ -65,8 +65,9 @@ final class LicenceManager: ObservableObject {
            mode.plan(forProduct: saved.productID) != nil {
             state = LicencePolicy.isUsable(saved, now: Date()) ? .active(saved) : .needsCheck(saved)
         } else {
-            // First launch without a key: the trial starts at once, with no window and no prompt.
-            updateTrial(startIfNeeded: true)
+            // No new trials since 1.2.1 (owner, 17 Dec 2026): a key is needed to run. A trial started
+            // under 1.2.0 still runs out its three days.
+            updateTrial(startIfNeeded: false)
         }
     }
 

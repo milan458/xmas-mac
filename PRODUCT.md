@@ -53,8 +53,9 @@ visitors play with fake windows in the browser.
   Documents, Downloads; six designs).
 - Pricing (owner, 17 Dec 2026): Personal $9.99 for 2 Macs; Family Pack $19.99 for up to 6 Macs (was
   $29.99 from 14 to 17 Dec). No struck-through prices: the earlier $19.99 and $59.99 were never charged.
-  One-time, all future updates included (the site and Terms say "all future updates"). A three-day free
-  trial with everything unlocked, no key or sign-up. Checkout via Dodo: live product links
+  One-time, all future updates included (the site and Terms say "all future updates"). No free trial
+  (owner, 17 Dec 2026): 1.2.0 had a three-day trial, 1.2.1 took it out; trials started under 1.2.0 run
+  out their three days. Checkout via Dodo: live product links
   `checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0` (2 Macs) and `.../pdt_0Nu3uEEN53MWUJ5Qkht3J`
   (Family Pack). Refunds: 3 days, any reason, by email (owner, 17 Dec 2026).
 - Distribution: direct download, signed and notarised DMG; not the Mac App Store. Mac only.

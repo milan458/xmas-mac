@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.2.1",
+    "title": "SkyDrift 1.2.1",
+    "items": [
+      "SkyDrift no longer starts a free trial on new Macs; a licence key is needed, as before 1.2. If your trial has already started, it runs its full three days."
+    ]
+  },
+  {
     "version": "1.2.0",
     "title": "SkyDrift 1.2",
     "items": [
