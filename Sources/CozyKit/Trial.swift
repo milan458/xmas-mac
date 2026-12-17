@@ -105,7 +105,7 @@ public enum Entitlement: Equatable, Sendable {
 
 extension LicenceMode {
     /// A Dodo checkout link for a plan, opened from the app. `ref` is stored on the order as metadata so
-    /// sales can be counted by where they came from ("app-trial").
+    /// sales can be counted by where they came from ("app-trial", "app").
     public func checkoutURL(_ plan: LicencePlan, ref: String) -> URL {
         let product = products.first { $0.value == plan }!.key
         let host = self == .live ? "checkout.dodopayments.com" : "test.checkout.dodopayments.com"
@@ -123,11 +123,12 @@ extension LicenceMode {
 }
 
 extension LicencePlan {
-    /// The price shown in the app. Dodo's checkout shows the buyer's own currency and tax.
+    /// The price shown in the app. Dodo's checkout shows the buyer's own currency and tax. The Family
+    /// Pack moves to $19.99 only once the owner has changed it in Dodo (docs/CHANGE_PLAN.md, 1.1).
     public var price: String {
         switch self {
         case .personal: return "$9.99"
-        case .family: return "$19.99"
+        case .family: return "$29.99"
         }
     }
 }

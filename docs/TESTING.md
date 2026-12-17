@@ -261,12 +261,12 @@ any CVC); the key is shown on the page after paying.
 
 - [ ] First launch with no licence: no window and no prompt; snow starts within seconds. The panel's top line
       says "Free trial: 3 days left · Buy for $9.99", and Buy opens Dodo's checkout (the link ends
-      `metadata_ref=app-trial`). Settings > Licence shows the trial and a key field.
+      `metadata_ref=app`; from the window after the trial, `app-trial`). Settings > Licence shows the trial and a key field.
 - [ ] Copy Diagnostics says "Licence: free trial, ends …" three days after first launch.
 - [ ] Set the Mac's clock two days and one hour ahead and relaunch: one notification ("1 day left in your free trial"),
       asked permission for only now. Refuse it on a second Mac: no notification, nothing else changes.
 - [ ] Clock three days ahead: snow stops, folder icons go back, and a window says "Your 3 days are up" with
-      Buy · $9.99, Family Pack · $19.99, a key field and "Gift it to a friend" (opens skydriftmac.app/gift).
+      Buy · $9.99, Family Pack · $29.99 (or $19.99 once changed in Dodo), a key field and "Gift it to a friend" (opens skydriftmac.app/gift).
       The panel shows the same. Set the clock back to today: the trial stays over.
 - [ ] `defaults delete app.skydriftmac.skydrift trial` with the trial over, relaunch: still over (the Keychain
       copy, release builds only).

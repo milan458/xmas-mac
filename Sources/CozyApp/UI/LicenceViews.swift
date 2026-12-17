@@ -15,8 +15,12 @@ struct LicenceEntryView: View {
 
     static let giftURL = URL(string: "https://skydriftmac.app/gift")!
     static let supportEmail = "business@inertiaprojects.info"
-    /// Stored on the order, so sales started from the app can be counted (docs/CHANGE_PLAN.md, 2.2).
-    static let checkoutRef = "app-trial"
+    /// Stored on the order, so sales started from the app can be counted (docs/CONTENT.md): "app-trial"
+    /// from the window after the trial, "app" anywhere else in the app.
+    var checkoutRef: String {
+        if case .unlicensed = licence.state, licence.trialStarted { return "app-trial" }
+        return "app"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 10 : 14) {
@@ -117,7 +121,7 @@ struct LicenceEntryView: View {
     }
 
     private func buy(_ plan: LicencePlan) {
-        NSWorkspace.shared.open(licence.mode.checkoutURL(plan, ref: Self.checkoutRef))
+        NSWorkspace.shared.open(licence.mode.checkoutURL(plan, ref: checkoutRef))
     }
 
     private func activate() {
@@ -137,7 +141,7 @@ struct TrialLine: View {
                     .foregroundStyle(.secondary)
                 Text("·").foregroundStyle(.tertiary)
                 Button("Buy for \(LicencePlan.personal.price)") {
-                    NSWorkspace.shared.open(licence.mode.checkoutURL(.personal, ref: LicenceEntryView.checkoutRef))
+                    NSWorkspace.shared.open(licence.mode.checkoutURL(.personal, ref: "app"))
                 }
                 .buttonStyle(.link)
                 Spacer()
