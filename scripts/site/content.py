@@ -111,9 +111,9 @@ FOOTER_GROUPS = [
 SOCIAL = [
     ("Instagram", "instagram", "https://www.instagram.com/skydriftmac"),
     ("YouTube", "youtube", "https://www.youtube.com/@skydriftformac"),
-    ("X", "x", ""),
+    ("X", "x", "https://x.com/sharmamilan458"),
 ]
-X_HANDLE = ""
+X_HANDLE = "@sharmamilan458"
 
 STATIC_PAGES = ["download", "gift", "support", "privacy", "terms"]
 
