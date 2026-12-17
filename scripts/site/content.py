@@ -1,7 +1,7 @@
 """Site-wide settings for build.py: clips, navigation, robots.txt and llms.txt text.
 
 Every claim on these pages must be true of the app today (check Sources/ and PRODUCT.md).
-Do not add fog, thunder or storm pages, CPU or battery figures, user counts, ratings, testimonials,
+Do not add CPU or battery figures, user counts, ratings, testimonials,
 Intel claims until they are real and decided. Refunds: 3 days, any reason (owner, 17 Dec 2026).
 """
 from pages_features import FEATURES
@@ -170,7 +170,8 @@ Key facts:
 - Toys: Christmas tree with twinkling bulbs, campfire that melts the drift, window lights, snowballs and snowman, plough, bury-and-dig-out, frost to scrape, Santa's sleigh, stockings under the notch, 24 advent surprises, New Year fireworks, seasonal folder icons.
 - Screen saver and wallpapers: 12 painted season scenes at 5440 × 3072.
 - Polite: no account, no analytics, pauses when hidden or asleep, 30 fps on battery and in Low Power Mode, slower with Reduce Motion, per-display and per-app switches, and a switch that keeps the snow out of screenshots and screen sharing.
-- It does not draw fog, thunder or lightning.
+- Since 1.3: fog and thunder (Live brings them with the forecast), five weather presets (Quiet night, Blizzard, Spring rain, Summer storm, Golden autumn), snowfall up to Whiteout.
+- Working around you (1.3): a focus timer (25 minutes clear, a 5-minute flurry), snow only when you step away, keep the front window clear, a Focus filter that rests the snow, Shortcuts and Siri actions, skydrift:// links, and 11 keyboard shortcuts you can change.
 """
 
 FACTS = """
