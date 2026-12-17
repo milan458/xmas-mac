@@ -91,9 +91,16 @@ final class ExtrasSystem {
                 return (minX, maxX, Double(frame.maxY - screen.safeAreaInsets.top), true)
             }
         }
-        let menuBar = max(22, Double(frame.maxY - screen.visibleFrame.maxY))
+        // No notch: hang from the top edge of the screen (owner, 17 Dec 2026). The menu bar is
+        // transparent from macOS 26, so they hang through it from the very top. Earlier, the bar is
+        // opaque, so they hang from its bottom edge instead, with no gap.
         let width = 190.0
-        return (Double(frame.midX) - width / 2, Double(frame.midX) + width / 2, Double(frame.maxY) - min(menuBar, 40), false)
+        var top = Double(frame.maxY)
+        let menuBarShown = screen.visibleFrame.maxY < frame.maxY - 1
+        if menuBarShown, !ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)) {
+            top -= Double(NSStatusBar.system.thickness)
+        }
+        return (Double(frame.midX) - width / 2, Double(frame.midX) + width / 2, top, false)
     }
 
     /// A puff of snow falls out of the notch (on wake and unlock).

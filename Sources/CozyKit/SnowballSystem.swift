@@ -277,6 +277,34 @@ public struct SnowballSystem {
         balls.removeAll { $0.position.y < floorY - $0.radius }
     }
 
+    /// The plough's blade swept the ground from `fromX` to `toX` (moving `direction`, +1 or -1). Balls
+    /// lying on a ground surface whose leading side it reached are taken away and returned; balls
+    /// stacked on them topple forward, the higher the further, so a snowman comes apart and its
+    /// pieces are ploughed in turn when they land ahead of the blade. A carried ball is left alone.
+    public mutating func plough(fromX: Double, toX: Double, direction: Double,
+                                isGround: (Int) -> Bool) -> [Snowball] {
+        let low = min(fromX, toX), high = max(fromX, toX)
+        let hit = balls.filter { ball in
+            guard case .surface(let id)? = ball.support, isGround(id) else { return false }
+            let leading = ball.position.x - ball.radius * direction
+            return leading >= low - ball.radius && leading <= high
+        }
+        guard !hit.isEmpty else { return [] }
+        let hitIDs = Set(hit.map(\.id))
+        // Everything stacked on them, found before any support changes.
+        let stacked = Set(balls.filter { ball in
+            !hitIDs.contains(ball.id) && ball.support != .held && hitIDs.contains(where: { rests(ball, on: $0) })
+        }.map(\.id))
+        for index in balls.indices where stacked.contains(balls[index].id) {
+            let height = max(0, balls[index].position.y - (hit.map(\.position.y).min() ?? 0))
+            balls[index].support = nil
+            // Faster than the plough, so the pieces land ahead of the blade and are ploughed in turn.
+            balls[index].velocity = SIMD2(direction * (230 + height * 1.2), 170 + height * 0.6)
+        }
+        balls.removeAll { hitIDs.contains($0.id) }
+        return hit
+    }
+
     /// A shaken window throws off the balls on it (and the stacks on them), as it does its snow: a
     /// little of the window's sideways speed and a short hop, then they fall onto whatever is below.
     public mutating func knockOff(surface id: Int, windowVelocity: SIMD2<Double>) {

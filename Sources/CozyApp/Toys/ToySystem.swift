@@ -423,6 +423,7 @@ final class ToySystem {
         // The mound sits ahead of the blade and clears the snow it is pushed over.
         let reach = blade + moundWidth(run.mound) * 0.6 * run.direction
         run.mound += Double(settled.clearGround(fromGlobalX: run.bladeX, toGlobalX: reach))
+        run.mound += ploughToys(fromX: run.bladeX, toX: reach, direction: run.direction)
         run.bladeX = reach
         if run.x - half > run.screenMaxX + moundWidth(run.mound) + 40 {
             plough = nil
@@ -430,6 +431,29 @@ final class ToySystem {
             return
         }
         plough = run
+    }
+
+    /// Snowballs and snowmen on the ground break up in front of the blade and go into its mound;
+    /// presents lying in the drift are swept away. Returns the snow added to the mound.
+    private func ploughToys(fromX: Double, toX: Double, direction: Double) -> Double {
+        var added = 0.0
+        let taken = snowballs.plough(fromX: fromX, toX: toX, direction: direction,
+                                     isGround: SettledSnow.isGround(surface:))
+        for ball in taken {
+            settled.shatter(centre: ball.position, radius: ball.radius,
+                            push: SIMD2(direction * ToySystem.ploughSpeed * 0.8, 40))
+            added += .pi * ball.radius * ball.radius * 0.5
+        }
+        if !taken.isEmpty, snowballs.isEmpty { setCatchesPointer(false) }
+        let low = min(fromX, toX), high = max(fromX, toX)
+        presents.removeAll { present in
+            guard present.host == nil, present.landedAt != nil,
+                  present.position.x >= low - 20, present.position.x <= high else { return false }
+            settled.shatter(centre: SIMD2(present.position.x, present.position.y + 8), radius: 10,
+                            push: SIMD2(direction * ToySystem.ploughSpeed * 0.8, 40))
+            return true
+        }
+        return added
     }
 
     /// Holding Option and sweeping the pointer through the drift starts a snowball there.

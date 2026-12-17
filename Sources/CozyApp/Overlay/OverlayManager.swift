@@ -451,7 +451,9 @@ final class OverlayManager {
         WeatherService.shared.active = settings.snowEnabled && settings.weather == .live
         toys.showTree = current.showTree
         toys.showGift = current.showGift
-        toys.showSanta = current.showSanta && current.enabled
+        // Santa drops by only while it snows (owner, 17 Dec 2026); Call Santa still brings him any time.
+        let snowing = current.enabled && current.precipitation == .snow
+        toys.showSanta = current.showSanta && snowing
         toys.frequentSanta = current.christmasDay
         extras.showStockings = current.showStockings
         extras.showSeasonPictures = current.showSeasonPictures
@@ -477,7 +479,7 @@ final class OverlayManager {
         toys.behindWindows = current.behindWindows
         toys.lightShow = settings.lightShow
         play.foxEnabled = settings.foxEnabled
-        play.santaVisits = current.showSanta && current.enabled
+        play.santaVisits = current.showSanta && snowing
         play.throwEnabled = settings.throwEnabled
         play.snowblowerEnabled = settings.snowblowerEnabled
         play.iciclesEnabled = settings.iciclesEnabled && current.precipitation == .snow

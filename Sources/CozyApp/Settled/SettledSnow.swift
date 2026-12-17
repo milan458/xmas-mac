@@ -463,6 +463,23 @@ final class SettledSnow {
         lastChunkStep = CACurrentMediaTime()
     }
 
+    /// A snowball breaking apart (the plough reached it): clumps and crumbs burst out of it, most of
+    /// them forward and up.
+    func shatter(centre: SIMD2<Double>, radius: Double, push: SIMD2<Double>) {
+        let count = min(46, 8 + Int(radius))
+        for _ in 0..<count {
+            let angle = Double.random(in: 0..<(2 * .pi), using: &rng)
+            let offset = SIMD2(cos(angle), sin(angle)) * radius * Double.random(in: 0.2...0.95, using: &rng)
+            let speed = Double.random(in: 50...200, using: &rng)
+            let velocity = push + SIMD2(cos(angle) * speed, abs(sin(angle)) * speed + 60)
+            let big = Float.random(in: 0..<1, using: &rng) < 0.6
+            chunkSystem.add(SnowChunk(position: centre + offset, velocity: velocity,
+                                      radius: big ? Float.random(in: 2.5...5.5, using: &rng) : Float.random(in: 0.8...1.6, using: &rng),
+                                      seed: Float.random(in: 0..<1, using: &rng), volume: big ? 6 : 0, source: nil))
+        }
+        lastChunkStep = CACurrentMediaTime()
+    }
+
     // MARK: The pointer
 
     /// The pointer moving from `from` to `to` (global points) plays with the settled snow: where it

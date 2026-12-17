@@ -403,6 +403,16 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] 1 to 24 December: the menu bar icon has a small dot. Open the panel: the dot goes and stays
       gone until tomorrow. Advent surprise off: no dot.
 
+## 12n. Fixes in 1.3.1
+
+- [ ] Send the fox (⌃⌥⌘F) with a snowman on the far side: it trots in and reaches it within about 6 seconds.
+- [ ] Mac without a notch: the stockings hang from the top edge of the screen (macOS 26) or right under the
+      menu bar (macOS 15 and earlier), with no gap. Notched Mac: unchanged, under the notch.
+- [ ] Build a snowman, then plough (⌃⌥⌘P): when the blade reaches it the bottom ball bursts into snow and
+      the head and middle topple forward, then burst too as the blade reaches them. Santa's presents lying
+      in the drift are swept away. A snowman or present on a window top stays.
+- [ ] Weather Rain (or Seasons outside winter) with Santa on: he doesn't come by himself; Call Santa still works.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

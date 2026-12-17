@@ -96,6 +96,46 @@ final class SnowballTests: XCTestCase {
         XCTAssertGreaterThan(top.position.y, system.balls[1].position.y)
     }
 
+    func testThePloughBreaksUpASnowmanAndTakesEveryPiece() {
+        var system = SnowballSystem()
+        system.add(at: SIMD2(300, 40), radius: 34, seed: 0)
+        system.add(at: SIMD2(303, 160), radius: 25, seed: 0.3)
+        system.add(at: SIMD2(298, 260), radius: 18, seed: 0.6)
+        var collected: Float = 0
+        run(&system, seconds: 2, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(system.snowmen.count, 1)
+
+        // The blade sweeps right at the plough's speed; whatever it reaches is taken.
+        var blade = 0.0
+        var taken: [Snowball] = []
+        for _ in 0..<(60 * 6) {
+            let next = blade + 170.0 / 60
+            let hit = system.plough(fromX: blade, toX: next, direction: 1, isGround: { $0 < 0 })
+            if taken.isEmpty, !hit.isEmpty {
+                // The first hit is the bottom ball alone: the rest topple, so it is no snowman any more.
+                XCTAssertEqual(hit.count, 1)
+                XCTAssertEqual(hit[0].radius, 34, accuracy: 1)
+                XCTAssertTrue(system.snowmen.isEmpty)
+                XCTAssertTrue(system.balls.allSatisfy { $0.support == nil })
+            }
+            taken += hit
+            blade = next
+            run(&system, seconds: 1.0 / 60, surfaces: [ground], collected: &collected)
+        }
+        XCTAssertEqual(taken.count, 3)
+        XCTAssertTrue(system.isEmpty)
+    }
+
+    func testThePloughLeavesBallsOnWindowsAlone() {
+        var system = SnowballSystem()
+        system.add(at: SIMD2(150, 440), radius: 20, seed: 0)
+        var collected: Float = 0
+        run(&system, seconds: 2, surfaces: [ground, window], collected: &collected)
+        XCTAssertEqual(system.balls.first?.support, .surface(7))
+        XCTAssertTrue(system.plough(fromX: 0, toX: 1000, direction: 1, isGround: { $0 < 0 }).isEmpty)
+        XCTAssertEqual(system.balls.count, 1)
+    }
+
     func testBallsFallingOffTheScreenAreRemoved() {
         var system = SnowballSystem()
         system.add(at: SIMD2(5000, 300), radius: 10, seed: 0)

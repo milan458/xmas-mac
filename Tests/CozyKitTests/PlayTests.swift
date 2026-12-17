@@ -38,6 +38,18 @@ final class PlayTests: XCTestCase {
         XCTAssertEqual(events, [.grabbedScarf, .escaped(withScarf: true)])
     }
 
+    func testFoxReachesTheSnowmanQuickly() {
+        // A wide screen: the snowman far from where the fox comes in.
+        var fox = FoxRun(targetX: 200, screenMinX: 0, screenMaxX: 3000)
+        var time = 0.0
+        while fox.phase == .sneaking, time < 30 {
+            _ = fox.step(dt: 1.0 / 60, targetX: 200)
+            time += 1.0 / 60
+        }
+        XCTAssertLessThanOrEqual(time, FoxRun.maxSneakTime + 0.1)
+        XCTAssertGreaterThanOrEqual(fox.sneakPace, FoxRun.sneakSpeed)
+    }
+
     func testHitFoxDropsTheScarf() {
         var fox = FoxRun(targetX: 300, screenMinX: 0, screenMaxX: 1000)
         while fox.step(dt: 1.0 / 60, targetX: 300) != .grabbedScarf {}

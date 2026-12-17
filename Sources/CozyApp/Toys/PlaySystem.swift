@@ -744,7 +744,7 @@ final class PlaySystem {
                 case .sneaking, .fleeing: moving = true
                 default: moving = false
                 }
-                let bob = moving ? Float(abs(sin(now * (run.phase == .sneaking ? 9 : 18)))) * 2.5 : 0
+                let bob = moving ? Float(abs(sin(now * (run.phase == .sneaking ? 14 : 18)))) * 2.5 : 0
                 let base = local(SIMD2(run.x, groundY))
                 sprites.add(SpriteInstance(center: SIMD2(base.x, base.y + 2), size: SIMD2(s.x * 0.85, 7), mode: .shadow,
                                            color: SIMD4(0, 0, 0, 0.35)))

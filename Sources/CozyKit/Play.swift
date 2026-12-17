@@ -86,7 +86,10 @@ public struct FoxRun: Equatable {
         case escaped(withScarf: Bool)
     }
 
-    public static let sneakSpeed: Double = 75
+    /// It sneaks in at least this fast, and faster on a wide screen: it reaches the snowman within
+    /// `maxSneakTime` seconds (owner, 17 Dec 2026: it was too slow at 75).
+    public static let sneakSpeed: Double = 170
+    public static let maxSneakTime: Double = 6
     public static let fleeSpeed: Double = 340
     public static let gloatTime: Double = 1.6
     public static let tumbleTime: Double = 1.2
@@ -100,6 +103,8 @@ public struct FoxRun: Equatable {
     public private(set) var direction: Double
     /// Where it came in, and leaves.
     public let exitX: Double
+    /// Its sneaking speed for this run, points per second.
+    public let sneakPace: Double
 
     /// Starts just off screen on the side of `screenMinX...screenMaxX` farther from `targetX`.
     public init(targetX: Double, screenMinX: Double, screenMaxX: Double) {
@@ -107,6 +112,8 @@ public struct FoxRun: Equatable {
         exitX = fromLeft ? screenMinX - 120 : screenMaxX + 120
         x = exitX
         direction = fromLeft ? 1 : -1
+        let distance = abs(targetX - FoxRun.reach * direction - exitX)
+        sneakPace = max(FoxRun.sneakSpeed, distance / FoxRun.maxSneakTime)
     }
 
     public var carryingScarf: Bool { phase == .fleeing(withScarf: true) }
@@ -125,7 +132,7 @@ public struct FoxRun: Equatable {
             if remaining <= 0 {
                 setPhase(.gloating)
             } else {
-                x += min(remaining, FoxRun.sneakSpeed * dt) * direction
+                x += min(remaining, sneakPace * dt) * direction
             }
         case .gloating:
             if phaseTime >= FoxRun.gloatTime {
