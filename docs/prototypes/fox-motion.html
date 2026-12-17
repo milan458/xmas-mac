@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>SkyDrift fox: motion prototype</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,Helvetica,Arial;background:#1d2430}
+canvas{display:block}
+#ui{position:fixed;left:16px;top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:calc(100% - 32px)}
+#ui button{font:13px -apple-system,Helvetica;background:rgba(255,255,255,.14);color:#eef3f8;border:1px solid rgba(255,255,255,.22);
+ border-radius:7px;padding:6px 11px;cursor:pointer}
+#ui button.on{background:#e9852f;border-color:#e9852f;color:#fff}
+#ui label{color:#cfd9e4;font-size:13px;display:flex;align-items:center;gap:6px}
+#hint{position:fixed;left:16px;bottom:12px;color:#9fb0c2;font-size:13px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ui">
+ <button data-mode="wander" class="on">Wander</button>
+ <button data-mode="stand">Stand</button>
+ <button data-mode="sit">Sit</button>
+ <button data-mode="sleep">Sleep</button>
+ <button id="pounce">Pounce</button>
+ <label>Walk speed <input id="speed" type="range" min="30" max="200" value="80"></label>
+ <label><input id="slow" type="checkbox"> Slow motion</label>
+ <label><input id="bones" type="checkbox"> Show bones</label>
+</div>
+<div id="hint">Click the top of the window to send him there. Drag the window by its title bar: he rides along and his tail lags.
+ Move the pointer near him and he follows it with his head; flick it fast close by and he pounces.</div>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = Math.max(1, window.devicePixelRatio || 1);
+function resize() {
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+}
+resize(); addEventListener('resize', () => { resize(); win.y = Math.min(win.y, H - 120); });
+
+// ---------- helpers ----------
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t * t * (3 - 2 * t);
+const V = (x, y) => ({ x, y });
+const add = (a, b) => V(a.x + b.x, a.y + b.y), sub = (a, b) => V(a.x - b.x, a.y - b.y);
+const mul = (a, s) => V(a.x * s, a.y * s), len = a => Math.hypot(a.x, a.y);
+const vlerp = (a, b, t) => V(lerp(a.x, b.x, t), lerp(a.y, b.y, t));
+const rot = (a, r) => V(a.x * Math.cos(r) - a.y * Math.sin(r), a.x * Math.sin(r) + a.y * Math.cos(r));
+function approach(cur, target, rate, dt) { return cur + (target - cur) * (1 - Math.exp(-rate * dt)); }
+
+// ---------- the window he lives on ----------
+const win = { x: 0, y: 0, w: 760, h: 380 };
+win.x = Math.max(40, (W - win.w) / 2); win.y = Math.max(190, H * 0.36);
+let drag = null;
+
+// ---------- the fox ----------
+const S = 1.5;                     // drawing scale
+const fox = {
+  rx: 260,                         // x along the window top
+  facing: 1, turn: 1,              // turn animates through 0 when he turns round
+  speed: 0, targetX: null,
+  sit: 0, lie: 0,                  // pose weights (0..1)
+  crouch: 0,
+  phase: 0, walkAmt: 0,
+  look: 0, lookTarget: 0,
+  blink: 0, nextBlink: 2, ear: 0, nextEar: 3,
+  jump: null,                      // pounce
+  state: 'stand', stateTime: 0, behindFor: 0,
+};
+let mode = 'wander', wanderNext = 1.5, wanderPlan = 'stand';
+const pointer = { x: -999, y: -999, vx: 0, vy: 0, t: 0, inside: false };
+
+// Pose library: local coordinates, x forward, y down (negative is up), ground at y = 0.
+const POSES = {
+  stand: { hip: V(-38, -55), sh: V(34, -58), neck: V(17, -24), head: -0.05 },
+  sit:   { hip: V(-20, -21), sh: V(13, -70), neck: V(13, -24), head: 0.0 },
+  lie:   { hip: V(-32, -17), sh: V(30, -18), neck: V(20, -1),  head: 0.34 },
+};
+function pose() {
+  const a = POSES.stand, s = POSES.sit, l = POSES.lie;
+  const mix = (k) => { const st = vlerp(a[k], s[k], fox.sit); return vlerp(st, l[k], fox.lie); };
+  const p = { hip: mix('hip'), sh: mix('sh'), neck: mix('neck'),
+              head: lerp(lerp(a.head, s.head, fox.sit), l.head, fox.lie) };
+  // crouch before a pounce
+  p.hip = add(p.hip, V(-2 * fox.crouch, 18 * fox.crouch));
+  p.sh = add(p.sh, V(4 * fox.crouch, 22 * fox.crouch));
+  return p;
+}
+
+// Legs: [joint name, offset from it, upper, lower, bend (+1 knee forward), gait offset, near side]
+const LEGS = [
+  { at: 'hip', off: V(4, 6),  a: 25, b: 29, bend: 1,  gait: 0.00, near: false },
+  { at: 'sh',  off: V(-2, 8), a: 23, b: 26, bend: -1, gait: 0.25, near: false },
+  { at: 'hip', off: V(6, 6),  a: 25, b: 29, bend: 1,  gait: 0.50, near: true },
+  { at: 'sh',  off: V(0, 8),  a: 23, b: 26, bend: -1, gait: 0.75, near: true },
+];
+const STRIDE = 34, STANCE = 0.62, LIFT = 9;
+
+function footTarget(leg, joint, p) {
+  // Neutral standing spot, then the gait offset; sitting and lying tuck the feet.
+  let stand = V(joint.x + (leg.at === 'hip' ? -1 : 3), 0);
+  const sitFoot = leg.at === 'hip' ? V(p.hip.x + 24, 0) : V(joint.x + 2, 0);
+  const lieFoot = leg.at === 'hip' ? V(p.hip.x + 24, -2) : V(p.sh.x + 40, -3);
+  let base = vlerp(vlerp(stand, sitFoot, fox.sit), lieFoot, fox.lie);
+  const amt = fox.walkAmt * (1 - fox.sit) * (1 - fox.lie);
+  if (amt > 0.001) {
+    const phi = (fox.phase + leg.gait) % 1, st = STRIDE * amt;
+    let dx, dy = 0;
+    if (phi < STANCE) { const u = phi / STANCE; dx = st / 2 - u * st; }
+    else { const u = (phi - STANCE) / (1 - STANCE); dx = -st / 2 + ease(u) * st; dy = -LIFT * amt * Math.sin(Math.PI * u); }
+    base = add(base, V(dx, dy));
+  }
+  if (fox.jump) {
+    // In the air: front legs reach forward, hind legs trail.
+    const k = fox.jump.air;
+    base = vlerp(base, leg.at === 'hip' ? V(joint.x - 30, joint.y + 34) : V(joint.x + 34, joint.y + 22), k);
+  }
+  return base;
+}
+
+function ik(j, t, a, b, bend) {
+  let d = sub(t, j), dist = clamp(len(d), 0.01, a + b - 0.01);
+  const dir = Math.atan2(d.y, d.x);
+  const cosA = clamp((a * a + dist * dist - b * b) / (2 * a * dist), -1, 1);
+  const knee = add(j, mul(V(Math.cos(dir - bend * Math.acos(cosA)), Math.sin(dir - bend * Math.acos(cosA))), a));
+  const foot = add(j, mul(V(Math.cos(dir), Math.sin(dir)), dist));
+  return { knee, foot };
+}
+
+// ---------- tail: a chain of points that follows the body with lag ----------
+const TAIL_N = 8, TAIL_SEG = 10.5;
+const tail = { p: [] };
+const TAIL_REST = {
+  stand: [2.55, 2.68, 2.85, 3.0, 3.12, 3.25, 3.38, 3.5],
+  sit:   [1.7, 0.55, 0.1, 0.0, -0.03, -0.06, -0.1, -0.16],
+  lie:   [1.75, 0.6, 0.12, 0.02, 0.0, -0.04, -0.08, -0.12],
+};
+function tailBaseLocal(p) {
+  const u = norm(sub(p.sh, p.hip));
+  return add(p.hip, add(mul(u, -12), V(u.y * 6, -u.x * 6 - 4 - 9 * Math.max(fox.sit, fox.lie))));
+}
+function norm(a) { const l = len(a) || 1; return V(a.x / l, a.y / l); }
+
+// ---------- world transform ----------
+function rootWorld() { return V(win.x + fox.rx, win.y + (fox.jump ? fox.jump.y : 0)); }
+function toWorld(pt) { const r = rootWorld(); return V(r.x + pt.x * S * fox.turn, r.y + pt.y * S); }
+function toLocal(w) { const r = rootWorld(); return V((w.x - r.x) / (S * (fox.turn || 1e-3)), (w.y - r.y) / S); }
+
+// ---------- behaviour ----------
+function setMode(m) {
+  mode = m; fox.targetX = null; wanderNext = 1;
+  document.querySelectorAll('#ui [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+}
+document.querySelectorAll('#ui [data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+document.getElementById('pounce').onclick = () => startPounce(fox.rx + fox.facing * 150);
+
+function startPounce(toX) {
+  if (fox.jump || fox.lie > 0.3) return;
+  toX = clamp(toX, 60, win.w - 60);
+  fox.facing = Math.sign(toX - fox.rx) || fox.facing;
+  fox.jump = { t: -0.32, from: fox.rx, to: toX, dur: 0.55, y: 0, air: 0 };
+  fox.speed = 0; fox.targetX = null;
+}
+
+function wander(dt) {
+  wanderNext -= dt;
+  if (wanderNext > 0 || fox.targetX !== null || fox.jump) return;
+  const r = Math.random();
+  if (wanderPlan === 'sleep' && r < 0.6) { wanderPlan = 'sleep'; wanderNext = 4; return; }
+  if (r < 0.45) { wanderPlan = 'walk'; fox.targetX = 60 + Math.random() * (win.w - 120); }
+  else if (r < 0.7) { wanderPlan = 'sit'; wanderNext = 4 + Math.random() * 4; }
+  else if (r < 0.85) { wanderPlan = 'stand'; wanderNext = 2 + Math.random() * 2; }
+  else { wanderPlan = 'sleep'; wanderNext = 8 + Math.random() * 6; }
+}
+
+function update(dt, t) {
+  if (mode === 'wander') wander(dt);
+  const want = fox.jump ? 'stand' : fox.targetX !== null ? 'walk' : (mode === 'wander' ? wanderPlan : mode);
+
+  // Walking towards a target: speed up and slow down smoothly; stand up first.
+  const maxSpeed = +document.getElementById('speed').value;
+  let desired = 0;
+  if (fox.targetX !== null && fox.sit < 0.15 && fox.lie < 0.15) {
+    const d = fox.targetX - fox.rx;
+    if (Math.abs(d) < 3) { fox.targetX = null; if (mode === 'wander') { wanderPlan = Math.random() < 0.6 ? 'sit' : 'stand'; wanderNext = 3 + Math.random() * 4; } }
+    else {
+      const dir = Math.sign(d);
+      if (dir !== fox.facing && fox.speed < 5) fox.facing = dir;
+      if (dir === fox.facing) desired = Math.min(maxSpeed, Math.sqrt(2 * 160 * Math.abs(d)));
+    }
+  }
+  fox.speed = approach(fox.speed, desired, desired > fox.speed ? 3 : 6, dt);
+  if (fox.speed < 0.5 && desired === 0) fox.speed = 0;
+  fox.rx = clamp(fox.rx + fox.facing * fox.speed * dt, 50, win.w - 50);
+  fox.walkAmt = clamp(fox.speed / 22, 0, 1);
+  // The gait advances by distance walked, so planted feet never slide.
+  const st = STRIDE * Math.max(fox.walkAmt, 0.05) * S;
+  fox.phase = (fox.phase + fox.speed * dt * STANCE / st) % 1;
+
+  // Pose weights.
+  const sitT = want === 'sit' ? 1 : 0, lieT = want === 'sleep' ? 1 : 0;
+  fox.sit = approach(fox.sit, sitT, 4, dt);
+  fox.lie = approach(fox.lie, lieT, lieT ? 1.6 : 3.5, dt);
+
+  // Pounce: crouch, leap, land.
+  if (fox.jump) {
+    const j = fox.jump; j.t += dt;
+    if (j.t < 0) { fox.crouch = approach(fox.crouch, 1, 14, dt); }
+    else if (j.t < j.dur) {
+      const u = j.t / j.dur;
+      fox.rx = lerp(j.from, j.to, u); j.y = -Math.sin(Math.PI * u) * 70; j.air = Math.sin(Math.PI * Math.min(1, u * 1.3));
+      fox.crouch = approach(fox.crouch, 0, 18, dt);
+    } else if (j.t < j.dur + 0.18) { j.y = 0; j.air = 0; fox.crouch = 0.7 * (1 - (j.t - j.dur) / 0.18); }
+    else { fox.jump = null; fox.crouch = 0; if (mode === 'wander') { wanderPlan = 'sit'; wanderNext = 3; } }
+  }
+
+  // Turning round animates through zero width, like a quick turn of the body.
+  fox.turn = approach(fox.turn, fox.facing, 14, dt);
+
+  // Look at the pointer when it is in front and near; turn round if it stays behind him.
+  const p = pose(), headW = toWorld(add(p.sh, p.neck));
+  const dx = pointer.x - headW.x, dy = pointer.y - headW.y, near = Math.hypot(dx, dy) < 420 && pointer.inside;
+  fox.lookTarget = 0;
+  if (near && fox.lie < 0.5) {
+    if (dx * fox.facing > -10) fox.lookTarget = clamp(Math.atan2(dy, Math.abs(dx)), -0.6, 0.5) - p.head * 0.5;
+    else if (fox.speed < 2 && !fox.jump) { fox.behindFor += dt; if (fox.behindFor > 0.7) { fox.facing = -fox.facing; fox.behindFor = 0; } }
+  } else fox.behindFor = 0;
+  fox.look = approach(fox.look, fox.lookTarget, 7, dt);
+
+  // A quick flick of the pointer close in front: pounce at it.
+  const flick = Math.hypot(pointer.vx, pointer.vy);
+  if (near && flick > 1400 && !fox.jump && fox.lie < 0.3 && Math.abs(dx) > 70 && Math.abs(dx) < 300 && dx * fox.facing > 0 && pointer.y < win.y + 4) {
+    startPounce(fox.rx + dx / 1); pointer.vx = pointer.vy = 0;
+  }
+
+  // Blinks and ear twitches.
+  fox.nextBlink -= dt; if (fox.nextBlink < 0) { fox.blink = 0.001; fox.nextBlink = 2 + Math.random() * 4; }
+  if (fox.blink > 0) { fox.blink += dt / 0.16; if (fox.blink > 1) fox.blink = 0; }
+  fox.nextEar -= dt; if (fox.nextEar < 0) { fox.ear = 0.001; fox.nextEar = 3 + Math.random() * 6; }
+  if (fox.ear > 0) { fox.ear += dt / 0.28; if (fox.ear > 1) fox.ear = 0; }
+
+  stepTail(dt, t, p);
+}
+
+function restAngles(t) {
+  const out = [];
+  for (let i = 0; i < TAIL_N; i++) {
+    let a = lerp(lerp(TAIL_REST.stand[i], TAIL_REST.sit[i], fox.sit), TAIL_REST.lie[i], fox.lie);
+    // A slow idle sway travelling down the tail, a swish with each stride, almost none asleep.
+    const awake = 1 - fox.lie;
+    a += awake * (0.07 + 0.05 * (1 - fox.sit)) * Math.sin(t * 1.6 - i * 0.55) * (i / TAIL_N);
+    a += fox.walkAmt * 0.12 * Math.sin(fox.phase * Math.PI * 4 - i * 0.6) * (i / TAIL_N);
+    if (fox.jump) a = lerp(a, 3.05 + 0.04 * i, fox.jump.air);   // streams out behind in a leap
+    out.push(a);
+  }
+  return out;
+}
+function stepTail(dt, t, p) {
+  // Each segment is a joint with a spring towards its rest angle, measured from the segment before
+  // it, so a bend travels down the tail like a whip. When the body speeds up, slows down or is
+  // carried on a dragged window, the push makes the tail lag and then swish back.
+  const base = toWorld(tailBaseLocal(p));
+  const rest = restAngles(t);
+  const sign = Math.sign(fox.turn || 1), L = TAIL_SEG * S;
+  if (!tail.th) {
+    tail.th = rest.slice(); tail.w = rest.map(() => 0);
+    tail.prevBase = base; tail.vel = V(0, 0); tail.acc = V(0, 0);
+  }
+  if (dt > 0) {
+    const vel = mul(sub(base, tail.prevBase), 1 / dt);
+    let acc = mul(sub(vel, tail.vel), 1 / dt);
+    const m = len(acc); if (m > 9000) acc = mul(acc, 9000 / m);
+    tail.acc = vlerp(tail.acc, acc, 0.5); tail.vel = vel; tail.prevBase = base;
+  }
+  const A = V(tail.acc.x * sign, tail.acc.y);          // in the fox's own frame
+  const steps = Math.max(1, Math.round(dt * 240)), h = dt / steps;
+  for (let s = 0; s < steps; s++) {
+    for (let i = 0; i < TAIL_N; i++) {
+      const want = i === 0 ? rest[0] : tail.th[i - 1] + (rest[i] - rest[i - 1]);
+      const k = lerp(320, 110, i / (TAIL_N - 1)), c = 2 * Math.sqrt(k) * 0.42;
+      const th = tail.th[i];
+      // Inertia, plus a little air lift: speeding up lifts the tail, stopping lets it flop and spring back.
+      const push = (0.55 * (Math.sin(th) * A.x - Math.cos(th) * A.y) - 0.5 * Math.cos(th) * A.x) / L * (0.5 + i / TAIL_N);
+      tail.w[i] += (k * (want - th) - c * tail.w[i] + push) * h;
+      tail.th[i] += tail.w[i] * h;
+    }
+  }
+  tail.p = [base];
+  for (let i = 0; i < TAIL_N; i++) tail.p.push(add(tail.p[i], mul(V(Math.cos(tail.th[i]) * sign, Math.sin(tail.th[i])), L)));
+}
+
+// ---------- drawing ----------
+const ORANGE = '#e7792f', ORANGE_D = '#c45a1e', ORANGE_L = '#f39a4d', CREAM = '#fbf5ec', DARK = '#33201a';
+
+function drawWindow() {
+  // Desktop.
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#3c5574'); bg.addColorStop(1, '#1b2635');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // Window with a title bar.
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.shadowOffsetY = 16;
+  roundRect(win.x, win.y, win.w, win.h, 11); g.fillStyle = '#f4f5f7'; g.fill();
+  g.restore();
+  g.save(); roundRect(win.x, win.y, win.w, win.h, 11); g.clip();
+  g.fillStyle = '#e6e8ec'; g.fillRect(win.x, win.y, win.w, 34);
+  g.fillStyle = '#d4d7dc'; g.fillRect(win.x, win.y + 34, win.w, 1);
+  [['#ff5f57', 0], ['#febc2e', 1], ['#28c840', 2]].forEach(([c, i]) => { g.fillStyle = c; g.beginPath(); g.arc(win.x + 20 + i * 20, win.y + 17, 6, 0, 7); g.fill(); });
+  g.fillStyle = '#6b7380'; g.font = '13px -apple-system,Helvetica'; g.textAlign = 'center';
+  g.fillText('Notes', win.x + win.w / 2, win.y + 21);
+  g.fillStyle = '#c9ced6';
+  for (let i = 0; i < 7; i++) g.fillRect(win.x + 40, win.y + 70 + i * 34, (win.w - 80) * (i % 3 === 2 ? 0.55 : 0.9), 10);
+  g.restore();
+}
+function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+function drawTail() {
+  const pts = tail.p.map(toLocal);
+  // A smooth centre line through the chain.
+  const c = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let s = 0; s < 6; s++) {
+      const u = s / 6, u2 = u * u, u3 = u2 * u;
+      c.push(V(0.5 * (2 * p1.x + (-p0.x + p2.x) * u + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * u2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * u3),
+               0.5 * (2 * p1.y + (-p0.y + p2.y) * u + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * u2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * u3)));
+    }
+  }
+  c.push(pts[pts.length - 1]);
+  const tw = 1 - 0.22 * Math.max(fox.sit, fox.lie);
+  const width = u => tw * (5 + 12 * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.78)) - 3 * Math.max(0, u - 0.9) * 10);
+  function outline(from, to) {
+    const L = [], R = [];
+    for (let i = from; i <= to; i++) {
+      const a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)];
+      const n = norm(V(-(b.y - a.y), b.x - a.x)), w = width(i / (c.length - 1));
+      L.push(add(c[i], mul(n, w))); R.push(add(c[i], mul(n, -w)));
+    }
+    g.beginPath(); g.moveTo(L[0].x, L[0].y);
+    L.forEach(p => g.lineTo(p.x, p.y));
+    const tip = c[to], tipDir = norm(sub(c[to], c[Math.max(0, to - 1)]));
+    if (to === c.length - 1) g.quadraticCurveTo(tip.x + tipDir.x * 9, tip.y + tipDir.y * 9, R[R.length - 1].x, R[R.length - 1].y);
+    for (let i = R.length - 1; i >= 0; i--) g.lineTo(R[i].x, R[i].y);
+    g.closePath();
+  }
+  const tipStart = Math.floor(c.length * 0.78);
+  g.save(); g.beginPath(); g.rect(-400, -400, 800, 400 + 1.5 - (fox.jump ? fox.jump.y / S : 0)); g.clip();
+  outline(0, c.length - 1);
+  const grad = g.createLinearGradient(c[0].x, c[0].y - 12, c[0].x, c[0].y + 12);
+  grad.addColorStop(0, ORANGE_L); grad.addColorStop(1, ORANGE_D);
+  g.fillStyle = ORANGE; g.fill();
+  outline(tipStart, c.length - 1); g.fillStyle = CREAM; g.fill();
+  g.restore();
+  return pts;
+}
+
+function drawLeg(leg, p, shade) {
+  const joint = add(p[leg.at], leg.off);
+  const t = footTarget(leg, joint, p);
+  const { knee, foot } = ik(joint, t, leg.a, leg.b, leg.bend);
+  const col = shade ? '#b85520' : ORANGE;
+  g.lineCap = 'round';
+  g.strokeStyle = col; g.lineWidth = 12; g.beginPath(); g.moveTo(joint.x, joint.y); g.lineTo(knee.x, knee.y); g.stroke();
+  // Lower leg: orange to dark "socks".
+  const mid = vlerp(knee, foot, 0.35);
+  g.lineWidth = 8.5; g.beginPath(); g.moveTo(knee.x, knee.y); g.lineTo(mid.x, mid.y); g.stroke();
+  g.strokeStyle = shade ? '#24150f' : DARK; g.beginPath(); g.moveTo(mid.x, mid.y); g.lineTo(foot.x, foot.y); g.stroke();
+  g.fillStyle = shade ? '#24150f' : DARK; g.beginPath(); g.ellipse(foot.x + 3, foot.y - 2.5, 6, 3.6, 0, 0, 7); g.fill();
+  return { joint, knee, foot };
+}
+
+function drawBody(p, t) {
+  const H0 = p.hip, S0 = p.sh, u = norm(sub(S0, H0)), n = V(u.y, -u.x), L = len(sub(S0, H0));
+  const breath = 1 + (0.025 + 0.03 * fox.lie) * Math.sin(t * (fox.lie > 0.5 ? 1.7 : 2.6));
+  const P = (a, b) => add(H0, add(mul(u, a), mul(n, b * breath)));
+  g.beginPath();
+  let q = P(L + 6, 17); g.moveTo(q.x, q.y);
+  let c1 = P(L * 0.6, 12), c2 = P(L * 0.3, 14), e = P(-6, 17); g.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
+  c1 = P(-24, 16); c2 = P(-26, -8); e = P(-8, -15); g.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
+  c1 = P(L * 0.35, -14); c2 = P(L * 0.75, -16); e = P(L + 12, -9); g.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
+  c1 = P(L + 22, -2); c2 = P(L + 18, 14); e = P(L + 6, 17); g.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
+  const grad = g.createLinearGradient(P(L / 2, 16).x, P(L / 2, 16).y, P(L / 2, -16).x, P(L / 2, -16).y);
+  grad.addColorStop(0, ORANGE_L); grad.addColorStop(0.7, ORANGE); grad.addColorStop(1, ORANGE_D);
+  g.fillStyle = grad; g.fill();
+  // Sitting or curled up, the folded hind leg shows as a round haunch.
+  const haunch = Math.max(fox.sit, fox.lie * 0.85);
+  if (haunch > 0.01) {
+    g.save(); g.globalAlpha = Math.min(1, haunch * 1.3);
+    const hc = add(H0, V(4, -3));
+    const hg = g.createRadialGradient(hc.x - 6, hc.y - 8, 2, hc.x, hc.y, 24);
+    hg.addColorStop(0, ORANGE_L); hg.addColorStop(1, ORANGE_D);
+    g.beginPath(); g.ellipse(hc.x, hc.y, 22, 18 + 2 * fox.sit, -0.25 * fox.sit, 0, 7); g.fillStyle = hg; g.fill();
+    g.restore();
+  }
+  // Cream chest and belly line.
+  g.beginPath();
+  q = P(L + 16, 4); g.moveTo(q.x, q.y);
+  c1 = P(L + 18, -10); c2 = P(L * 0.8, -16); e = P(L * 0.55, -14); g.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
+  c1 = P(L * 0.75, -9); c2 = P(L + 2, -4); e = P(L + 8, 8); g.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, e.x, e.y);
+  g.fillStyle = CREAM; g.fill();
+}
+
+function drawHead(p, t) {
+  const pivot = add(p.sh, p.neck);
+  // Neck.
+  const n0 = add(p.sh, V(2, -6)), w = 11;
+  g.beginPath();
+  g.moveTo(n0.x - w, n0.y + 4); g.quadraticCurveTo(pivot.x - 12, pivot.y + 2, pivot.x - 6, pivot.y - 10);
+  g.lineTo(pivot.x + 10, pivot.y + 6); g.quadraticCurveTo(n0.x + 16, n0.y + 4, n0.x + w + 6, n0.y + 10); g.closePath();
+  g.fillStyle = ORANGE; g.fill();
+  g.beginPath(); g.moveTo(n0.x + 4, n0.y + 10); g.quadraticCurveTo(pivot.x + 8, pivot.y + 12, pivot.x + 12, pivot.y + 4);
+  g.lineTo(n0.x + 18, n0.y + 8); g.closePath(); g.fillStyle = CREAM; g.fill();
+
+  const bob = fox.walkAmt * 1.2 * Math.sin(fox.phase * Math.PI * 4 + 0.6);
+  g.save();
+  g.translate(pivot.x, pivot.y + bob);
+  g.rotate(p.head + fox.look + 0.05 * Math.sin(t * 0.7) * (1 - fox.walkAmt));
+  const asleep = fox.lie > 0.6;
+  // Far ear, then skull, near ear.
+  const earT = (fox.ear > 0 ? Math.sin(fox.ear * Math.PI * 2) * 0.35 : 0) - 0.45 * fox.lie;
+  const earFar = -0.32 - 0.45 * fox.lie;
+  ear(-9, -15, earFar, true);
+  g.beginPath(); g.ellipse(6, -4, 19, 16, 0, 0, 7); g.fillStyle = ORANGE; g.fill();
+  // Snout.
+  g.beginPath(); g.moveTo(14, -15); g.quadraticCurveTo(32, -9, 45, -2); g.quadraticCurveTo(47, 3, 40, 5);
+  g.quadraticCurveTo(24, 9, 10, 9); g.closePath(); g.fillStyle = ORANGE; g.fill();
+  // Cream cheek and jaw.
+  g.beginPath(); g.moveTo(-6, 2); g.quadraticCurveTo(10, 4, 22, 0); g.quadraticCurveTo(34, 0, 41, 4);
+  g.quadraticCurveTo(26, 12, 8, 13); g.quadraticCurveTo(-4, 12, -6, 2); g.fillStyle = CREAM; g.fill();
+  // Nose and mouth.
+  g.beginPath(); g.ellipse(44.5, -1.5, 4, 3.2, 0.2, 0, 7); g.fillStyle = '#1b120e'; g.fill();
+  g.strokeStyle = '#3a2418'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(41, 4.5); g.quadraticCurveTo(34, 7.5, 27, 6); g.stroke();
+  // Eye with lid.
+  const lid = asleep ? 1 : fox.blink > 0 ? Math.sin(fox.blink * Math.PI) : 0;
+  if (lid > 0.85) {
+    g.strokeStyle = '#2a1a12'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(14, -7); g.quadraticCurveTo(19.5, -4, 25, -7.5); g.stroke();
+  } else {
+    g.save(); g.beginPath(); g.ellipse(19.5, -8, 5.2, 3.6, -0.15, 0, 7); g.clip();
+    g.fillStyle = '#2a1a12'; g.fillRect(12, -14, 16, 12);
+    g.fillStyle = '#7a4a1e'; g.beginPath(); g.arc(20.5, -8, 2.6, 0, 7); g.fill();
+    g.fillStyle = '#120b08'; g.beginPath(); g.arc(20.8, -8, 1.5, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(21.8, -9.3, 0.9, 0, 7); g.fill();
+    g.fillStyle = ORANGE; g.fillRect(12, -14, 16, 7.4 * lid + 0.4);
+    g.restore();
+  }
+  ear(-1, -16, -0.12 + earT, false);
+  g.restore();
+  if (asleep) {
+    const r = toLocal(toWorld(pivot));
+    g.fillStyle = 'rgba(200,215,235,.8)'; g.font = 'bold 13px -apple-system,Helvetica';
+    for (let i = 0; i < 3; i++) {
+      const k = (t * 0.35 + i / 3) % 1;
+      g.save(); g.globalAlpha = Math.sin(Math.PI * k) * fox.lie; g.translate(r.x + 10 + k * 18, r.y - 26 - k * 30);
+      g.scale(fox.turn < 0 ? -1 : 1, 1); g.fillText('z', 0, 0); g.restore();
+    }
+  }
+  function ear(x, y, a, far) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.beginPath(); g.moveTo(-8, 4); g.lineTo(-1, -26); g.lineTo(9, 3); g.closePath();
+    g.fillStyle = far ? ORANGE_D : ORANGE; g.fill();
+    g.beginPath(); g.moveTo(-4, 1); g.lineTo(-1, -18); g.lineTo(5, 1); g.closePath(); g.fillStyle = far ? '#24150f' : DARK; g.fill();
+    g.beginPath(); g.moveTo(-3.6, -16); g.lineTo(-1, -26); g.lineTo(1.6, -16); g.closePath(); g.fillStyle = '#24150f'; g.fill();
+    g.restore();
+  }
+}
+
+let showBones = false;
+function drawFox(t) {
+  const p = pose();
+  const r = rootWorld();
+  // Shadow on the window top.
+  g.fillStyle = 'rgba(0,0,0,.18)';
+  const shrink = fox.jump ? 1 + fox.jump.y / 140 : 1;
+  g.beginPath(); g.ellipse(r.x, win.y + 1, 62 * S * Math.abs(fox.turn) * shrink + 6, 4.5, 0, 0, 7); g.fill();
+
+  g.save();
+  g.translate(r.x, r.y);
+  g.scale(S * (Math.abs(fox.turn) < 0.08 ? 0.08 * Math.sign(fox.turn || 1) : fox.turn), S);
+  const bob = fox.walkAmt * 1.6 * Math.sin(fox.phase * Math.PI * 4) * (1 - fox.sit);
+  const bp = { ...p, hip: add(p.hip, V(0, -Math.abs(bob))), sh: add(p.sh, V(0, -Math.abs(bob))) };
+  const legs = [];
+  legs.push(drawLeg(LEGS[0], bp, true), drawLeg(LEGS[1], bp, true));
+  const tailFront = fox.sit + fox.lie > 0.5;
+  let tailPts = tailFront ? null : drawTail();
+  drawBody(bp, t);
+  legs.push(drawLeg(LEGS[2], bp, false), drawLeg(LEGS[3], bp, false));
+  if (tailFront) tailPts = drawTail();     // wraps round the paws
+  drawHead(bp, t);
+  if (showBones) {
+    g.strokeStyle = '#38e1ff'; g.fillStyle = '#38e1ff'; g.lineWidth = 1;
+    const dot = q => { g.beginPath(); g.arc(q.x, q.y, 1.8, 0, 7); g.fill(); };
+    g.beginPath(); g.moveTo(bp.hip.x, bp.hip.y); g.lineTo(bp.sh.x, bp.sh.y); g.lineTo(bp.sh.x + bp.neck.x, bp.sh.y + bp.neck.y); g.stroke();
+    legs.forEach(l => { g.beginPath(); g.moveTo(l.joint.x, l.joint.y); g.lineTo(l.knee.x, l.knee.y); g.lineTo(l.foot.x, l.foot.y); g.stroke(); dot(l.joint); dot(l.knee); dot(l.foot); });
+    g.beginPath(); tailPts.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke(); tailPts.forEach(dot);
+  }
+  g.restore();
+}
+
+// ---------- input ----------
+cv.addEventListener('pointermove', e => {
+  const now = performance.now() / 1000, dt = Math.max(0.008, now - pointer.t);
+  pointer.vx = approach(pointer.vx, (e.clientX - pointer.x) / dt, 18, dt);
+  pointer.vy = approach(pointer.vy, (e.clientY - pointer.y) / dt, 18, dt);
+  pointer.x = e.clientX; pointer.y = e.clientY; pointer.t = now; pointer.inside = true;
+  if (drag) { win.x = clamp(e.clientX - drag.dx, -win.w + 120, W - 120); win.y = clamp(e.clientY - drag.dy, 200, H - 60); }
+});
+cv.addEventListener('pointerleave', () => pointer.inside = false);
+cv.addEventListener('pointerdown', e => {
+  const x = e.clientX, y = e.clientY;
+  if (x > win.x && x < win.x + win.w && y > win.y && y < win.y + 34) { drag = { dx: x - win.x, dy: y - win.y }; cv.setPointerCapture(e.pointerId); return; }
+  if (x > win.x && x < win.x + win.w && y > win.y - 150 && y < win.y + 6 && !fox.jump) {
+    if (mode !== 'wander') setMode('stand');
+    fox.targetX = clamp(x - win.x, 50, win.w - 50);
+  }
+});
+cv.addEventListener('pointerup', () => drag = null);
+document.getElementById('bones').onchange = e => showBones = e.target.checked;
+
+// ---------- loop ----------
+let last = performance.now() / 1000, clock = 0;
+window.__pause = false;
+function frame() {
+  if (window.__pause) { requestAnimationFrame(frame); return; }
+  const now = performance.now() / 1000;
+  let dt = Math.min(0.05, now - last); last = now;
+  if (document.getElementById('slow').checked) dt *= 0.25;
+  clock += dt;
+  pointer.vx *= Math.pow(0.02, dt); pointer.vy *= Math.pow(0.02, dt);
+  update(dt, clock);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawWindow();
+  drawFox(clock);
+  requestAnimationFrame(frame);
+}
+// For screenshots: ?t=seconds&mode=walk etc. runs the clock forward without a display.
+window.__step = (secs, m) => { if (m) setMode(m); for (let i = 0; i < secs * 60; i++) { clock += 1 / 60; update(1 / 60, clock); } g.setTransform(DPR, 0, 0, DPR, 0, 0); drawWindow(); drawFox(clock); };
+window.__fox = fox; window.__win = win; window.__setMode = setMode;
+requestAnimationFrame(frame);
+</script>
+</body></html>
