@@ -350,6 +350,13 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Sparkle (Check for Updates…), Open at login and the Control-Option-Command shortcuts work the same with the
       Dock icon on and off.
 
+## 12i. Cost readout (1.2)
+
+- [ ] Settings > General shows "What SkyDrift costs right now" with CPU, MB, fps and flakes. It changes every
+      couple of seconds, and its CPU is close to Activity Monitor's % CPU for SkyDrift (within a point or so).
+- [ ] Blizzard: more flakes and more CPU than Light. Snow off: 0 fps and 0 flakes after a few seconds.
+- [ ] On battery the fps reads 30. Copy Diagnostics includes the "Cost" line.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

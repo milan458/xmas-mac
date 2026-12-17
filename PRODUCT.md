@@ -58,7 +58,7 @@ visitors play with fake windows in the browser.
   https://dodo.pe/skydrift-2-macs and https://dodo.pe/skydrift-family (test mode today).
 - Distribution: direct download, signed and notarised DMG; not the Mac App Store. Mac only.
 - Undecided: refund policy (not mentioned anywhere on the site until decided), Intel support (build is universal), app icon.
-- No performance figures are measured yet (docs/performance.md); do not publish CPU numbers.
+- Publish only performance numbers recorded in docs/performance.md (change plan, 2.5); none are recorded yet.
 
 ## Brand Commitments
 

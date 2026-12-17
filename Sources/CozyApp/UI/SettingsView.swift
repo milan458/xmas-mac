@@ -33,6 +33,7 @@ struct SettingsView: View {
 
 struct GeneralSettings: View {
     @ObservedObject var settings: AppSettings
+    @ObservedObject private var cost = CostMonitor.shared
     @ObservedObject private var updater = Updater.shared
     @State private var openAtLogin = LoginItem.isEnabled
     @State private var loginError: String?
@@ -46,6 +47,15 @@ struct GeneralSettings: View {
                         Text("Off, SkyDrift lives only in the menu bar. Open its window from the menu bar icon.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("What SkyDrift costs right now")
+                    Text(cost.line)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                    Text("CPU is a share of one core, averaged over 10 seconds. Activity Monitor shows the same.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Toggle("Open at login", isOn: $openAtLogin)
                     .onChange(of: openAtLogin) { _, enabled in
