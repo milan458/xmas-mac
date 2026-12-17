@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.3.0</title>
+      <pubDate>Thu, 17 Dec 2026 10:53:01 GMT</pubDate>
+      <sparkle:version>19</sparkle:version>
+      <sparkle:shortVersionString>1.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.3</h2><ul><li>A Toys page in SkyDrift&#x27;s window: every toy as a picture tile, to play now or keep on your desktop.</li><li>Home has a painted scene and an optional tour that lets you try the weather, a snowman and the plough.</li><li>Snow only when you step away: it starts after a few minutes without the keyboard or mouse and clears when you&#x27;re back.</li><li>A focus timer: 25 minutes with a clear screen, then a five-minute flurry for your break. Control-Option-Command-O.</li><li>Keep the front window clear: no snow settles on the window you&#x27;re working in.</li><li>Shortcuts and Siri: turn snow on or off, set the weather or the snowfall, call Santa and the other toys, start the focus timer.</li><li>A Focus filter: let the snow rest while Do Not Disturb or any Focus is on.</li><li>skydrift:// links for Raycast, Alfred and scripts, such as skydrift://snow/off or skydrift://santa.</li><li>Give the keyboard shortcuts other letters, or turn some off, in Settings &gt; Toys.</li><li>Fog and thunder: soft banks of fog along the bottom of the screen, and lightning now and then with thunder if sound is on. Live weather brings them when the forecast does.</li><li>Weather presets in the panel: Quiet night, Blizzard, Spring rain, Summer storm and Golden autumn set the weather, snowfall, sound and a desktop scene in one click.</li><li>The snowfall slider goes past Blizzard to Whiteout.</li><li>The campfire now sits on the Dock when the Dock is at the bottom of the screen.</li><li>Drift until Christmas: from 1 December the drift along the bottom grows a little deeper each day, with a small marker counting down to the 25th.</li><li>A dot on the menu bar icon tells you the day&#x27;s advent surprise is out; opening the panel clears it.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.3.0.dmg" length="47276158" type="application/octet-stream" sparkle:edSignature="kFzR2D24EzbUosX//kyoe4l2DBB7PH/kA/1z28RlmNPc2IxY+vrtffgMGQeAGxBR+2Jw9+2xK7Y0grgXINcSBw=="/>
+    </item>
+    <item>
       <title>Version 1.2.1</title>
       <pubDate>Thu, 17 Dec 2026 08:47:31 GMT</pubDate>
       <sparkle:version>18</sparkle:version>
