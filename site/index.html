@@ -14,7 +14,7 @@
 <meta property="og:description" content="Snow that settles on your windows and Dock, rain, live weather and the seasons, for your Mac. $9.99 once, for 2 Macs.">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image" content="https://skydriftmac.app/assets/img/og.jpg?v=2">
+<meta property="og:image" content="https://skydriftmac.app/assets/img/og.jpg?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/img/scenes/winter_village-1920.webp" media="(min-width: 821px)">
@@ -37,7 +37,7 @@
    "name": "Inertia Projects",
    "url": "https://skydriftmac.app/",
    "email": "business@inertiaprojects.info",
-   "logo": "https://skydriftmac.app/assets/img/og.jpg?v=2"
+   "logo": "https://skydriftmac.app/assets/img/og.jpg?v=3"
   },
   {
    "@type": "WebSite",
@@ -71,7 +71,7 @@
    "applicationCategory": "LifestyleApplication",
    "operatingSystem": "macOS 14 Sonoma or later",
    "downloadUrl": "https://skydriftmac.app/download",
-   "image": "https://skydriftmac.app/assets/img/og.jpg?v=2",
+   "image": "https://skydriftmac.app/assets/img/og.jpg?v=3",
    "publisher": {
     "@id": "https://skydriftmac.app/#org"
    },
@@ -175,6 +175,7 @@
         <!-- The film: a one-minute cut of real recordings; the dialog below holds it. -->
         <button class="film-btn" type="button" id="film-open" aria-haspopup="dialog"><span class="film-thumb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 7.2v9.6l7.6-4.8z"/></svg></span><span class="film-label">Watch it snow</span><span class="film-len">1:41</span></button>
         <p class="buy-fine">macOS 14 or later · <b>Notarised by Apple</b></p>
+        <p class="buy-fine scenes-line"><a href="/screen-saver-and-wallpapers/">12 painted scenes included</a>, as wallpaper and screen saver</p>
       </div>
     </div>
 
@@ -230,30 +231,35 @@
   <section class="season" id="snow" data-sky="winter_square" data-kind="snow">
     <div class="season-head">
       <h2>Snow that lands.</h2>
-      <p>Most snow apps scatter dots over the screen. SkyDrift's snow piles up on edges and falls off them, like it would on a real window ledge. These cards are ledges too: watch them collect it.</p>
+      <p>SkyDrift's snow piles up on window tops and the Dock and falls off them, like it would on a real ledge, with no Accessibility or Screen Recording permission. These cards are ledges too: watch them collect it.</p>
     </div>
-    <div class="cards">
+    <div class="cards cards-snow">
+      <article class="glass card card-plough" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h13l3-4h2M5 19a2 2 0 1 0 0-.1M13 19a2 2 0 1 0 0-.1M6 12V8h6l2 4"/></svg> Clearing</p>
+        <h3>The plough comes through</h3>
+        <p>A little plough drives along the bottom of the screen and pushes the drift into a mound.</p>
+        <img src="assets/img/toys/plough.webp" alt="" loading="lazy">
+      </article>
+      <article class="glass card" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l6 15 2.2-6.2L19.5 9.6z"/><path d="M15 17l1.5 2.5M18 15l2.5 1M13.5 20l.5 2"/></svg> Brushing</p>
+        <h3>Sweep it off with the pointer</h3>
+        <p>Run the pointer along a window top or the Dock and the snow tumbles off where you pass. A quick sweep kicks up the drift.</p>
+      </article>
+      <article class="glass card" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v9H4zM18 10l3-2M18 14l3 2M8 4l1 3M13 4l-1 3"/></svg> Shaking</p>
+        <h3>Drag it, then shake it off</h3>
+        <p>Drag a window slowly and its snow rides along. Shake it and the pile breaks into clumps that land on whatever is underneath.</p>
+      </article>
       <article class="glass card" data-ledge>
         <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M5 17v3M19 17v3M6 14c2-2 4-2 6 0s4 2 6 0"/></svg> Settling</p>
         <h3>On every edge it can find</h3>
         <p>The top of each window, the Dock, and a drift along the bottom of the screen, a few points deep. Never on an edge another window covers.</p>
-      </article>
-      <article class="glass card" data-ledge>
-        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h12v9H4zM18 10l3-2M18 14l3 2M8 4l1 3M13 4l-1 3"/></svg> Shaking</p>
-        <h3>Flick a window, lose the pile</h3>
-        <p>Drag slowly and the snow rides along. Shake a window and it breaks into clumps that land on whatever is underneath.</p>
       </article>
       <article class="glass card card-man" data-ledge>
         <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><circle cx="12" cy="15.5" r="5.5"/></svg> Snowman</p>
         <h3>Roll, stack, done</h3>
         <p>Roll the pointer through a drift to grow a snowball. Stack three and a snowman stands up.</p>
         <div class="man-kit"><img src="assets/img/toys/hat.webp" alt="Top hat" loading="lazy"><img src="assets/img/toys/scarf.webp" alt="Knitted scarf" loading="lazy"></div>
-      </article>
-      <article class="glass card card-plough" data-ledge>
-        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h13l3-4h2M5 19a2 2 0 1 0 0-.1M13 19a2 2 0 1 0 0-.1M6 12V8h6l2 4"/></svg> Clearing</p>
-        <h3>The plough comes through</h3>
-        <p>A little plough drives along the bottom of the screen and pushes the drift into a mound.</p>
-        <img src="assets/img/toys/plough.webp" alt="" loading="lazy">
       </article>
       <figure class="glass card card-rec">
         <video muted loop playsinline autoplay preload="metadata" poster="/assets/media/clips/00-home-loop.jpg" aria-label="A snowman by the Dock and the fox trotting along the bottom of a Mac screen"><source src="/assets/media/clips/00-home-loop.mp4" type="video/mp4"></video>
@@ -278,6 +284,13 @@
         <li><img src="assets/img/toys/stocking_stripe.webp" alt="" loading="lazy"><b>Stockings</b><span>Hung from the notch</span></li>
       </ul>
     </div>
+    <!-- Stills from the film (assets/media/film.mp4): real recordings, not drawings. -->
+    <div class="cards toy-film">
+      <figure class="glass card film-tile" data-ledge><img src="assets/img/film/santa-rope.webp" alt="Santa climbing down a rope over the northern lights on a Mac desktop" width="720" height="405" loading="lazy"><figcaption><h3>Santa on a rope</h3><p>He climbs down from the menu bar, leaves presents and switches the lights on.</p></figcaption></figure>
+      <figure class="glass card film-tile" data-ledge><img src="assets/img/film/snowball-fight.webp" alt="Two snowmen either side of a music window, with a gingerbread man between them" width="720" height="405" loading="lazy"><figcaption><h3>Snowball fight</h3><p>Two snowmen pelt each other across your windows.</p></figcaption></figure>
+      <figure class="glass card film-tile" data-ledge><img src="assets/img/film/gingerbread.webp" alt="A gingerbread man running through the snow drift under a window" width="720" height="405" loading="lazy"><figcaption><h3>Gingerbread man</h3><p>Goes for a walk along the drift.</p></figcaption></figure>
+      <figure class="glass card film-tile" data-ledge><img src="assets/img/film/fox.webp" alt="A red fox trotting along the snowy Dock" width="720" height="405" loading="lazy"><figcaption><h3>The fox</h3><p>Trots along the Dock and fetches the snowman a scarf.</p></figcaption></figure>
+    </div>
     <div class="cards cards-3">
       <article class="glass card num-card" data-ledge>
         <p class="num">24</p>
@@ -295,6 +308,26 @@
         <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11"/></svg> Bury, Frost, Lights</p>
         <h3>And a few bigger ones</h3>
         <p>Bury fills the screen with snow until a big plough digs you out. Frost covers the glass in fern crystals you scrape away. Lights hang a twinkling wire along each window.</p>
+      </article>
+    </div>
+    <div class="cards cards-2 toy-more">
+      <article class="glass card" data-ledge>
+        <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg> And the quieter ones</p>
+        <ul class="toy-list">
+          <li><b>Ice rink</b>The bottom of your Spotify or Music window freezes over, with skaters you can push with the pointer.</li>
+          <li><b>Icicles</b>They grow along the menu bar and window tops while you're away from your Mac.</li>
+          <li><b>Light show</b>The window lights run chases and pulses on a beat.</li>
+          <li><b>Music box</b>Jingle Bells, Deck the Halls, We Wish You a Merry Christmas and Silent Night. Stops for calls and full-screen video.</li>
+        </ul>
+      </article>
+      <article class="glass card num-card" data-ledge>
+        <p class="num">10</p>
+        <h3>Shortcuts, from any app</h3>
+        <p>Hold Control, Option and Command, then press a letter. No permission needed.</p>
+        <ul class="keys">
+          <li><kbd>S</kbd>Santa</li><li><kbd>F</kbd>Fox</li><li><kbd>P</kbd>Plough</li><li><kbd>D</kbd>Drive the plough</li><li><kbd>B</kbd>Snowman</li>
+          <li><kbd>G</kbd>Gingerbread</li><li><kbd>T</kbd>Snowball fight</li><li><kbd>L</kbd>Lights</li><li><kbd>M</kbd>Music</li><li><kbd>X</kbd>Snow</li>
+        </ul>
       </article>
     </div>
   </section>
@@ -345,6 +378,7 @@
   <!-- Manners. -->
   <section class="season" id="manners" data-sky="winter_lake" data-kind="snow">
     <div class="season-head"><h2>Polite, as a guest should be.</h2></div>
+    <!-- Slot for the measured cost (CHANGE_PLAN 1.9 step 5): fill only with figures recorded in docs/performance.md, e.g. "About N% of one core and N MB on an M1 at default snow". -->
     <div class="cards cards-3">
       <article class="glass card num-card"><p class="num">0</p><h3>Screen recording</h3><p>It reads where your windows are, which macOS allows without a permission prompt. It never asks to record your screen.</p></article>
       <article class="glass card num-card"><p class="num">30<small>fps</small></p><h3>On battery</h3><p>And in Low Power Mode. It pauses when hidden or asleep, and slows down with Reduce Motion.</p></article>
