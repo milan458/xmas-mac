@@ -15,7 +15,7 @@ buying it as a gift, and households buying for several Macs (Family Pack).
 
 ## Product Purpose
 
-SkyDrift is a Mac menu bar app that puts realistic snow and weather on a normal desktop. Snow falls over
+SkyDrift is a Mac app that lives in your menu bar, with a full window when you want it, and puts realistic snow and weather on a normal desktop. Snow falls over
 everything, settles on window tops and the Dock, and breaks off when a window is shaken or dragged. It
 comes with finished, photo-real toys (tree, lights, campfire with a real flame clip, snowballs and
 snowman, plough, gift, frost, bury-and-dig-out, stockings, advent surprises, Christmas folders), and

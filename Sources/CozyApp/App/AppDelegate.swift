@@ -6,8 +6,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var licenceWatch: AnyCancellable?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        // Menu bar only. The bundled app also sets LSUIElement; this covers `swift run`.
-        NSApp.setActivationPolicy(.accessory)
+        // A Dock icon and app menu unless "Show SkyDrift in the Dock" is off; then menu bar only, as
+        // before 1.2 (docs/CHANGE_PLAN.md, 2.3).
+        NSApp.setActivationPolicy(AppSettings.shared.showInDock ? .regular : .accessory)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -32,6 +33,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] active in self?.setRunning(active) }
+        // The first time only, the main window opens over the falling snow. Later launches (at login
+        // too) open nothing; the Dock icon or the panel opens it.
+        if MainWindow.neverShown, licence.runs {
+            DispatchQueue.main.async { MainWindow.shared.show() }
+        }
+    }
+
+    /// Clicking the Dock icon opens the main window. The snow's own windows are always "visible", so
+    /// that flag says nothing here.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if LicenceManager.shared.runs {
+            MainWindow.shared.show()
+        } else {
+            LicenceWindow.shared.show()
+        }
+        return false
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
     }
 
     private func setRunning(_ running: Bool) {

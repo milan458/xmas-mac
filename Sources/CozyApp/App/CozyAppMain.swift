@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 @main
@@ -16,6 +17,23 @@ struct CozyAppMain: App {
 
         Settings {
             SettingsView(settings: .shared)
+        }
+        .commands {
+            CommandGroup(after: .appInfo) {
+                if Updater.shared.isAvailable {
+                    Button("Check for Updates…") { Updater.shared.checkForUpdates() }
+                }
+            }
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(before: .windowList) {
+                Button("SkyDrift") { MainWindow.shared.show() }
+                    .keyboardShortcut("0")
+                Divider()
+            }
+            CommandGroup(replacing: .help) {
+                Button("SkyDrift Help") { NSWorkspace.shared.open(URL(string: "https://skydriftmac.app/support")!) }
+                Button("Gift SkyDrift to a Friend…") { NSWorkspace.shared.open(LicenceEntryView.giftURL) }
+            }
         }
     }
 }

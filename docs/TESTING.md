@@ -327,6 +327,28 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] The leaf blower also takes leaves off the Dock's top. Spring petals and blossoms do all of the above too.
 - [ ] Behind-windows mode, or Pile on windows off: leaves only settle on the Dock and the bottom.
 
+## 12h. The main window and the Dock icon (1.2)
+
+- [ ] First launch (or the first launch after updating to 1.2): a Dock icon, and the SkyDrift window opens on
+      Home with "Snow is on. It settles on this window too." Snow settles on the window's top edge.
+- [ ] Close the window: SkyDrift keeps running and the snow keeps falling. Click the Dock icon: the window
+      comes back. Quit and relaunch (or log out and in with Open at login on): no window opens.
+- [ ] Panel > Open SkyDrift and Window > SkyDrift (Command-0) open the window. Each sidebar page works: Home
+      (the panel's controls at full width), Toys, Scenes, Seasons and holidays, Displays, Apps, Folders,
+      General, Licence. Settings (Command-comma) still opens the tabbed Settings window.
+- [ ] Bury or frost from Home in the window: the effect runs and the window stays open.
+- [ ] App menu: About, Check for Updates…, Settings…, Quit. Help > SkyDrift Help opens the support page;
+      Help > Gift SkyDrift to a Friend… opens skydriftmac.app/gift.
+- [ ] Settings > General > Show SkyDrift in the Dock off: the Dock icon and app menu go at once, the menu bar
+      icon stays, and the window still opens from the panel. Relaunch: still no Dock icon. Back on: icon back.
+- [ ] Dock snow with SkyDrift's icon in the Dock: the snow still covers the whole Dock, at the bottom, left and
+      right, and with the icon kept in the Dock (Options > Keep in Dock). Minimise SkyDrift's window: the Dock
+      grows by one tile and the snow follows; bring it back: it shrinks. Close the window (not minimise): the
+      Dock snow does not change.
+- [ ] Drag SkyDrift's window: its snow rides along like any other window's.
+- [ ] Sparkle (Check for Updates…), Open at login and the Control-Option-Command shortcuts work the same with the
+      Dock icon on and off.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

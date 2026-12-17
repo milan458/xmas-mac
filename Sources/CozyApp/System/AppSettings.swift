@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import CozyKit
 import Foundation
@@ -43,6 +44,7 @@ final class AppSettings: ObservableObject {
         static let snowmanScarf = "snowmanScarf"
         static let snowmanHat = "snowmanHat"
         static let snowmanHolding = "snowmanHolding"
+        static let showInDock = "showInDock"
     }
 
     private let defaults: UserDefaults
@@ -228,6 +230,14 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(snowmanHat, forKey: Key.snowmanHat) }
     }
 
+    /// A Dock icon and an app menu (docs/CHANGE_PLAN.md, 2.3). Off, SkyDrift lives only in the menu bar.
+    @Published var showInDock: Bool {
+        didSet {
+            defaults.set(showInDock, forKey: Key.showInDock)
+            NSApp?.setActivationPolicy(showInDock ? .regular : .accessory)
+        }
+    }
+
     @Published var snowmanHolding: SnowmanHolding {
         didSet { defaults.set(snowmanHolding.rawValue, forKey: Key.snowmanHolding) }
     }
@@ -292,6 +302,7 @@ final class AppSettings: ObservableObject {
             Key.musicEnabled: false,
             Key.shortcutsEnabled: true,
             Key.snowmanHat: true,
+            Key.showInDock: true,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
@@ -328,6 +339,7 @@ final class AppSettings: ObservableObject {
         shortcutsEnabled = defaults.bool(forKey: Key.shortcutsEnabled)
         snowmanScarf = SnowmanScarf(rawValue: defaults.string(forKey: Key.snowmanScarf) ?? "") ?? .red
         snowmanHat = defaults.bool(forKey: Key.snowmanHat)
+        showInDock = defaults.bool(forKey: Key.showInDock)
         snowmanHolding = SnowmanHolding(rawValue: defaults.string(forKey: Key.snowmanHolding) ?? "") ?? .nothing
     }
 }

@@ -13,6 +13,8 @@ struct MenuPanel: View {
     @State private var cityDraft = ""
 
     @ObservedObject var licence = LicenceManager.shared
+    /// In the main window's Home page rather than the menu bar: wider, no footer.
+    var embedded = false
 
     var body: some View {
         if licence.runs {
@@ -20,16 +22,16 @@ struct MenuPanel: View {
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 LicenceEntryView(compact: true)
-                Divider()
-                HStack {
-                    Spacer()
-                    Button("Quit") { NSApp.terminate(nil) }
-                        .keyboardShortcut("q")
+                if !embedded {
+                    Divider()
+                    HStack {
+                        Spacer()
+                        Button("Quit") { NSApp.terminate(nil) }
+                            .keyboardShortcut("q")
+                    }
                 }
             }
-            .padding(16)
-            .frame(width: 320)
-            .background(PanelShaper(radius: 18))
+            .modifier(PanelChrome(embedded: embedded))
         }
     }
 
@@ -234,44 +236,54 @@ struct MenuPanel: View {
                     .foregroundStyle(.secondary)
             }
 
-            Button {
-                NSWorkspace.shared.open(LicenceEntryView.giftURL)
-            } label: {
-                Label("Gift SkyDrift to a friend", systemImage: "gift")
+            HStack {
+                if !embedded {
+                    Button("Open SkyDrift") { MainWindow.shared.show() }
+                    Spacer()
+                }
+                Button {
+                    NSWorkspace.shared.open(LicenceEntryView.giftURL)
+                } label: {
+                    Label("Gift SkyDrift to a friend", systemImage: "gift")
+                }
             }
             .buttonStyle(.link)
             .font(.caption)
 
-            Divider()
+            if !embedded {
+                Divider()
 
-            HStack {
-                SettingsLink {
-                    Text("Settings…")
-                }
-                .keyboardShortcut(",")
-                Button("Copy Diagnostics") { Diagnostics.copyToPasteboard() }
-                    .help("Copies screen, Dock and window-position details (no window titles or contents) for bug reports.")
-                Spacer()
-                if Updater.shared.isAvailable {
-                    Button {
-                        Updater.shared.checkForUpdates()
-                    } label: {
-                        Image(systemName: "arrow.down.circle")
+                HStack {
+                    SettingsLink {
+                        Text("Settings…")
                     }
-                    .help("Check for Updates…")
+                    .keyboardShortcut(",")
+                    Button("Copy Diagnostics") { Diagnostics.copyToPasteboard() }
+                        .help("Copies screen, Dock and window-position details (no window titles or contents) for bug reports.")
+                    Spacer()
+                    if Updater.shared.isAvailable {
+                        Button {
+                            Updater.shared.checkForUpdates()
+                        } label: {
+                            Image(systemName: "arrow.down.circle")
+                        }
+                        .help("Check for Updates…")
+                    }
+                    Button("Quit") { NSApp.terminate(nil) }
+                        .keyboardShortcut("q")
                 }
-                Button("Quit") { NSApp.terminate(nil) }
-                    .keyboardShortcut("q")
             }
         }
-        .padding(16)
-        .frame(width: 320)
-        .background(PanelShaper(radius: 18))
+        .modifier(PanelChrome(embedded: embedded))
     }
 
     /// Bury and frost take over the screen and stop at a click, so the panel gets out of the way
     /// first; otherwise the click that closes the panel would land on the snow and stop it.
     private func performClosingPanel(_ action: AppAction) {
+        if embedded {
+            AppActions.shared.perform(action)
+            return
+        }
         let mouse = NSEvent.mouseLocation
         let panel = NSApp.windows.first { $0.isVisible && String(describing: type(of: $0)).contains("MenuBarExtra") }
             ?? NSApp.keyWindow.flatMap { !($0 is OverlayWindow) && $0.frame.contains(mouse) ? $0 : nil }
@@ -472,6 +484,24 @@ private struct Tile: View {
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .animation(.easeOut(duration: 0.15), value: isOn)
+    }
+}
+
+/// The menu bar panel's size and shape, or the main window's wider column.
+private struct PanelChrome: ViewModifier {
+    let embedded: Bool
+
+    func body(content: Content) -> some View {
+        if embedded {
+            content
+                .padding(20)
+                .frame(maxWidth: 480)
+        } else {
+            content
+                .padding(16)
+                .frame(width: 320)
+                .background(PanelShaper(radius: 18))
+        }
     }
 }
 
