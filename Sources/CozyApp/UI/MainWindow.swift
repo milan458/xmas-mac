@@ -85,7 +85,7 @@ struct MainWindowView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-        case .toys: ToySettings(settings: settings)
+        case .toys: ToyGallery(settings: settings)
         case .scenes: SceneSettings()
         case .holidays: HolidaySettings(settings: settings)
         case .displays: DisplaySettings(settings: settings)
