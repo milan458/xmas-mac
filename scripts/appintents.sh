@@ -19,33 +19,16 @@ cat > "$WORK/protocols.json" <<'JSON'
  "SetFocusFilterIntent", "_IntentValueRepresentable", "_AssistantIntentsProvider"]
 JSON
 
-# First choice: let Xcode build the app target once with constant values on. Its own "Extract app
-# intents metadata" step then writes Metadata.appintents, exactly as for an Xcode project. The app's
-# binary still comes from bundle.sh; the metadata names types, which are the same in both builds.
-if xcodebuild -scheme CozyApp -destination 'generic/platform=macOS' -configuration Release \
-       -derivedDataPath "$WORK/xcode" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-       SWIFT_ENABLE_EMIT_CONST_VALUES=YES CODE_SIGNING_ALLOWED=NO build -quiet; then
-    FOUND="$(find "$WORK/xcode" -type d -name Metadata.appintents | head -1)"
-    if [[ -n "$FOUND" ]]; then
-        echo "Found $FOUND"
-        rm -rf "$APP/Contents/Resources/Metadata.appintents"
-        ditto "$FOUND" "$APP/Contents/Resources/Metadata.appintents"
-        ls -la "$APP/Contents/Resources/Metadata.appintents"
-        exit 0
-    fi
-    echo "xcodebuild made no Metadata.appintents; const values it wrote:" >&2
-    find "$WORK/xcode" -name '*.swiftconstvalues' | head -5 >&2
-else
-    echo "xcodebuild could not build the app target" >&2
-fi
-
-# Fallback: one arm64 build in its own folder, with the CozyApp module's constant values written out.
+# One arm64 build in its own folder, with the CozyApp module's constant values written out, and the
+# linker's dependency info: the processor reads that to see the app links AppIntents.framework.
 CONST="$PWD/$WORK/CozyApp.swiftconstvalues"
 swift build -c release --arch arm64 --scratch-path "$WORK/build" --product CozyApp \
     -Xswiftc -emit-const-values-path -Xswiftc "$CONST" \
-    -Xswiftc -Xfrontend -Xswiftc -const-gather-protocols-file -Xswiftc -Xfrontend -Xswiftc "$PWD/$WORK/protocols.json"
+    -Xswiftc -Xfrontend -Xswiftc -const-gather-protocols-file -Xswiftc -Xfrontend -Xswiftc "$PWD/$WORK/protocols.json" \
+    -Xlinker -dependency_info -Xlinker "$PWD/$WORK/link_dependency_info.dat"
 BIN="$(swift build -c release --arch arm64 --scratch-path "$WORK/build" --show-bin-path)/CozyApp"
 [[ -s "$CONST" ]] || { echo "no constant values were written" >&2; exit 1; }
+[[ -s "$WORK/link_dependency_info.dat" ]] || { echo "the linker wrote no dependency info" >&2; exit 1; }
 echo "Constant values: $(wc -c < "$CONST") bytes; AppIntents in them: $(grep -c AppIntent "$CONST" || true)"
 otool -L "$BIN" | grep -i appintents || echo "the binary does not link AppIntents.framework" >&2
 
@@ -67,7 +50,7 @@ xcrun appintentsmetadataprocessor \
     --output "$APP/Contents/Resources" \
     --target-triple arm64-apple-macos14.0 \
     --binary-file "$BIN" \
-    --dependency-file "$WORK/appintents.d" \
+    --dependency-file "$WORK/link_dependency_info.dat" \
     --stringsdata-file "$WORK/ExtractedAppShortcutsMetadata.stringsdata" \
     --source-file-list "$WORK/sources.txt" \
     --metadata-file-list "$WORK/metadata.txt" \
