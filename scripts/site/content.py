@@ -92,6 +92,7 @@ FOOTER_GROUPS = [
         ("SnowWall", "/alternatives/snowwall/"),
         ("Wonderfall", "/alternatives/wonderfall/"),
         ("Snow Focus", "/alternatives/snow-focus/"),
+        ("KoiArt", "/alternatives/koiart/"),
     ]),
     ("SkyDrift", [
         ("How to make it snow on a Mac", "/how-to-make-it-snow-on-mac/"),

@@ -34,7 +34,7 @@ Key facts:
 
 - [How to make it snow on your Mac desktop](https://skydriftmac.app/how-to-make-it-snow-on-mac/): Step by step, from download to snow settling on your windows, plus the free options.
 - [The best snow apps for Mac in 2026](https://skydriftmac.app/best-snow-apps-for-mac-2026/): Eleven Mac snow apps, checked on their own pages, with who each one suits.
-- [SkyDrift and the other Mac snow apps](https://skydriftmac.app/alternatives/): Side-by-side comparisons with five other Mac snow apps.
+- [SkyDrift and the other Mac snow apps](https://skydriftmac.app/alternatives/): Side-by-side comparisons with six other Mac snow apps.
 - [SkyDrift vs CozyMac](https://skydriftmac.app/alternatives/cozymac/): Both $9.99 and sold direct. Scenes and Windows vs 2 Macs and call fading.
 - [SkyDrift vs Weatherling](https://skydriftmac.app/alternatives/weatherling/): Weatherling is cheaper with fog and thunder; SkyDrift adds the Dock, seasons, toys and call fading.
 - [SkyDrift vs SnowWall](https://skydriftmac.app/alternatives/snowwall/): SnowWall is free to start and needs macOS 26; SkyDrift runs on macOS 14 and fades during calls.
