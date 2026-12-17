@@ -40,7 +40,9 @@ ICONS = ['<link rel="icon" href="/favicon.ico" sizes="48x48">',
          '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
          '<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">',
          # Christmas and New Year sale pop-up, once a day (site/assets/sale.js; set ON to false to end it).
-         '<script src="/assets/sale.js" defer></script>']
+         '<script src="/assets/sale.js" defer></script>',
+         # Carries ?r= (where the visitor came from) into checkout links (docs/CONTENT.md).
+         '<script src="/assets/ref.js" defer></script>']
 
 
 def esc(s):
