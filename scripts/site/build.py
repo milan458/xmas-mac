@@ -36,6 +36,8 @@ def word_mark(uid):
             '<g fill="currentColor"><circle cx="13.6" cy="6" r=".95"/><circle cx="17.4" cy="8.4" r=".8"/><circle cx="12.2" cy="9.8" r=".7"/></g></svg>')
 
 
+TWITTER_SITE = f'\n<meta name="twitter:site" content="{C.X_HANDLE}">' if C.X_HANDLE else ""
+
 ICONS = ['<link rel="icon" href="/favicon.ico" sizes="48x48">',
          '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
          '<link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">',
@@ -88,7 +90,7 @@ def head(p):
 <meta property="og:image" content="{og_img}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary_large_image">{TWITTER_SITE}
 <meta name="twitter:title" content="{esc(p.get('og_title', title))}">
 <meta name="twitter:description" content="{esc(desc)}">
 <meta name="twitter:image" content="{og_img}">
@@ -187,6 +189,23 @@ def related_block(p):
     return f'<nav class="related" aria-labelledby="rel-h"><h2 id="rel-h">Keep reading</h2><ul>{cards}</ul></nav>'
 
 
+SOCIAL_ICONS = {
+    "instagram": '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
+    "youtube": '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.2v5.6l5-2.8z" fill="currentColor"/>',
+    "x": '<path d="M17.8 3.5h2.9l-6.3 7.2 7.4 9.8h-5.8l-4.5-5.9-5.2 5.9H3.4l6.7-7.7L3 3.5h5.9l4.1 5.4zm-1 15.3h1.6L7.3 5.1H5.6z" fill="currentColor" stroke="none"/>',
+}
+
+
+def social_links():
+    """The footer's row of social accounts; empty when none are filled in (content.SOCIAL)."""
+    items = [
+        f'<a href="{esc(url)}" rel="me noopener" target="_blank" aria-label="SkyDrift on {esc(name)}" title="{esc(name)}">'
+        f'<svg viewBox="0 0 24 24" aria-hidden="true">{SOCIAL_ICONS[key]}</svg></a>'
+        for name, key, url in C.SOCIAL if url
+    ]
+    return f'\n    <nav class="foot-social" aria-label="SkyDrift elsewhere">{"".join(items)}</nav>' if items else ""
+
+
 def footer_inner():
     groups = []
     for name, slugs in C.FOOTER_GROUPS:
@@ -195,7 +214,7 @@ def footer_inner():
     return f"""<footer class="foot foot-full">
   <div class="foot-groups">{"".join(groups)}</div>
   <div class="foot-base">
-    <a class="word" href="/">{word_mark("wm-foot")}SkyDrift</a>
+    <a class="word" href="/">{word_mark("wm-foot")}SkyDrift</a>{social_links()}
     <span class="foot-small">Made by Inertia Projects · <a href="mailto:business@inertiaprojects.info">business@inertiaprojects.info</a> · © 2026</span>
   </div>
 </footer>"""
@@ -254,6 +273,9 @@ ORG = {
     "email": "business@inertiaprojects.info",
     "logo": f"{BASE}/assets/img/og.jpg?v=3",
 }
+_same = [url for _, _, url in C.SOCIAL if url]
+if _same:
+    ORG["sameAs"] = _same
 
 SITE_NODE = {"@type": "WebSite", "@id": f"{BASE}/#site", "url": f"{BASE}/", "name": "SkyDrift", "publisher": {"@id": f"{BASE}/#org"}}
 
@@ -467,6 +489,8 @@ def patch_static():
         with open(path, encoding="utf-8") as f:
             text = f.read()
         head = ICONS + ['<link rel="alternate" type="text/plain" title="SkyDrift for AI assistants" href="/llms.txt">']
+        if C.X_HANDLE:
+            head.append(f'<meta name="twitter:site" content="{C.X_HANDLE}">')
         if name in STATIC_CANONICAL and name != "index":
             head.insert(0, f'<link rel="canonical" href="{BASE}{STATIC_CANONICAL[name]}">')
         if name == "index":

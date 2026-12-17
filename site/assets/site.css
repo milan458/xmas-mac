@@ -297,6 +297,11 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 62ch; }
 .foot a { text-decoration: none; }
 .foot a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .foot-small { color: var(--ink-3); }
+.foot-social { display: flex; gap: 6px; margin-right: auto; }
+.foot-social a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); transition: background 0.2s, color 0.2s; }
+.foot-social a:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.foot-social a:focus-visible { outline: 2.5px solid #fff; outline-offset: 2px; }
+.foot-social svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Text pages: privacy, terms, thanks. One still sky, the same glass, a card made for reading. */
 .doc-sky { position: absolute; inset: 0; background: url("img/scenes/winter_lake-1920.webp") center 60% / cover; }
