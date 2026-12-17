@@ -123,12 +123,12 @@ extension LicenceMode {
 }
 
 extension LicencePlan {
-    /// The price shown in the app. Dodo's checkout shows the buyer's own currency and tax. The Family
-    /// Pack moves to $19.99 only once the owner has changed it in Dodo (docs/CHANGE_PLAN.md, 1.1).
+    /// The price shown in the app, as in Dodo and on the site (owner, 17 Dec 2026). Dodo's checkout
+    /// shows the buyer's own currency and tax.
     public var price: String {
         switch self {
         case .personal: return "$9.99"
-        case .family: return "$29.99"
+        case .family: return "$19.99"
         }
     }
 }
