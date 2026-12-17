@@ -45,6 +45,10 @@ public enum SnowPreset {
     /// Flakes wrap around in an area slightly larger than the screen so they enter and leave off-screen.
     /// x is wide enough to hide sway and wind at the side edges; y covers the largest flake.
     public static let margin = SIMD2<Float>(48, 12)
+
+    /// The snowfall slider goes past Blizzard (1) to a whiteout: the field holds this many times
+    /// `countAtReference` flakes, and intensity 1 draws the same number as before.
+    public static let maxIntensity: Double = 1.5
 }
 
 /// Constants shared by the CPU-side motion and the shader.

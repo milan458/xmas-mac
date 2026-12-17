@@ -60,7 +60,7 @@ struct SetWeatherIntent: AppIntent {
 }
 
 enum IntensityChoice: String, AppEnum {
-    case light, steady, heavy, blizzard
+    case light, steady, heavy, blizzard, whiteout
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Snowfall"
     static var caseDisplayRepresentations: [IntensityChoice: DisplayRepresentation] = [
@@ -68,12 +68,13 @@ enum IntensityChoice: String, AppEnum {
         .steady: "Steady",
         .heavy: "Heavy",
         .blizzard: "Blizzard",
+        .whiteout: "Whiteout",
     ]
 }
 
 struct SetIntensityIntent: AppIntent {
     static var title: LocalizedStringResource = "Set Snowfall"
-    static var description = IntentDescription("How hard it snows: Light, Steady, Heavy or Blizzard.")
+    static var description = IntentDescription("How hard it snows: Light, Steady, Heavy, Blizzard or Whiteout.")
     static var openAppWhenRun = false
 
     @Parameter(title: "Snowfall", default: .steady)
@@ -167,6 +168,39 @@ struct SkyDriftFocusFilter: SetFocusFilterIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         RemoteControl.shared.setFocusFilter(paused: rest)
+        return .result()
+    }
+}
+
+enum PresetChoice: String, AppEnum {
+    case quietNight = "quiet-night", blizzard, springRain = "spring-rain", summerStorm = "summer-storm",
+         goldenAutumn = "golden-autumn"
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Weather preset"
+    static var caseDisplayRepresentations: [PresetChoice: DisplayRepresentation] = [
+        .quietNight: "Quiet night",
+        .blizzard: "Blizzard",
+        .springRain: "Spring rain",
+        .summerStorm: "Summer storm",
+        .goldenAutumn: "Golden autumn",
+    ]
+}
+
+struct ApplyPresetIntent: AppIntent {
+    static var title: LocalizedStringResource = "Set a SkyDrift Weather Preset"
+    static var description = IntentDescription("Weather, snowfall, fog, thunder, sound and a desktop scene in one go.")
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Preset", default: .quietNight)
+    var preset: PresetChoice
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set the weather preset to \(\.$preset)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        run(.preset(preset.rawValue))
         return .result()
     }
 }

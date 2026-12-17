@@ -49,6 +49,9 @@ final class AppSettings: ObservableObject {
         static let snowOnlyWhenAway = "snowOnlyWhenAway"
         static let awayMinutes = "awayMinutes"
         static let keepFrontWindowClear = "keepFrontWindowClear"
+        static let fogEnabled = "fogEnabled"
+        static let campfireOnDock = "campfireOnDock"
+        static let thunderEnabled = "thunderEnabled"
     }
 
     private let defaults: UserDefaults
@@ -259,6 +262,31 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(keepFrontWindowClear, forKey: Key.keepFrontWindowClear) }
     }
 
+    /// The campfire sits on the Dock (when the Dock is at the bottom) rather than on the ground.
+    @Published var campfireOnDock: Bool {
+        didSet { defaults.set(campfireOnDock, forKey: Key.campfireOnDock) }
+    }
+
+    /// Fog banks and thunderstorms, whatever the weather setting (Live adds them from the forecast).
+    @Published var fogEnabled: Bool {
+        didSet { defaults.set(fogEnabled, forKey: Key.fogEnabled) }
+    }
+    @Published var thunderEnabled: Bool {
+        didSet { defaults.set(thunderEnabled, forKey: Key.thunderEnabled) }
+    }
+
+    /// Weather, snowfall, fog, thunder, sound and a desktop scene in one go.
+    func apply(_ preset: WeatherPreset) {
+        if let weather = Weather(rawValue: preset.weather) { self.weather = weather }
+        if let season = preset.season, let choice = SeasonChoice(rawValue: season.rawValue) { seasonChoice = choice }
+        intensity = preset.intensity
+        fogEnabled = preset.fog
+        thunderEnabled = preset.thunder
+        soundEnabled = preset.sound
+        snowEnabled = true
+        if let scene = preset.scene, Wallpapers.shared.available { Wallpapers.shared.apply(scene) }
+    }
+
     @Published var snowmanHolding: SnowmanHolding {
         didSet { defaults.set(snowmanHolding.rawValue, forKey: Key.snowmanHolding) }
     }
@@ -327,6 +355,9 @@ final class AppSettings: ObservableObject {
             Key.snowOnlyWhenAway: false,
             Key.awayMinutes: 5,
             Key.keepFrontWindowClear: false,
+            Key.fogEnabled: false,
+            Key.campfireOnDock: true,
+            Key.thunderEnabled: false,
         ])
         snowEnabled = defaults.bool(forKey: Key.snowEnabled)
         intensity = defaults.double(forKey: Key.intensity)
@@ -368,6 +399,9 @@ final class AppSettings: ObservableObject {
         snowOnlyWhenAway = defaults.bool(forKey: Key.snowOnlyWhenAway)
         awayMinutes = defaults.integer(forKey: Key.awayMinutes)
         keepFrontWindowClear = defaults.bool(forKey: Key.keepFrontWindowClear)
+        fogEnabled = defaults.bool(forKey: Key.fogEnabled)
+        campfireOnDock = defaults.bool(forKey: Key.campfireOnDock)
+        thunderEnabled = defaults.bool(forKey: Key.thunderEnabled)
         snowmanHolding = SnowmanHolding(rawValue: defaults.string(forKey: Key.snowmanHolding) ?? "") ?? .nothing
     }
 }

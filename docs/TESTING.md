@@ -377,6 +377,23 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
       "Snow on or off" shows Off. The panel's help tips show the new key. "Put the keys back" restores them.
 - [ ] Without a licence, every link and action opens the licence window instead.
 
+## 12l. Fog, thunder, presets, Whiteout, campfire on the Dock (1.3)
+
+- [ ] Panel > Fog: soft white banks fade in over a few seconds along the bottom and drift slowly
+      sideways. Off: they fade out. With Reduce Motion they stay still. Activity Monitor's CPU barely changes.
+- [ ] Panel > Thunder: every 15 to 40 seconds a short flash (never a strobe); with sound on, a rumble
+      a second or three later. With Reduce Motion on there is no lightning.
+- [ ] Panel > Presets > each one: weather, snowfall, fog, thunder, sound and the desktop scene change together.
+      Summer storm shows lightning; Golden autumn switches to autumn leaves.
+- [ ] Slider all the way right reads "Whiteout" with clearly more snow than Blizzard; CPU stays reasonable
+      (note it in docs/performance.md).
+- [ ] Live weather in fog or a thunderstorm (or wait for one): the panel's summary says "Fog" or "... and thunder"
+      and the fog or lightning appears.
+- [ ] Campfire on with the Dock at the bottom: the fire sits at the Dock's right end and follows it as
+      apps open and close. Settings > Toys > "Campfire on the Dock" off: back on the ground. Dock on the
+      side or hidden: on the ground.
+- [ ] `open skydrift://preset/summer-storm` and Shortcuts > "Set a SkyDrift Weather Preset".
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

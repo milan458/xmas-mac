@@ -41,6 +41,8 @@ final class RemoteControl: ObservableObject {
         case .focus(let on):
             let scheduler = SnowScheduler.shared
             if (on ?? !scheduler.focusRunning) != scheduler.focusRunning { scheduler.toggleFocus() }
+        case .preset(let id):
+            if let preset = WeatherPreset.named(id) { settings.apply(preset) }
         case .open(let page):
             MainWindow.shared.show(page.flatMap(MainPage.init(rawValue:)) ?? .home)
         }

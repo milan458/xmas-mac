@@ -442,6 +442,8 @@ struct ToySettings: View {
                           isOn: $settings.lightShow)
                 captioned("Ice rink on Spotify and Music", "The bottom of the player window freezes over, with skaters you can push with the pointer.",
                           isOn: $settings.iceRink)
+                captioned("Campfire on the Dock", "With the Dock at the bottom, the campfire sits at its right end instead of on the ground.",
+                          isOn: $settings.campfireOnDock)
                 captioned("Throw snowballs", "Hold Control and flick the pointer.", isOn: $settings.throwEnabled)
                 captioned("Snowblower", "Hold Shift and move the pointer over snow.", isOn: $settings.snowblowerEnabled)
             }

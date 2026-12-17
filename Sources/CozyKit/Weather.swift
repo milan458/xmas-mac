@@ -15,12 +15,19 @@ public struct WeatherState: Equatable, Sendable {
     public var summary: String
     /// Wind speed in metres per second (0 when unknown).
     public var windSpeed: Double
+    /// Fog where you are: banks of it drift across the bottom of the screen.
+    public var fog: Bool
+    /// A thunderstorm: lightning now and then, and its thunder if sound is on.
+    public var thunder: Bool
 
-    public init(precipitation: Precipitation, intensity: Double, summary: String, windSpeed: Double = 0) {
+    public init(precipitation: Precipitation, intensity: Double, summary: String, windSpeed: Double = 0,
+                fog: Bool = false, thunder: Bool = false) {
         self.precipitation = precipitation
         self.intensity = intensity
         self.summary = summary
         self.windSpeed = windSpeed
+        self.fog = fog
+        self.thunder = thunder
     }
 }
 
@@ -49,6 +56,17 @@ public enum ForecastReader {
     /// precipitation in millimetres to what the app shows.
     public static func state(symbol: String, amount: Double, temperature: Double?) -> WeatherState {
         let code = symbol.split(separator: "_").first.map(String.init) ?? symbol
+        var result = precipitationState(code: code, amount: amount, temperature: temperature)
+        // "rainandthunder", "heavysnowshowersandthunder", ...
+        if code.hasSuffix("andthunder") {
+            result.thunder = true
+            result.summary += " and thunder"
+        }
+        result.fog = code == "fog"
+        return result
+    }
+
+    private static func precipitationState(code: String, amount: Double, temperature: Double?) -> WeatherState {
         let strength: Double
         let word: String
         if code.hasPrefix("light") { strength = 0.3; word = "Light" }
@@ -106,7 +124,9 @@ public enum ForecastReader {
         case 45, 48: return "fog"
         case 51, 61, 80: return "lightrain"
         case 53, 63, 81: return "rain"
-        case 55, 65, 82, 95, 96, 99: return "heavyrain"
+        case 55, 65, 82: return "heavyrain"
+        case 95: return "rainandthunder"
+        case 96, 99: return "heavyrainandthunder"
         case 56, 66: return "lightsleet"
         case 57, 67: return "sleet"
         case 71, 85: return "lightsnow"

@@ -43,9 +43,11 @@ final class SnowTests: XCTestCase {
     func testDrawCountFollowsIntensity() {
         let field = SnowField.make(viewSize: SIMD2(1512, 982), seed: 1)
         XCTAssertEqual(field.drawCount(layer: 0, intensity: 0), 0)
-        XCTAssertEqual(field.drawCount(layer: 0, intensity: 1), field.layerRanges[0].count)
-        XCTAssertEqual(field.drawCount(layer: 0, intensity: 2), field.layerRanges[0].count)
-        XCTAssertEqual(field.drawCount(layer: 2, intensity: 0.5), (field.layerRanges[2].count + 1) / 2, accuracy: 1)
+        XCTAssertEqual(field.drawCount(layer: 0, intensity: SnowPreset.maxIntensity), field.layerRanges[0].count)
+        XCTAssertEqual(field.drawCount(layer: 0, intensity: 9), field.layerRanges[0].count)
+        // Blizzard (1) draws as many flakes as before the slider went past it.
+        XCTAssertEqual(field.drawCount(layer: 0, intensity: 1), SnowPreset.layers[0].countAtReference, accuracy: 1)
+        XCTAssertEqual(field.drawCount(layer: 2, intensity: 0.5), SnowPreset.layers[2].countAtReference / 2, accuracy: 1)
     }
 
     /// Wrapping the accumulated offsets must not move any flake on screen.

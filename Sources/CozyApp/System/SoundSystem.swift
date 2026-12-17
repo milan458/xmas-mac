@@ -15,6 +15,8 @@ final class SoundSystem {
         var rain: Float = 0
         var fire: Float = 0
         var bells: Float = 0
+        /// Counts thunderclaps; the synth starts a rumble each time it goes up.
+        var thunderClaps: Int = 0
     }
 
     private let levels = Levels()
@@ -34,6 +36,12 @@ final class SoundSystem {
         levels.bells = enabled ? bells : 0
         let audible = enabled && (wind + rain + fire + bells) > 0.001
         if audible { start() } else { stop() }
+    }
+
+    /// One roll of thunder, if sound is playing (it plays with the rain of a storm).
+    func thunder() {
+        guard engine != nil else { return }
+        levels.thunderClaps &+= 1
     }
 
     private func start() {
@@ -88,6 +96,11 @@ private final class Synth {
     private var bellFreq: [Float] = [0, 0, 0, 0, 0, 0]
     private var bellAmp: [Float] = [0, 0, 0, 0, 0, 0]
     private var untilBell: Float = 0
+    // Thunder: deep brown noise under a long decaying envelope, with a sharp crack at the start.
+    private var clapsHeard = 0
+    private var boom: Float = 0, boomCrack: Float = 0, boomLow: Float = 0, boomLow2: Float = 0, boomBrown: Float = 0
+    private lazy var boomDecay: Float = expf(-1 / (sampleRate * 1.6))
+    private lazy var crackDecay: Float = expf(-1 / (sampleRate * 0.12))
 
     init(levels: SoundSystem.Levels, sampleRate: Float) {
         self.levels = levels
@@ -110,6 +123,11 @@ private final class Synth {
         let dt = 1 / sampleRate
         let targetWind = levels.wind, targetGust = levels.gust, targetRain = levels.rain
         let targetFire = levels.fire, targetBells = levels.bells
+        if levels.thunderClaps != clapsHeard {
+            clapsHeard = levels.thunderClaps
+            boom = 0.7 + 0.3 * abs(noise())
+            boomCrack = 0.5 * boom
+        }
         for i in 0..<frames {
             wind += (targetWind - wind) * smooth
             gust += (targetGust - gust) * smooth
@@ -167,6 +185,19 @@ private final class Synth {
                 }
                 l += b
                 r += b
+            }
+
+            if boom > 0.0005 {
+                boomBrown = (boomBrown + noise() * 0.03) * 0.997
+                boomLow += (boomBrown - boomLow) * 0.012
+                boomLow2 += (boomLow - boomLow2) * 0.02
+                // It swells for a moment before it rolls away.
+                let roll = boom * (0.6 + 0.4 * sinf(Float(clapsHeard) + boom * 9))
+                let t = boomLow2 * roll * 14 + noise() * boomCrack * 0.25
+                l += t
+                r += t * 0.9
+                boom *= boomDecay
+                boomCrack *= crackDecay
             }
 
             left[i] = max(-1, min(1, l))

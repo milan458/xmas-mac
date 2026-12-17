@@ -7,6 +7,7 @@ final class ScreenOverlay {
     private let window: OverlayWindow
     private let view: OverlayView
     private let renderer: SnowRenderer
+    private var weather: WeatherLayers?
     private var occlusionObserver: NSObjectProtocol?
     private var config: OverlayConfig?
     private let screenID: String
@@ -50,6 +51,7 @@ final class ScreenOverlay {
         self.window = window
         self.view = view
         self.renderer = renderer
+        if let layer = view.layer { weather = WeatherLayers(host: layer) }
 
         renderer.onFadedOut = { [weak self] in
             // Fully faded: take the window off screen and stop the display link.
@@ -76,12 +78,19 @@ final class ScreenOverlay {
                                               storm: config.storm,
                                               precipitation: config.precipitation)
         renderer.targetOpacity = config.enabled ? 1 : 0
+        weather?.setFog(config.enabled && config.fog, drift: !config.reduceMotion)
         // Nothing to pick up while the snow is going away.
         if !config.enabled { window.catchesPointer = false }
         if config.enabled && !window.isVisible {
             window.orderFrontRegardless()
         }
         updatePaused()
+    }
+
+    /// A lightning flash over this screen.
+    func flash() {
+        guard config?.enabled == true, config?.thunder == true, window.isVisible else { return }
+        weather?.flash()
     }
 
     /// Render only while the window is on screen and something is visible or fading.

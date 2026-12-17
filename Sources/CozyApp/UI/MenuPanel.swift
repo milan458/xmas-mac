@@ -117,7 +117,7 @@ struct MenuPanel: View {
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
-                Slider(value: $settings.intensity, in: 0.05...1) {
+                Slider(value: $settings.intensity, in: 0.05...SnowPreset.maxIntensity) {
                     Text(fallTitle)
                 } minimumValueLabel: {
                     Image(systemName: fallIcons.few)
@@ -125,6 +125,23 @@ struct MenuPanel: View {
                     Image(systemName: fallIcons.many)
                 }
                 .labelsHidden()
+                HStack(spacing: 12) {
+                    Toggle("Fog", isOn: $settings.fogEnabled)
+                        .help("Soft banks of fog drift across the bottom of the screen.")
+                    Toggle("Thunder", isOn: $settings.thunderEnabled)
+                        .help("Lightning now and then, and its thunder if sound is on. Off with Reduce Motion.")
+                    Spacer()
+                    Menu("Presets") {
+                        ForEach(WeatherPreset.all) { preset in
+                            Button(preset.title) { settings.apply(preset) }
+                        }
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("Weather, snowfall, fog, thunder, sound and a desktop scene in one go.")
+                }
+                .toggleStyle(.checkbox)
+                .controlSize(.small)
             }
             .disabled(!settings.snowEnabled)
 
@@ -404,14 +421,16 @@ struct MenuPanel: View {
             case ..<0.25: return "A few"
             case ..<0.55: return "Some"
             case ..<0.85: return "Many"
-            default: return "Lots"
+            case ..<1.05: return "Lots"
+            default: return "Loads"
             }
         }
         switch settings.intensity {
         case ..<0.25: return "Light"
         case ..<0.55: return "Steady"
         case ..<0.85: return "Heavy"
-        default: return "Blizzard"
+        case ..<1.05: return "Blizzard"
+        default: return "Whiteout"
         }
     }
 

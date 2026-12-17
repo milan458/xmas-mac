@@ -14,6 +14,8 @@ public enum RemoteCommand: Equatable, Sendable {
     case focus(Bool?)
     /// Open SkyDrift's window, at a page if one is named ("home", "toys", "scenes"...).
     case open(String?)
+    /// A weather preset by id (WeatherPreset.all).
+    case preset(String)
 
     public enum Toy: String, CaseIterable, Sendable {
         case santa, plough, bury, digout = "dig-out", fox, snowman, gingerbread, fight, frost, clear
@@ -24,7 +26,7 @@ public enum RemoteCommand: Equatable, Sendable {
 
     /// The slider's named steps, as the panel names them.
     public static let intensities: [(name: String, value: Double)] = [
-        ("light", 0.15), ("steady", 0.4), ("heavy", 0.7), ("blizzard", 1.0),
+        ("light", 0.15), ("steady", 0.4), ("heavy", 0.7), ("blizzard", 1.0), ("whiteout", 1.5),
     ]
 
     /// skydrift://snow/on, skydrift://weather/rain, skydrift://intensity/heavy or /0.5,
@@ -46,13 +48,17 @@ public enum RemoteCommand: Equatable, Sendable {
             guard let arg else { return nil }
             if let named = intensities.first(where: { $0.name == arg }) { return .intensity(named.value) }
             guard let value = Double(arg), value.isFinite else { return nil }
-            // 0...1, or a percentage.
-            return .intensity(min(1, max(0, value > 1 ? value / 100 : value)))
+            // 0...1.5, or a percentage (100 is Blizzard).
+            let max = SnowPreset.maxIntensity
+            return .intensity(min(max, Swift.max(0, value > max ? value / 100 : value)))
         case "focus":
             guard let state = onOff(arg) else { return nil }
             return .focus(state)
         case "open":
             return .open(arg)
+        case "preset":
+            guard let arg, WeatherPreset.named(arg) != nil else { return nil }
+            return .preset(arg)
         case "toy":
             guard let arg, let toy = Toy(rawValue: arg) else { return nil }
             return .toy(toy)
@@ -84,6 +90,7 @@ public enum RemoteCommand: Equatable, Sendable {
         case .toy(let toy): path = "toy/" + toy.rawValue
         case .focus(let value): path = "focus/" + (value.map { $0 ? "start" : "stop" } ?? "toggle")
         case .open(let page): path = "open" + (page.map { "/" + $0 } ?? "")
+        case .preset(let id): path = "preset/" + id
         }
         return URL(string: "\(Self.scheme)://\(path)")!
     }

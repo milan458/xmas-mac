@@ -129,6 +129,8 @@ final class SettledSnow {
     private var snapshot = WindowSnapshot.empty
     private var screens: [CGRect] = []
     private var dockEdge: DockGeometry.Edge?
+    /// The top of the Dock when it is at the bottom of a screen and showing (the campfire sits there).
+    var dockTop: DockGeometry.Edge? { dockEdge }
     private var dockSettings: DockSettings.Reading?
     private var dockSettingsReadAt: CFTimeInterval = 0
     private static let dockSettingsInterval: CFTimeInterval = 2

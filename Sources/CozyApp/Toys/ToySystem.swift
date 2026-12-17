@@ -53,6 +53,7 @@ final class ToySystem {
     private static let giftHeightOnWindow = 50.0
     private static let giftHeightOnGround = 66.0
     private static let campfireWidth = 190.0
+    private static let campfireWidthOnDock = 120.0
     /// Points per second melted at the middle of the fire.
     private static let meltRate: Float = 6
     private static let fadeDuration = 0.25
@@ -61,6 +62,8 @@ final class ToySystem {
 
     var showTree = false { didSet { if showTree != oldValue { layout() } } }
     var showGift = false { didSet { if showGift != oldValue { layout() } } }
+    /// The campfire sits at the right end of the Dock when the Dock is at the bottom (2.9).
+    var campfireOnDock = true { didSet { if campfireOnDock != oldValue { layout() } } }
     var showCampfire = false {
         didSet {
             guard showCampfire != oldValue else { return }
@@ -233,7 +236,7 @@ final class ToySystem {
         if snowballs.isEmpty { setCatchesPointer(false) }
         guard isActive || !drawables.isEmpty else { return }
 
-        if showCampfire, let fire = placements[.campfire], now - lastMelt > 0.2 {
+        if showCampfire, let fire = placements[.campfire], fire.onGround, now - lastMelt > 0.2 {
             let meltDt = min(now - lastMelt, 0.5)
             lastMelt = now
             settled.meltGround(atGlobalX: fire.base.x, halfWidth: fire.size.x * 0.75,
@@ -603,7 +606,14 @@ final class ToySystem {
             hostWindow = nil
         }
 
-        if showCampfire, let screen = screens.first {
+        if showCampfire, campfireOnDock, let dock = settled.dockTop, dock.width > 100 {
+            let width = ToySystem.campfireWidthOnDock
+            let size = SIMD2(width, width / ToySystem.campfireAspect)
+            // Inside the Dock's right end, on its top edge, clear of the rounded corner.
+            let x = Double(dock.minX + dock.width) - width * 0.5 - 18
+            placements[.campfire] = Placement(base: SIMD2(x, Double(dock.y) - size.y * 0.12), size: size,
+                                              visible: true, velocity: .zero, onGround: false)
+        } else if showCampfire, let screen = screens.first {
             let size = SIMD2(ToySystem.campfireWidth, ToySystem.campfireWidth / ToySystem.campfireAspect)
             let x = Double(screen.minX) + Double(screen.width) * 0.8
             placements[.campfire] = Placement(base: SIMD2(x, Double(screen.minY)), size: size,

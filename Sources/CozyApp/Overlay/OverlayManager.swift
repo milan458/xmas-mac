@@ -25,6 +25,10 @@ struct OverlayConfig: Equatable {
     var gustScale: Double
     /// 0 calm to 1 blizzard: brings in strong gusts.
     var storm: Double
+    /// Banks of fog across the bottom of the screen, and lightning now and then (2.9).
+    var fog: Bool
+    var thunder: Bool
+    var reduceMotion: Bool
     var showStockings: Bool
     var showSeasonPictures: Bool
     /// Seasons mode: the season being shown (nil in the other modes).
@@ -51,6 +55,7 @@ struct OverlayConfig: Equatable {
         disabledDisplays = settings.disabledDisplays
         var userIntensity = settings.intensity
         var forecastStorm = 0.0
+        var liveFog = false, liveThunder = false
         season = nil
         switch settings.weather {
         case .snow: precipitation = .snow
@@ -64,8 +69,10 @@ struct OverlayConfig: Equatable {
             if let live = WeatherService.shared.current {
                 precipitation = live.precipitation
                 // The slider scales the forecast: Light to Blizzard is a quarter to double.
-                userIntensity = min(1, live.intensity * (0.25 + settings.intensity * 1.75))
+                userIntensity = min(SnowPreset.maxIntensity, live.intensity * (0.25 + settings.intensity * 1.75))
                 forecastStorm = WindModel.storm(windSpeed: live.windSpeed)
+                liveFog = live.fog
+                liveThunder = live.thunder
             } else {
                 precipitation = .snow
             }
@@ -96,6 +103,10 @@ struct OverlayConfig: Equatable {
         framesPerSecond = (conditions.lowPowerMode || conditions.onBattery) ? 30 : 60
 
         // Reduce Motion: slower, steadier fall.
+        fog = settings.fogEnabled || liveFog
+        // Lightning is a flash of the whole screen: never under Reduce Motion.
+        thunder = (settings.thunderEnabled || liveThunder) && !conditions.reduceMotion
+        reduceMotion = conditions.reduceMotion
         speedMultiplier = conditions.reduceMotion ? 0.55 : 1
         swayScale = conditions.reduceMotion ? 0.35 : 1
         gustScale = conditions.reduceMotion ? 0.3 : 1
@@ -116,6 +127,8 @@ final class OverlayManager {
     private let play: PlaySystem
     private var minuteTimer: Timer?
     private var soundTimer: Timer?
+    private var thunderTimer: Timer?
+    private var thunderRNG = SystemRandomNumberGenerator()
     private var lastAutoPlough = CACurrentMediaTime()
     private var previewChristmasUntil: Date?
     private var previewFireworksUntil: Date?
@@ -358,7 +371,7 @@ final class OverlayManager {
         SoundSystem.shared.update(enabled: on,
                                   wind: falling ? Float(0.03 + 0.05 * current.intensity + 0.12 * current.storm) * (snowing ? 1 : 0.5) : 0,
                                   gust: Float(current.storm * burst),
-                                  rain: current.precipitation == .rain ? Float(0.4 + 0.6 * current.intensity) : 0,
+                                  rain: current.precipitation == .rain ? Float(min(1, 0.4 + 0.6 * current.intensity)) : 0,
                                   fire: current.showCampfire ? 0.7 : 0,
                                   bells: toys.sleigh != nil ? 0.8 : 0)
     }
@@ -391,6 +404,8 @@ final class OverlayManager {
     func shutDown() {
         minuteTimer?.invalidate()
         minuteTimer = nil
+        thunderTimer?.invalidate()
+        thunderTimer = nil
         soundTimer?.invalidate()
         soundTimer = nil
         for (center, token) in observers { center.removeObserver(token) }
@@ -457,6 +472,7 @@ final class OverlayManager {
         MusicPlayer.shared.setPlaying(settings.musicEnabled && current.enabled)
         HotKeys.shared.setEnabled(settings.shortcutsEnabled)
         toys.showCampfire = current.showCampfire
+        toys.campfireOnDock = settings.campfireOnDock
         toys.showLights = current.showLights
         toys.behindWindows = current.behindWindows
         toys.lightShow = settings.lightShow
@@ -479,5 +495,31 @@ final class OverlayManager {
         CallMonitor.shared.watching = settings.snowEnabled && settings.fadeDuringCalls
         overlays.forEach { $0.apply(current) }
         overlays.forEach { $0.setCatchesPointer(toys.catchesPointer) }
+        updateThunder(current)
+    }
+
+    /// Lightning every half minute or so while there is thunder, and its sound a moment later.
+    private func updateThunder(_ current: OverlayConfig) {
+        let on = current.thunder && current.enabled
+        if !on {
+            thunderTimer?.invalidate()
+            thunderTimer = nil
+            return
+        }
+        guard thunderTimer == nil else { return }
+        let now = CACurrentMediaTime()
+        let delay = Thunder.nextStrike(after: now, using: &thunderRNG) - now
+        thunderTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.thunderTimer = nil
+            let latest = self.config
+            guard latest.thunder, latest.enabled else { return }
+            self.overlays.forEach { $0.flash() }
+            if self.settings.soundEnabled {
+                let soundDelay = Double.random(in: Thunder.soundDelay, using: &self.thunderRNG)
+                DispatchQueue.main.asyncAfter(deadline: .now() + soundDelay) { SoundSystem.shared.thunder() }
+            }
+            self.updateThunder(latest)
+        }
     }
 }

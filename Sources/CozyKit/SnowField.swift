@@ -17,7 +17,7 @@ public struct SnowField {
         var ranges: [Range<Int>] = []
 
         for spec in layers {
-            let count = max(1, Int((Double(spec.countAtReference) * areaScale).rounded()))
+            let count = max(1, Int((Double(spec.countAtReference) * areaScale * SnowPreset.maxIntensity).rounded()))
             let start = instances.count
             instances.reserveCapacity(start + count)
             for _ in 0..<count {
@@ -42,11 +42,12 @@ public struct SnowField {
         return SnowField(instances: instances, layerRanges: ranges)
     }
 
-    /// How many flakes of a layer to draw at an intensity of 0...1. Flakes are in random order,
-    /// so drawing the first n is a random subset and changing intensity never moves a flake.
+    /// How many flakes of a layer to draw at an intensity of 0...maxIntensity. Flakes are in random
+    /// order, so drawing the first n is a random subset and changing intensity never moves a flake.
     public func drawCount(layer: Int, intensity: Double) -> Int {
         let range = layerRanges[layer]
-        return Int((Double(range.count) * min(max(intensity, 0), 1)).rounded())
+        let fraction = min(max(intensity, 0), SnowPreset.maxIntensity) / SnowPreset.maxIntensity
+        return Int((Double(range.count) * fraction).rounded())
     }
 }
 
