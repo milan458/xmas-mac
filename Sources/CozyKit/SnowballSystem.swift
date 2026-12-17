@@ -19,8 +19,12 @@ public struct Snowball: Equatable {
     public var velocity: SIMD2<Double>
     /// Rolling angle, radians; turns the surface texture.
     public var roll: Double
-    public var support: Support?
+    public var support: Support? {
+        didSet { if support != oldValue { surfaceMinX = nil } }
+    }
     public var seed: Float
+    /// Where the left end of the surface it rests on was last step, so it moves with a dragged window.
+    var surfaceMinX: Double?
 
     public init(id: Int, position: SIMD2<Double>, radius: Double, seed: Float) {
         self.id = id
@@ -30,6 +34,7 @@ public struct Snowball: Equatable {
         self.roll = 0
         self.support = nil
         self.seed = seed
+        self.surfaceMinX = nil
     }
 
     public var bottom: Double { position.y - radius }
@@ -204,6 +209,9 @@ public struct SnowballSystem {
             switch ball.support {
             case .surface(let id)?:
                 guard let surface = byID[id] else { ball.support = nil; break }
+                // A dragged window carries the ball with it; the snow under it moves the same way.
+                if let last = ball.surfaceMinX { ball.position.x += surface.minX - last }
+                ball.surfaceMinX = surface.minX
                 // The pointer pushes a ball it runs into from the side.
                 if let pointer, abs(pointerVelocity.x) > SnowballSystem.pushSpeed {
                     let d = ball.position - pointer
@@ -267,6 +275,15 @@ public struct SnowballSystem {
 
         separateNeighbours()
         balls.removeAll { $0.position.y < floorY - $0.radius }
+    }
+
+    /// A shaken window throws off the balls on it (and the stacks on them), as it does its snow: a
+    /// little of the window's sideways speed and a short hop, then they fall onto whatever is below.
+    public mutating func knockOff(surface id: Int, windowVelocity: SIMD2<Double>) {
+        for index in balls.indices where balls[index].support == .surface(id) {
+            balls[index].support = nil
+            balls[index].velocity = SIMD2(min(max(windowVelocity.x * 0.15, -160), 160), 140)
+        }
     }
 
     /// Follows the pointer. Pressed into the snow on the floor, it rolls along it and picks it up.

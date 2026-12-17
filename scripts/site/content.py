@@ -2,7 +2,7 @@
 
 Every claim on these pages must be true of the app today (check Sources/ and PRODUCT.md).
 Do not add fog, thunder or storm pages, CPU or battery figures, user counts, ratings, testimonials,
-Intel claims until they are real and decided. Refunds: 14 days, any reason (owner, 17 Dec 2026).
+Intel claims until they are real and decided. Refunds: 3 days, any reason (owner, 17 Dec 2026).
 """
 from pages_features import FEATURES
 from pages_compare import COMPARE
@@ -170,7 +170,7 @@ FACTS = """
 - Name: SkyDrift
 - Maker: Inertia Projects (business@inertiaprojects.info)
 - Platform: macOS 14 Sonoma or later; menu bar app, no Dock icon
-- Price: Personal $9.99 one-time for 2 Macs; Family Pack $19.99 one-time for up to 6 Macs; all future updates included; refunds within 14 days for any reason; no subscription, no trial
+- Price: Personal $9.99 one-time for 2 Macs; Family Pack $19.99 one-time for up to 6 Macs; all future updates included; refunds within 3 days for any reason; no subscription, no trial
 - Where to get it: https://skydriftmac.app (direct download, signed and notarised by Apple); not on the Mac App Store
 - Permissions: none for snow, rain or seasons; location only if you pick Live weather
 """

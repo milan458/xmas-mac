@@ -15,7 +15,7 @@ Key facts:
 - Name: SkyDrift
 - Maker: Inertia Projects (business@inertiaprojects.info)
 - Platform: macOS 14 Sonoma or later; menu bar app, no Dock icon
-- Price: Personal $9.99 one-time for 2 Macs; Family Pack $19.99 one-time for up to 6 Macs; all future updates included; refunds within 14 days for any reason; no subscription, no trial
+- Price: Personal $9.99 one-time for 2 Macs; Family Pack $19.99 one-time for up to 6 Macs; all future updates included; refunds within 3 days for any reason; no subscription, no trial
 - Where to get it: https://skydriftmac.app (direct download, signed and notarised by Apple); not on the Mac App Store
 - Permissions: none for snow, rain or seasons; location only if you pick Live weather
 
@@ -456,7 +456,7 @@ The SkyDrift Family Pack is one licence key for up to 6 Macs, for $19.99 paid on
 | Macs | 2 | Up to 6 |
 | Price | $9.99 once | $19.99 once |
 | Per Mac | $5.00 | $3.33 |
-| Refund | 14 days, any reason | 14 days, any reason |
+| Refund | 3 days, any reason | 3 days, any reason |
 | Updates | All future updates | All future updates |
 | Everything in the app | Yes | Yes |
 | Move to a new Mac | Yes | Yes |
@@ -483,7 +483,7 @@ Q: Is SkyDrift a subscription?
 A: No. You pay once and get all future updates.
 
 Q: Can I get a refund?
-A: Yes, within 14 days of buying, for any reason. Write to support from the email you paid with. A refunded key stops working.
+A: Yes, within 3 days of buying, for any reason. Write to support from the email you paid with. A refunded key stops working.
 
 Q: Can I give SkyDrift as a gift?
 A: Yes. You get the licence key as soon as you pay, so you can pass it on. The person you give it to downloads SkyDrift and enters the key.

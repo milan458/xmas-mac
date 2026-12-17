@@ -86,7 +86,8 @@ Turn each on from the Decorations row.
 - [ ] Snowman button builds one; Clear removes them.
 - [ ] Hold Option and sweep the pointer through the ground drift: a snowball starts there.
 - [ ] A finished snowman wears a teal knitted hat and a red scarf.
-- [ ] Known: a ball on a window does not move when the window is dragged.
+- [ ] A ball (or a snowman) on a window rides along when the window is dragged slowly, with no lag or jitter.
+- [ ] Shake that window hard: the balls fly off the way it moved and land below; a snowman lands in one piece.
 
 ## 8. Plough, bury, frost (steps 8 to 10)
 
@@ -348,6 +349,13 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Drag SkyDrift's window: its snow rides along like any other window's.
 - [ ] Sparkle (Check for Updates…), Open at login and the Control-Option-Command shortcuts work the same with the
       Dock icon on and off.
+
+## 12i. Cost readout (1.2)
+
+- [ ] Settings > General shows "What SkyDrift costs right now" with CPU, MB, fps and flakes. It changes every
+      couple of seconds, and its CPU is close to Activity Monitor's % CPU for SkyDrift (within a point or so).
+- [ ] Blizzard: more flakes and more CPU than Light. Snow off: 0 fps and 0 flakes after a few seconds.
+- [ ] On battery the fps reads 30. Copy Diagnostics includes the "Cost" line.
 
 ## 13. Release (step 13), only once you have a Developer ID
 

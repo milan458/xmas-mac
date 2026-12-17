@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // An installed screen saver and a scene on the desktop follow the app's updates.
         ScreenSaverInstaller.shared.updateIfInstalled()
         Updater.shared.start()
+        CostMonitor.shared.start()
         Wallpapers.shared.upgradeInstalledCopies()
         // Snow runs during the free trial and with an active licence: it starts the moment a key is
         // activated, and stops when the trial ends without one or the licence is removed (refunded, or

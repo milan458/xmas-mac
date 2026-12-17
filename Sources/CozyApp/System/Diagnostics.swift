@@ -13,6 +13,7 @@ enum Diagnostics {
         lines.append("Low Power Mode: \(ProcessInfo.processInfo.isLowPowerModeEnabled)")
         // A paid key only unlocks a live build.
         lines.append("Licence mode: \(LicenceManager.shared.mode.rawValue)")
+        lines.append("Cost (own process, CPU averaged over 10 s): \(CostMonitor.shared.line)")
         switch LicenceManager.shared.state {
         case .active(let record): lines.append("Licence: active, \(record.plan.title)")
         case .needsCheck(let record): lines.append("Licence: needs a check, \(record.plan.title)")

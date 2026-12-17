@@ -31,7 +31,7 @@ website's job is to make a visitor feel that moment and buy.
   permission. The only prompt is location, and only for Live weather.
 - All year, not only December: seasons with their own painted scenes and particles (winter first on
   the site, seasons second; owner, 13 Dec 2026).
-- Friendlier terms: Personal covers 2 Macs; Family Pack 6 Macs for $19.99 ($3.33 a Mac). Refunds within 14 days, for any reason (owner, 17 Dec 2026).
+- Friendlier terms: Personal covers 2 Macs; Family Pack 6 Macs for $19.99 ($3.33 a Mac). Refunds within 3 days, for any reason (owner, 17 Dec 2026).
 
 ## Operating Context
 
@@ -56,10 +56,10 @@ visitors play with fake windows in the browser.
   One-time, all future updates included (the site and Terms say "all future updates"). A three-day free
   trial with everything unlocked, no key or sign-up. Checkout via Dodo: live product links
   `checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0` (2 Macs) and `.../pdt_0Nu3uEEN53MWUJ5Qkht3J`
-  (Family Pack). Refunds: 14 days, any reason, by email.
+  (Family Pack). Refunds: 3 days, any reason, by email (owner, 17 Dec 2026).
 - Distribution: direct download, signed and notarised DMG; not the Mac App Store. Mac only.
 - Undecided: Intel support (build is universal), app icon.
-- No performance figures are measured yet (docs/performance.md); do not publish CPU numbers.
+- Publish only performance numbers recorded in docs/performance.md (change plan, 2.5); none are recorded yet.
 
 ## Brand Commitments
 

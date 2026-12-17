@@ -15,7 +15,7 @@ Made by the owner:
 | Support email | business@inertiaprojects.info (website, Dodo brand, and the MET Norway weather contact, now in the app). |
 | Name, bundle id, domain | SkyDrift, `app.skydriftmac.skydrift`, skydriftmac.app |
 | Hosting | Cloudflare (Workers static site and R2) and GitHub: section 5 |
-| Refunds | 14 days, any reason, by email; a refunded key stops working. On Terms, Support, the home FAQ, the Family Pack page and the price receipt (17 Dec 2026, reversing the 14 Dec "none for now"). Dodo, as merchant of record, may still ask for a refund policy before approving live mode, and can refund on its own buyer terms or a chargeback. |
+| Refunds | 3 days, any reason, by email (owner, 17 Dec 2026; the plan suggested 14); a refunded key stops working. On Terms, Support, the home FAQ, the Family Pack page and the price receipt (17 Dec 2026, reversing the 14 Dec "none for now"). Dodo, as merchant of record, may still ask for a refund policy before approving live mode, and can refund on its own buyer terms or a chargeback. |
 | Intel Macs | Not decided; the build stays universal, which costs nothing so far. |
 
 Still open:
@@ -253,10 +253,10 @@ Pages). `wrangler.jsonc` at the repo root tells it to serve `site/` as it is.
   Dodo shows the key on its page after payment (and adds it to the redirect); the site does not promise
   an email with the key.
 - Built 13 Dec 2026: `site/privacy.html`, `site/terms.html` and `site/thanks.html`. Refund wording
-  (14 days, any reason) was added on 17 Dec 2026.
+  (3 days, any reason) was added on 17 Dec 2026.
 - **Download** (for people who already bought), **Changelog** (from What's New), **Privacy** (no
   account, no analytics; location only for live weather, rounded to about a kilometre, sent only to MET
-  Norway and Open-Meteo; no screen recording, ever), **Terms** (14-day refund), **Support**
+  Norway and Open-Meteo; no screen recording, ever), **Terms** (3-day refund), **Support**
   (business@inertiaprojects.info, and how to move a licence to a new Mac).
 
 ## 6. The release workflow (one tag, everything else automatic)

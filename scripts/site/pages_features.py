@@ -327,7 +327,7 @@ FEATURES = [
         "clip": "start",
         "body": [
             "<h2>Which licence?</h2>",
-            "<table class=\"facts\"><thead><tr><th></th><th>Personal</th><th>Family Pack</th></tr></thead><tbody><tr><td>Macs</td><td>2</td><td>Up to 6</td></tr><tr><td>Price</td><td>$9.99 once</td><td>$19.99 once</td></tr><tr><td>Per Mac</td><td>$5.00</td><td>$3.33</td></tr><tr><td>Refund</td><td>14 days, any reason</td><td>14 days, any reason</td></tr><tr><td>Updates</td><td>All future updates</td><td>All future updates</td></tr><tr><td>Everything in the app</td><td>Yes</td><td>Yes</td></tr><tr><td>Move to a new Mac</td><td>Yes</td><td>Yes</td></tr></tbody></table>",
+            "<table class=\"facts\"><thead><tr><th></th><th>Personal</th><th>Family Pack</th></tr></thead><tbody><tr><td>Macs</td><td>2</td><td>Up to 6</td></tr><tr><td>Price</td><td>$9.99 once</td><td>$19.99 once</td></tr><tr><td>Per Mac</td><td>$5.00</td><td>$3.33</td></tr><tr><td>Refund</td><td>3 days, any reason</td><td>3 days, any reason</td></tr><tr><td>Updates</td><td>All future updates</td><td>All future updates</td></tr><tr><td>Everything in the app</td><td>Yes</td><td>Yes</td></tr><tr><td>Move to a new Mac</td><td>Yes</td><td>Yes</td></tr></tbody></table>",
             "<p><a class=\"btn\" href=\"https://checkout.dodopayments.com/buy/pdt_0Nu3uEEN53MWUJ5Qkht3J?quantity=1&amp;redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks\">Buy the Family Pack</a></p>",
             "<h2>How it works</h2>",
             "<ol class=\"steps\"><li><h3>Buy once</h3><p>Checkout is handled by Dodo Payments. Your licence key is shown as soon as you pay.</p></li><li><h3>Install on each Mac</h3><p><a href=\"/download\">Download SkyDrift</a> on each Mac, open it from the SkyDrift icon in the menu bar and choose Enter Licence Key.</p></li><li><h3>Move seats any time</h3><p>Replacing a Mac? In Settings, click Deactivate this Mac to free its seat, then enter the key on the new one.</p></li></ol>",
@@ -338,7 +338,7 @@ FEATURES = [
         "faq": [
             ("How many Macs does a SkyDrift licence cover?", "Personal covers 2 Macs for $9.99. The Family Pack covers up to 6 Macs for $19.99. Both are one-time payments."),
             ("Is SkyDrift a subscription?", "No. You pay once and get all future updates."),
-            ("Can I get a refund?", "Yes, within 14 days of buying, for any reason. Write to support from the email you paid with. A refunded key stops working."),
+            ("Can I get a refund?", "Yes, within 3 days of buying, for any reason. Write to support from the email you paid with. A refunded key stops working."),
             ("Can I give SkyDrift as a gift?", "Yes. You get the licence key as soon as you pay, so you can pass it on. The person you give it to downloads SkyDrift and enters the key."),
             ("What if I replace one of my Macs?", "In SkyDrift's Settings, click Deactivate this Mac to free the seat, then enter the key on the new Mac. If the old Mac is gone, write to support and we'll free it."),
         ],

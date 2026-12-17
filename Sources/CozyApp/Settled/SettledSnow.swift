@@ -97,6 +97,9 @@ final class SettledSnow {
 
     // Inputs
     var intensity: Double = 0.6
+    /// Windows shaken hard enough to knock their snow off since the toys last looked, with the
+    /// window's velocity: snowballs resting on them come off too (ToySystem).
+    private var pendingShakes: [(surface: Int, velocity: SIMD2<Double>)] = []
     /// Extra settling while nobody is at the Mac (PlaySystem's away mode).
     var rateBoost: Float = 1
     var snowing = true {
@@ -363,6 +366,9 @@ final class SettledSnow {
 
         for (id, fraction) in shaken {
             knockOff(window: id, fraction: fraction)
+            if fraction >= 0.5, let host = hosts.first(where: { $0.key == .window(id) }) {
+                pendingShakes.append((Key.window(id).surfaceID, SIMD2(Double(host.velocity.x), Double(host.velocity.y))))
+            }
         }
         publish()
     }
@@ -527,6 +533,12 @@ final class SettledSnow {
 
     /// Edges a snowball can stand on, and the snow on them.
     var landingSurfaces: [LandingSurface] { surfaces }
+
+    /// The shakes since the last call, once each.
+    func takeShakes() -> [(surface: Int, velocity: SIMD2<Double>)] {
+        defer { pendingShakes.removeAll() }
+        return pendingShakes
+    }
 
     /// How fast a landing surface's window is moving (points per second), as of the latest snapshot.
     func velocity(surface id: Int) -> SIMD2<Double> {

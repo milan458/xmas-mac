@@ -128,6 +128,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         }
         let semaphore = inFlight
         commands.addCompletedHandler { _ in semaphore.signal() }
+        var flakesDrawn = 0
         slotIndex = (slotIndex + 1) % SnowRenderer.framesInFlight
 
         if opacity > 0 {
@@ -157,6 +158,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             for layer in field.layerRanges.indices {
                 let count = field.drawCount(layer: layer, intensity: tuning.intensity)
                 guard count > 0 else { continue }
+                flakesDrawn += count
                 var layerIndex = UInt32(layer)
                 encoder.setVertexBufferOffset(field.layerRanges[layer].lowerBound * stride, index: 0)
                 encoder.setVertexBytes(&layerIndex, length: MemoryLayout<UInt32>.stride, index: 2)
@@ -171,6 +173,7 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
         encoder.endEncoding()
         commands.present(drawable)
         commands.commit()
+        CostMonitor.shared.frameDrawn(by: self, flakes: flakesDrawn, at: now)
 
         if opacity == 0 && targetOpacity == 0 {
             onFadedOut?()
