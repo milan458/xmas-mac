@@ -20,7 +20,9 @@ final class SnowTests: XCTestCase {
         let large = SnowField.make(viewSize: SIMD2(3024, 1964), seed: 42)
         XCTAssertEqual(small.instances, again.instances)
         XCTAssertEqual(small.layerRanges.count, SnowPreset.layers.count)
-        XCTAssertEqual(small.instances.count, SnowPreset.layers.reduce(0) { $0 + $1.countAtReference })
+        // The field holds enough flakes for Whiteout (maxIntensity); Blizzard draws countAtReference.
+        let expected = SnowPreset.layers.reduce(0.0) { $0 + Double($1.countAtReference) * SnowPreset.maxIntensity }
+        XCTAssertEqual(Double(small.instances.count), expected, accuracy: Double(SnowPreset.layers.count))
         XCTAssertEqual(large.instances.count, small.instances.count * 4, accuracy: 4)
     }
 
