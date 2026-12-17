@@ -348,6 +348,9 @@ final class ToySystem {
         }
         let floorY = (screens.map { Double($0.minY) }.min() ?? 0) - 40
         let settled = self.settled
+        for shake in settled.takeShakes() {
+            snowballs.knockOff(surface: shake.surface, windowVelocity: shake.velocity)
+        }
         snowballs.step(dt: min(dt, 1.0 / 30), surfaces: settled.landingSurfaces,
                        surfaceTop: { settled.snowHeight(surface: $0, cell: $1) },
                        pointer: pointer, pointerVelocity: pointerVelocity, floorY: floorY,

@@ -86,7 +86,8 @@ Turn each on from the Decorations row.
 - [ ] Snowman button builds one; Clear removes them.
 - [ ] Hold Option and sweep the pointer through the ground drift: a snowball starts there.
 - [ ] A finished snowman wears a teal knitted hat and a red scarf.
-- [ ] Known: a ball on a window does not move when the window is dragged.
+- [ ] A ball (or a snowman) on a window rides along when the window is dragged slowly, with no lag or jitter.
+- [ ] Shake that window hard: the balls fly off the way it moved and land below; a snowman lands in one piece.
 
 ## 8. Plough, bury, frost (steps 8 to 10)
 
