@@ -420,3 +420,19 @@ SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=… scripts/release
 ```
 
 - [ ] The DMG opens on another Mac with no Gatekeeper warning.
+
+## 12o. Closing windows, rain splashes and the campfire (1.3.2)
+
+- [ ] Let snow settle on a window, then close it (⌘W): the snow drops off where the top edge was and
+      lands on the window below or the drift. It does not just vanish.
+- [ ] Quit an app with snow on its window (⌘Q): the same.
+- [ ] Minimise a snowy window, then bring it back: its snow is still on it (nothing falls when it minimises).
+- [ ] Switch to another desktop and back: the snow on its windows stays where it was.
+- [ ] Autumn or spring: leaves or petals on a window top fall when the window closes.
+- [ ] Weather Rain: small splashes jump up all along visible window tops, the Dock and the bottom of the
+      screen; water drips off both ends of each window top. Heavier rain splashes more.
+- [ ] A window half hidden behind another splashes only on the part in view.
+- [ ] Rain stops (Weather Snow or None): the splashes die away within a second.
+- [ ] Build a snowman near the campfire: over a couple of minutes the head melts away, then the middle
+      drops onto the bottom ball and melts, then the bottom. A snowman far from the fire stays as it is.
+- [ ] Carry a ball over the fire: it does not melt while you hold it.

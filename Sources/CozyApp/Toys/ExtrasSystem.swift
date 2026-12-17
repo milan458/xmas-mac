@@ -28,6 +28,9 @@ final class ExtrasSystem {
     var fireworksOn = false
     /// Whether flakes are falling at all (the pointer only parts snow that is there).
     var snowing = true
+    /// Rain is falling: it splashes on window tops, the Dock and the bottom of the screen, and drips
+    /// off the ends of window tops.
+    var raining = false
 
     private let settled: SettledSnow
     private var screens: [NSScreen] = []
@@ -60,6 +63,7 @@ final class ExtrasSystem {
     // Seasons, one per screen (index into `screens`).
     private var falls: [Int: FlutterFall] = [:]
     private var fireworks = Fireworks(seed: UInt64.random(in: 0...UInt64.max))
+    private var splashes = RainSplashes(seed: UInt64.random(in: 0...UInt64.max))
 
     init(settled: SettledSnow) {
         self.settled = settled
@@ -76,7 +80,7 @@ final class ExtrasSystem {
 
     var isActive: Bool {
         showStockings || advent != nil || season != nil || fireworksOn || !fireworks.sparks.isEmpty || !puffs.isEmpty
-            || (cursorPlay && snowing)
+            || (cursorPlay && snowing) || raining || !splashes.isEmpty
     }
 
     // MARK: Notch
@@ -156,6 +160,13 @@ final class ExtrasSystem {
                           floor: leafFloor(surfaces, screenIndex: index, frame: frame))
                 falls[index] = fall
             }
+        }
+        if raining || !splashes.isEmpty {
+            // Window tops count when they are window surfaces (ids from 0 up); the Dock and the
+            // bottoms of the screens splash but have no corners to drip from.
+            let edges = raining ? RainSplashes.edges(from: settled.landingSurfaces, isWindow: { $0 >= 0 }) : []
+            let floorY = Double(screens.map(\.frame.minY).min() ?? 0) - 20
+            splashes.step(dt: dt, edges: edges, intensity: intensity, raining: raining, floorY: floorY)
         }
         if fireworksOn || !fireworks.sparks.isEmpty, let main = screens.first {
             fireworks.step(dt: dt, width: Double(main.frame.width), height: Double(main.frame.height), launching: fireworksOn)
@@ -285,6 +296,7 @@ final class ExtrasSystem {
         }
 
         appendSeason(index: index, screen: screen, now: now, textures: textures, into: sprites)
+        appendSplashes(screen: screen, local: local, into: sprites)
 
         if index == 0 {
             if showSeasonPictures {
@@ -309,6 +321,34 @@ final class ExtrasSystem {
             }
             if showStockings, let shownAt = stockingsShownAt {
                 appendNotch(nsScreen, now: now, since: now - shownAt, textures: textures, local: local, into: sprites)
+            }
+        }
+    }
+
+    /// Rain splashes and drips over one screen.
+    private func appendSplashes(screen: CGRect, local: (SIMD2<Double>) -> SIMD2<Float>, into sprites: SpriteBatch) {
+        guard !splashes.isEmpty else { return }
+        let minX = Double(screen.minX) - 10, maxX = Double(screen.maxX) + 10
+        let minY = Double(screen.minY) - 10, maxY = Double(screen.maxY) + 10
+        func onScreen(_ p: SIMD2<Double>) -> Bool { p.x >= minX && p.x < maxX && p.y >= minY && p.y < maxY }
+        let water = SIMD3<Float>(0.8, 0.86, 0.95)
+        for ring in splashes.rings where onScreen(ring.position) {
+            let t = Float(ring.age / ring.life)
+            sprites.add(SpriteInstance(center: local(ring.position), size: SIMD2(ring.width * (0.5 + t), 2.2), mode: .disc,
+                                       color: SIMD4(water, 0.55 * (1 - t))))
+        }
+        for drop in splashes.droplets where onScreen(drop.position) {
+            let fade = Float(max(0, 1 - drop.age / drop.life))
+            let alpha = drop.isDrip ? 0.75 * min(1, fade * 4) : 0.7 * fade
+            let tail = drop.velocity * (drop.isDrip ? 0.022 : 0.016)
+            let length = (tail.x * tail.x + tail.y * tail.y).squareRoot()
+            let head = local(drop.position)
+            if length < 1.5 {
+                sprites.add(SpriteInstance(center: head, size: SIMD2(repeating: drop.size * 1.3), mode: .disc,
+                                           color: SIMD4(water, alpha)))
+            } else {
+                sprites.add(.line(from: local(drop.position - tail), to: head, width: drop.size,
+                                  color: SIMD4(water, alpha)))
             }
         }
     }

@@ -65,6 +65,8 @@ final class SettledSnow {
         var pile: SnowPile
         var frame: CGRect
         var lastSeen: CFTimeInterval
+        /// The cells in view when the window was last on screen (its snow falls from these if it closes).
+        var shown: [Range<Int>] = []
         /// For shake detection: last direction of fast movement on each axis, and recent reversals.
         var lastSign = SIMD2<Int>(0, 0)
         var reversals: [CFTimeInterval] = []
@@ -181,6 +183,7 @@ final class SettledSnow {
 
     func update(snapshot: WindowSnapshot) {
         self.snapshot = snapshot
+        if !snapshot.closed.isEmpty { dropClosed(snapshot.closed) }
         updateDock(force: false)
         rebuild()
     }
@@ -373,6 +376,7 @@ final class SettledSnow {
             surfaces.append(LandingSurface(id: id, minX: host.minX, y: host.edgeY, cellWidth: Double(pile.cellWidth),
                                            cellCount: pile.heights.count, visible: runs))
             surfaceKeys[id] = host.key
+            if case .window(let windowID) = host.key { windowPiles[windowID]?.shown = runs }
             if host.velocity != .zero { surfaceVelocities[id] = host.velocity }
         }
         self.hosts = hosts
@@ -418,6 +422,24 @@ final class SettledSnow {
             return 0.012
         }
         return nil
+    }
+
+    /// Windows that were closed (or whose app quit): the snow that was in view on them falls,
+    /// instead of vanishing with the window. A window last seen a while ago (closed on another
+    /// Space, or while minimised) just loses its pile.
+    private func dropClosed(_ ids: [CGWindowID]) {
+        let now = CACurrentMediaTime()
+        for id in ids {
+            guard var entry = windowPiles.removeValue(forKey: id) else { continue }
+            guard now - entry.lastSeen < 2, !entry.shown.isEmpty else { continue }
+            let clumps = entry.pile.takeClumps(from: entry.shown, fraction: 1)
+            guard !clumps.isEmpty else { continue }
+            let frame = entry.frame
+            let host = Host(key: .window(id), minX: Double(frame.minX), edgeY: Double(frame.maxY),
+                            width: Double(frame.width), occluders: [])
+            drop(clumps, from: host, cellWidth: Double(entry.pile.cellWidth), push: .zero, hop: 0...25,
+                 source: Key.window(id).surfaceID)
+        }
     }
 
     /// Turns some or all of a window's visible snow into falling clumps.

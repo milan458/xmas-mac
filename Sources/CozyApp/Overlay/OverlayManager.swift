@@ -466,6 +466,7 @@ final class OverlayManager {
         extras.intensity = current.intensity
         extras.cursorPlay = current.cursorPlay
         extras.snowing = current.enabled && current.precipitation == .snow
+        extras.raining = current.enabled && current.precipitation == .rain
         extras.fireworksOn = current.fireworks && current.enabled
         extras.advent = current.advent.flatMap { file in Advent.items.first { $0.file == file } }
         updateSound()

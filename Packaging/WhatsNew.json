@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.3.2",
+    "title": "SkyDrift 1.3.2",
+    "items": [
+      "Close a window and the snow on it falls to whatever is below, instead of vanishing with it.",
+      "Rain splashes where it hits the tops of windows, the Dock and the bottom of the screen, and drips off the corners of windows.",
+      "A snowman near the campfire slowly melts away, head first."
+    ]
+  },
+  {
     "version": "1.3.1",
     "title": "SkyDrift 1.3.1",
     "items": [

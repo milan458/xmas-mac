@@ -305,6 +305,39 @@ public struct SnowballSystem {
         return hit
     }
 
+    /// Smaller than this, a melting ball is gone.
+    public static let meltedRadius: Double = 3
+
+    /// Balls near a fire melt. Each loses up to `rate` points of radius a second, less the further it
+    /// is from the fire (`fire` is its middle, `halfWidth` half its width), and none beyond `reach`
+    /// of its edge. A snowman melts from the top: its head, the smallest ball, goes first, and the
+    /// balls above one that melts away drop onto what is below. A carried ball is left alone.
+    /// Returns the balls that melted away.
+    @discardableResult
+    public mutating func melt(near fire: SIMD2<Double>, halfWidth: Double, reach: Double, rate: Double,
+                              dt: Double) -> [Snowball] {
+        guard dt > 0, rate > 0, reach > 0 else { return [] }
+        var gone: [Snowball] = []
+        for index in balls.indices where balls[index].support != .held {
+            let d = balls[index].position - fire
+            let distance = max(0, (d.x * d.x + d.y * d.y).squareRoot() - balls[index].radius - halfWidth)
+            let warmth = 1 - distance / reach
+            guard warmth > 0 else { continue }
+            balls[index].radius -= rate * warmth * dt
+            if balls[index].radius < SnowballSystem.meltedRadius { gone.append(balls[index]) }
+        }
+        guard !gone.isEmpty else { return [] }
+        let goneIDs = Set(gone.map(\.id))
+        for index in balls.indices {
+            if case .ball(let base)? = balls[index].support, goneIDs.contains(base) {
+                balls[index].support = nil
+                balls[index].velocity = .zero
+            }
+        }
+        balls.removeAll { goneIDs.contains($0.id) }
+        return gone
+    }
+
     /// A shaken window throws off the balls on it (and the stacks on them), as it does its snow: a
     /// little of the window's sideways speed and a short hop, then they fall onto whatever is below.
     public mutating func knockOff(surface id: Int, windowVelocity: SIMD2<Double>) {

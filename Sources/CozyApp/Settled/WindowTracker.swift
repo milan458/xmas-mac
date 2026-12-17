@@ -22,6 +22,9 @@ struct WindowSnapshot {
     var timestamp: CFTimeInterval
     /// Windows minimised into the Dock, each with its own tile there (see `MinimisedWindows`).
     var minimisedCount = 0
+    /// Windows that left the screen because they were closed (or their app quit), not minimised,
+    /// hidden or moved to another Space: they no longer exist at all. Their snow falls.
+    var closed: [CGWindowID] = []
 
     static let empty = WindowSnapshot(windows: [], dockWindows: [], timestamp: 0)
 }
@@ -46,6 +49,11 @@ final class WindowTracker {
     private var screenObserver: NSObjectProtocol?
     private var minimised = MinimisedWindows()
     private var minimisedPrunedAt: CFTimeInterval = 0
+    /// Windows that left the screen recently, with when: each is checked against every window that
+    /// exists for a moment, in case it is only closing (still fading out) when it goes.
+    private var leftScreen: [CGWindowID: CFTimeInterval] = [:]
+    private var leftScreenCheckedAt: CFTimeInterval = 0
+    static let closeCheckFor: CFTimeInterval = 1.5
     /// Screen frames for the tracker's queue, set from the main thread.
     private var screenFrames: [CGRect] = []
     /// The latest count, for Copy Diagnostics (main thread).
@@ -121,6 +129,7 @@ final class WindowTracker {
             running = false
             generation += 1
             lastFrames = [:]
+            leftScreen = [:]
         }
     }
 
@@ -155,8 +164,10 @@ final class WindowTracker {
                                                         dy: (window.frame.maxY - old.maxY) / elapsed)
             }
         }
+        for id in lastFrames.keys where frames[id] == nil { leftScreen[id] = now }
         lastFrames = frames
         if moved { fastUntil = now + WindowTracker.activeHold }
+        snapshot.closed = closedWindows(onScreen: frames, now: now)
         snapshot.minimisedCount = countMinimised(snapshot.windows, now: now)
         let count = snapshot.minimisedCount
         let events = minimised.events
@@ -173,6 +184,27 @@ final class WindowTracker {
         waitingIdle = !fast
         let interval = fast ? WindowTracker.activeInterval : WindowTracker.idleInterval
         queue.asyncAfter(deadline: .now() + interval) { [weak self] in self?.poll(generation: token) }
+    }
+
+    // MARK: Closed windows
+
+    /// The windows that left the screen lately and no longer exist anywhere (closed, or their app
+    /// quit). A minimised, hidden or other-Space window still exists, and keeps its snow.
+    private func closedWindows(onScreen: [CGWindowID: CGRect], now: CFTimeInterval) -> [CGWindowID] {
+        guard !leftScreen.isEmpty else { return [] }
+        leftScreen = leftScreen.filter { onScreen[$0.key] == nil && now - $0.value < WindowTracker.closeCheckFor }
+        guard !leftScreen.isEmpty, now - leftScreenCheckedAt >= 0.09 else { return [] }
+        leftScreenCheckedAt = now
+        let existing = WindowTracker.existingWindowIDs()
+        let closed = leftScreen.keys.filter { !existing.contains($0) }
+        for id in closed { leftScreen[id] = nil }
+        return closed
+    }
+
+    /// Every window that exists, on screen or not, at any layer.
+    private static func existingWindowIDs() -> Set<CGWindowID> {
+        let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return Set(list.compactMap { $0[kCGWindowNumber as String] as? CGWindowID })
     }
 
     // MARK: Minimised windows

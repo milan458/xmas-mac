@@ -56,6 +56,10 @@ final class ToySystem {
     private static let campfireWidthOnDock = 120.0
     /// Points per second melted at the middle of the fire.
     private static let meltRate: Float = 6
+    /// How fast a snowball by the fire shrinks (points of radius a second, right beside it), and how
+    /// far from the fire's edge the warmth reaches. A big snowman takes a couple of minutes.
+    static let ballMeltRate = 0.35
+    static let ballMeltReach = 150.0
     private static let fadeDuration = 0.25
     /// Room the menu bar takes at the top of a screen.
     private static let menuBarAllowance = 28.0
@@ -243,6 +247,12 @@ final class ToySystem {
                                amount: ToySystem.meltRate * Float(meltDt))
         }
 
+        // A snowman (or any snowball) near the fire slowly melts away, head first.
+        if showCampfire, let fire = placements[.campfire], fire.visible, !snowballs.isEmpty {
+            let middle = fire.base + SIMD2(0, fire.size.y * 0.35)
+            snowballs.melt(near: middle, halfWidth: fire.size.x * 0.3, reach: ToySystem.ballMeltReach,
+                           rate: ToySystem.ballMeltRate, dt: min(dt, 0.1))
+        }
         stepSnowballs(dt: dt)
         stepPlough(dt: min(dt, 0.1))
         stepSleigh(dt: min(dt, 0.1), now: now)
