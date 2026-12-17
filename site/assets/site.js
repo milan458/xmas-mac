@@ -77,6 +77,31 @@
   $$('main > section[data-sky]').forEach(s => io.observe(s));
   setSky('winter_village');
 
+  // Clips filmed on a real Mac: play while the pointer is over one or it has focus, stop and rewind
+  // after. A tap or click toggles, which is how they play on a phone. Nothing loads until then.
+  document.querySelectorAll('.peek').forEach(b => {
+    const v = b.querySelector('video');
+    const stop = () => { b.classList.remove('is-playing'); v.pause(); v.currentTime = 0; };
+    const play = () => {
+      document.querySelectorAll('.peek.is-playing').forEach(o => { if (o !== b) o.dispatchEvent(new Event('peekstop')); });
+      b.classList.add('is-playing'); v.play().catch(() => {});
+    };
+    b.addEventListener('peekstop', stop);
+    if (!reduced) {
+      b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') play(); });
+      b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') stop(); });
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) play(); });
+      b.addEventListener('blur', stop);
+    }
+    // A mouse click on a clip the pointer is already playing leaves it playing; a tap or a key toggles.
+    let mouse = false;
+    b.addEventListener('pointerdown', e => { mouse = e.pointerType === 'mouse'; });
+    b.addEventListener('click', () => {
+      const hovering = mouse && !reduced; mouse = false;
+      if (b.classList.contains('is-playing')) { if (!hovering) stop(); } else play();
+    });
+  });
+
   // Live: look up a city's weather from the visitor's browser and say what SkyDrift would show.
   // Mirrors the app's mapping (CozyKit/Weather.swift): snow and sleet fall as snow, rain as rain
   // unless it is near freezing, anything else is calm.
