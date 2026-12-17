@@ -124,6 +124,14 @@
     },
     {
      "@type": "Question",
+     "name": "Is there a Windows version?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not yet. SkyDrift is Mac only for now."
+     }
+    },
+    {
+     "@type": "Question",
      "name": "How do I install it?",
      "acceptedAnswer": {
       "@type": "Answer",
@@ -177,6 +185,12 @@
         <p class="buy-fine">macOS 14 or later · <b>Notarised by Apple</b></p>
         <p class="buy-fine scenes-line"><a href="/screen-saver-and-wallpapers/">12 painted scenes included</a>, as wallpaper and screen saver</p>
       </div>
+      <!-- Phones only, once /api/status says send-link is on (assets/forms.js). -->
+      <form class="mini-form" data-api="/api/send-link" data-feature="sendLink" data-phone-only data-done="Sent. Open the email on your Mac." hidden>
+        <label for="sl-email">On your phone? Send the link to your Mac.</label>
+        <div class="mini-row"><input id="sl-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required spellcheck="false"><button class="btn" type="submit">Send</button></div>
+        <p class="mini-fine">One email now, one reminder tomorrow, nothing after. Unsubscribe in either.</p>
+      </form>
     </div>
 
     <aside class="buy" aria-label="Buy SkyDrift">
@@ -421,6 +435,11 @@
       <details><summary>Will it get in my way while I work?</summary><p>No. The snow is drawn in a see-through layer that ignores your clicks. Lower the amount, put it behind your windows, hide it for chosen apps, or switch it off from the menu bar.</p></details>
       <details><summary>Does it need Screen Recording or Accessibility permission?</summary><p>No, and it never will. The only prompt you might see is for location, and only if you pick Live weather.</p></details>
       <details><summary>Which Macs does it run on?</summary><p>Any Mac with macOS 14 Sonoma or later.</p></details>
+      <details><summary>Is there a Windows version?</summary><p>Not yet. SkyDrift is Mac only for now.</p></details>
+      <form class="mini-form faq-form" data-api="/api/waitlist" data-feature="waitlist" data-done="Thanks. We'll email you if SkyDrift comes to Windows." hidden>
+        <label for="wl-email">Leave your email and we'll tell you if it happens.</label>
+        <div class="mini-row"><input id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required spellcheck="false"><button class="btn btn-ghost" type="submit">Tell me</button></div>
+      </form>
       <details><summary>How do I install it?</summary><p>Buy, and your licence key is shown as soon as you pay. Download SkyDrift, drag it to Applications, open it from the SkyDrift icon in your menu bar, click Enter Licence Key and paste the key.</p></details>
       <details><summary>Can I move my licence to a new Mac?</summary><p>Yes. In Settings, click Deactivate this Mac to free its seat, then enter the key on the new one.</p></details>
     </div>
@@ -470,5 +489,6 @@
 <script src="assets/xmas.js"></script>
 <script src="assets/snow.js"></script>
 <script src="assets/site.js"></script>
+<script src="assets/forms.js"></script>
 </body>
 </html>

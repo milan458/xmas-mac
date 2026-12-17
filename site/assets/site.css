@@ -172,6 +172,20 @@ h3 { font: 600 21px/1.2 var(--font); font-stretch: 104%; letter-spacing: -0.01em
 .card-man .man-kit { display: flex; gap: 10px; margin-top: 16px; }
 .card-man .man-kit img { width: 72px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.4)); }
 .card-plough img { width: 70%; margin: 16px 0 -6px auto; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.4)); }
+/* One-field email forms (assets/forms.js). */
+.mini-form { margin-top: 18px; display: grid; gap: 8px; max-width: 460px; }
+.mini-form[hidden], .mini-row[hidden], .mini-fine[hidden] { display: none; }
+.mini-form label { font-size: 15px; font-weight: 600; color: #fff; }
+.mini-row { display: flex; gap: 8px; }
+.mini-row input { flex: 1; min-width: 0; font: 500 16px/1 var(--font); color: #fff; padding: 14px 18px; border-radius: 999px; border: 0;
+  background: rgba(0, 0, 0, 0.24); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.mini-row input::placeholder { color: rgba(255, 255, 255, 0.5); }
+.mini-row input:focus { outline: 2.5px solid #fff; outline-offset: 2px; }
+.mini-row .btn { padding: 14px 20px; }
+.mini-fine, .mini-out { margin: 0; font-size: 13.5px; color: var(--ink-3); }
+.mini-out { color: #fff; font-size: 15px; }
+.mini-out.is-bad { color: #ffb4ad; }
+.faq-form { margin: 4px 0 8px; }
 /* Toys: stills from the film, then the rest by name, and the ten shortcuts. */
 .toy-film { margin-top: 18px; }
 .film-tile { margin: 0; padding: 10px 10px 20px; }

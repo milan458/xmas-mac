@@ -42,6 +42,13 @@
     <h2>No licence yet?</h2>
     <p>SkyDrift is a one-time purchase: <a href="https://checkout.dodopayments.com/buy/pdt_0Nu3uEIG4IaBDBlscnsF0?quantity=1&amp;redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks">$9.99 for 2 Macs</a> or <a href="https://checkout.dodopayments.com/buy/pdt_0Nu3uEEN53MWUJ5Qkht3J?quantity=1&amp;redirect_url=https%3A%2F%2Fskydriftmac.app%2Fthanks">$29.99 for up to 6 Macs</a>.</p>
 
+    <h2>On Windows?</h2>
+    <p>Not yet: SkyDrift is Mac only for now.</p>
+    <form class="mini-form" data-api="/api/waitlist" data-feature="waitlist" data-done="Thanks. We'll email you if SkyDrift comes to Windows." hidden>
+      <label for="wl-email">Leave your email and we'll tell you if it happens.</label>
+      <div class="mini-row"><input id="wl-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required spellcheck="false"><button class="btn btn-ghost" type="submit">Tell me</button></div>
+    </form>
+
     <h2>Updates</h2>
     <p>SkyDrift checks for new versions on its own and asks before installing one. All future updates are included.</p>
   </article>
@@ -59,5 +66,6 @@
 
 <script src="assets/snow.js"></script>
 <script src="assets/doc.js"></script>
+<script src="assets/forms.js"></script>
 </body>
 </html>
