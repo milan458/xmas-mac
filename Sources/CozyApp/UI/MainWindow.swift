@@ -46,6 +46,7 @@ struct MainWindowView: View {
     @ObservedObject var conditions: SystemConditions
     @State var page: MainPage = .home
     let firstLaunch: Bool
+    @State private var showTour = false
 
     var body: some View {
         NavigationSplitView {
@@ -67,6 +68,7 @@ struct MainWindowView: View {
                 .navigationTitle(page.title)
         }
         .frame(minWidth: 720, minHeight: 540)
+        .sheet(isPresented: $showTour) { TourView(settings: settings) }
     }
 
     @ViewBuilder private var detail: some View {
@@ -74,12 +76,16 @@ struct MainWindowView: View {
         case .home:
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    HomePicture(settings: settings)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 16)
+                    Button("Take the tour") { showTour = true }
+                        .padding(.horizontal, 20)
                     if firstLaunch {
                         Label("Snow is on. It settles on this window too.", systemImage: "snowflake")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 20)
-                            .padding(.top, 16)
                     }
                     MenuPanel(settings: settings, conditions: conditions, embedded: true)
                 }
@@ -141,5 +147,44 @@ final class MainWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         WindowTracker.ownMinimised = 0
+    }
+}
+
+/// The top of Home: one of SkyDrift's own painted scenes, the one on the desktop if SkyDrift put it
+/// there, else one for the season, changing each day.
+struct HomePicture: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject private var wallpapers = Wallpapers.shared
+
+    var body: some View {
+        if let scene, let image = wallpapers.thumbnail(for: scene.id, width: 480) {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fill)
+                .frame(maxWidth: 480)
+                .frame(height: 170)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(alignment: .bottomLeading) {
+                    Text(scene.title)
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.regularMaterial, in: Capsule())
+                        .padding(10)
+                }
+                .accessibilityLabel(scene.title)
+        }
+    }
+
+    private var scene: Wallpapers.Scene? {
+        if let current = wallpapers.current, let match = Wallpapers.scenes.first(where: { $0.id == current }) {
+            return match
+        }
+        let season = settings.currentSeason()
+        let choices = Wallpapers.scenes.filter { $0.season == season }
+        guard !choices.isEmpty else { return Wallpapers.scenes.first }
+        let day = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 0
+        return choices[day % choices.count]
     }
 }
