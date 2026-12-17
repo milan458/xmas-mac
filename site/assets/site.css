@@ -190,7 +190,7 @@ h3 { font: 600 21px/1.2 var(--font); font-stretch: 104%; letter-spacing: -0.01em
 .peek-hint::before { content: "Hover to play"; }
 @media (hover: none) { .peek-hint::before { content: "Tap to play"; } }
 .peeks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 12px; }
-.peeks li { display: grid; justify-items: center; text-align: center; gap: 2px; }
+.peeks li { display: grid; justify-items: center; align-content: start; text-align: center; gap: 2px; }
 .peeks b { margin-top: 10px; font-weight: 600; }
 .peeks span { color: var(--ink-3); font-size: 14.5px; }
 .peek { display: block; width: 100%; padding: 0; border: 0; background: #0b1020; border-radius: 16px; overflow: hidden; cursor: pointer; aspect-ratio: 4 / 5; transition: transform 0.25s ease, box-shadow 0.25s ease; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35); }
@@ -386,6 +386,9 @@ details p { padding: 0 0 20px; color: var(--ink-2); max-width: 62ch; }
 .scene-grid, .toy-row { list-style: none; margin: 16px 0 0 !important; padding: 0 !important; display: grid; gap: 12px; }
 .scene-grid { grid-template-columns: repeat(3, 1fr); }
 .scene-grid li, .toy-row li { margin: 0 !important; max-width: none; font-size: 14px; }
+.doc .peeks { margin: 16px 0 0 !important; padding: 0 !important; }
+.doc .peeks li { margin: 0 !important; max-width: none; }
+.doc .peeks b { color: #fff; }
 .scene-grid img { border-radius: 14px; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
 .scene-grid span { display: block; margin-top: 6px; color: var(--ink-3); }
 .toy-row { grid-template-columns: repeat(4, 1fr); text-align: center; }

@@ -93,6 +93,16 @@ SkyDrift watches where your windows are. Drag one slowly and its snow comes with
 
 Your pointer can play too: sweep it through falling snow and the flakes swirl away from it, or rest it in the drift and it melts a little dip. Roll through a drift to grow a snowball. Three stacked snowballs stand up as a snowman (see desktop toys).
 
+Hover over a clip to play it, or tap it on a phone.
+
+- Shake it off: Snow tumbles down the window
+
+- Snowman: Stack three snowballs
+
+- Plough: Clears the drift
+
+- Bury and dig out: A whiteout, then a rescue
+
 ## How it works without permissions
 
 To know where the window tops are, SkyDrift reads the list of window positions that macOS gives any app without a prompt. It never captures what's on your screen, so it never needs Screen Recording or Accessibility access. More on that on the no permissions page.
@@ -389,6 +399,26 @@ SkyDrift's menu bar menu has a set of desktop toys that stand on your windows an
 - New Year fireworks.: Bursts of sparks to see the year in.
 - Folder dressing.: Six seasonal designs for your Desktop, Documents and Downloads folders, which go back to plain on their own.
 - Music box.: Jingle Bells, Deck the Halls, We Wish You a Merry Christmas and Silent Night. It stops during calls and full-screen video.
+
+## Filmed on a real Mac
+
+Hover over a clip to play it, or tap it on a phone.
+
+- Plough: Clears the drift
+
+- Bury and dig out: A whiteout, then a rescue
+
+- Shake it off: Snow tumbles down the window
+
+- Snowman: Stack three snowballs
+
+- Fox: Steals the scarf
+
+- Santa on a rope: Climbs down from the menu bar
+
+- Campfire: Real flame, warm glow
+
+- Ice rink: Skaters on your music window
 
 ## Why photo-real
 

@@ -205,6 +205,7 @@ def footer():
 
 <script src="/assets/snow.js"></script>
 <script src="/assets/page.js"></script>
+<script src="/assets/peek.js"></script>
 </body>
 </html>
 """
