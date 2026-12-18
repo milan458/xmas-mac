@@ -159,6 +159,9 @@ public struct Companion {
         public var pointerVelocity: SIMD2<Double>
         /// Seconds since the last key press or mouse move.
         public var idleSeconds: Double
+        /// Seconds since the last key press: typing is what counts as working (moving the mouse about
+        /// is being around, and he stays playful). Nil: the same as `idleSeconds`.
+        public var typingIdle: Double?
         /// Where the pointer holds him, while it does.
         public var heldAt: SIMD2<Double>?
         /// The pointer is stroking him.
@@ -166,17 +169,20 @@ public struct Companion {
         public var world: World
 
         public init(surfaces: [CompanionSurface], frontWindow: Int? = nil, pointer: SIMD2<Double>? = nil,
-                    pointerVelocity: SIMD2<Double> = .zero, idleSeconds: Double = 999, heldAt: SIMD2<Double>? = nil,
-                    petting: Bool = false, world: World = World()) {
+                    pointerVelocity: SIMD2<Double> = .zero, idleSeconds: Double = 999, typingIdle: Double? = nil,
+                    heldAt: SIMD2<Double>? = nil, petting: Bool = false, world: World = World()) {
             self.surfaces = surfaces
             self.frontWindow = frontWindow
             self.pointer = pointer
             self.pointerVelocity = pointerVelocity
             self.idleSeconds = idleSeconds
+            self.typingIdle = typingIdle
             self.heldAt = heldAt
             self.petting = petting
             self.world = world
         }
+
+        var typing: Double { typingIdle ?? idleSeconds }
     }
 
     /// What the app should show around him.
@@ -230,6 +236,9 @@ public struct Companion {
     private var leftSurface: Int?
     private var time = 0.0
     private var busyFor = 0.0
+    /// A nap he chose himself (not while you type) ends then.
+    private var napEnds: Double?
+    private var napLength: Double?
     private var behindFor = 0.0
     private var frontFor = 0.0
     private var pace: Pace = .walk
@@ -591,7 +600,7 @@ public struct Companion {
     // MARK: Reactions
 
     private mutating func trackBusy(_ input: Input, dt: Double) {
-        if input.idleSeconds < 5 { busyFor += dt } else if input.idleSeconds > 30 { busyFor = 0 }
+        if input.typing < 5 { busyFor += dt } else if input.typing > 30 { busyFor = 0 }
     }
 
     private var busy: Bool { busyFor > 10 }
@@ -669,8 +678,11 @@ public struct Companion {
             if time >= until { next(input) }
         case .sleep(let since):
             speed = 0
-            if input.idleSeconds > Self.wakeAfterIdle || time - since > Self.longestNap {
+            // A nap he chose ends in its own time; one while you type ends when you stop.
+            let rested = napEnds.map { time > $0 } ?? (input.typing > Self.wakeAfterIdle)
+            if rested || time - since > Self.longestNap {
                 busyFor = 0
+                napEnds = nil
                 // Wakes slowly: a yawn, a stretch, sometimes a shake.
                 activity = .stand(until: time + 0.4)
                 plan = [.gesture(.yawn, 1.4), .gesture(.stretch, 1.8)]
@@ -869,22 +881,25 @@ public struct Companion {
         // Busy for a while: a nap (not on the front window; he leaves that first).
         let lazy = (world.season == .summer && (12...16).contains(world.hour)) || world.raining
         if busyFor > Self.napAfterBusy * (lazy ? 0.6 : 1), id != input.frontWindow {
+            napLength = nil
             beginNap(input, surface: s)
             return
         }
         let calm = busy ? 0.35 : 1.0
         let slow = 1 / max(0.3, liveliness * calm)
+        let moods = seasonal(input, surface: s, room: room)
         if busy {
-            // While you work: mostly sitting; now and then a look round, a yawn or a short walk.
+            // While you type: mostly sitting; now and then a look round, a yawn, a short walk, or one of
+            // the season's things, less often than when you are not typing.
             pick([
-                (0.7, { $0.activity = .sit(until: $0.time + Double.random(in: 25...50, using: &$0.rng) * slow / 2) }),
+                (0.6, { $0.activity = .sit(until: $0.time + Double.random(in: 25...50, using: &$0.rng) * slow / 2) }),
                 (0.1, { $0.gesture(.lookAround, 2.2) }),
                 (0.08, { $0.gesture(.yawn, 1.4) }),
                 (room.upperBound - room.lowerBound > size ? 0.12 : 0, {
                     let x = min(max($0.position.x + Double.random(in: -1.5...1.5, using: &$0.rng) * $0.size, room.lowerBound), room.upperBound)
                     $0.activity = .walk(toX: x, pace: .walk)
                 }),
-            ])
+            ] + moods.map { ($0.0 * 0.5, $0.1) })
             return
         }
 
@@ -900,7 +915,22 @@ public struct Companion {
             (0.03, { $0.gesture(.yawn, 1.4) }),
             (0.02, { $0.gesture(.shake, 0.9) }),
         ]
-        // The season's things.
+        // Now and then a nap of his own, longer on a summer afternoon or in the rain.
+        if id != input.frontWindow {
+            options.append((lazy ? 0.045 : 0.02, {
+                $0.napLength = Double.random(in: 30...120, using: &$0.rng) * (lazy ? 1.3 : 1)
+                $0.beginNap(input, surface: s)
+            }))
+        }
+        pick(options + moods)
+    }
+
+    /// What the season, the weather and what lies about give him to do here, with how likely each is.
+    private func seasonal(_ input: Input, surface s: CompanionSurface,
+                          room: ClosedRange<Double>) -> [(Double, (inout Companion) -> Void)] {
+        let world = input.world
+        let id = s.id
+        var options: [(Double, (inout Companion) -> Void)] = []
         let nearby = world.things.filter { abs($0.position.x - position.x) < size * 6 && $0.position.y > position.y }
         let chaseable = nearby.filter { $0.kind != .firefly }
         if let thing = chaseable.min(by: { abs($0.position.x - position.x) < abs($1.position.x - position.x) }) {
@@ -912,7 +942,7 @@ public struct Companion {
         if !s.isWindow, let cover = world.cover {
             let ahead = min(max(position.x + facing * size * 1.1, room.lowerBound), room.upperBound)
             let c = cover(id, ahead)
-            if c.snow >= 10 { options.append((0.18, { $0.plan = [.dive(.snow)]; $0.gesture(.listen, Double.random(in: 1.2...2.2, using: &$0.rng)) })) }
+            if c.snow >= 8 { options.append((0.18, { $0.plan = [.dive(.snow)]; $0.gesture(.listen, Double.random(in: 1.2...2.2, using: &$0.rng)) })) }
             if c.leaves >= 3 { options.append((0.16, { $0.plan = [.dive(.leaves)]; $0.gesture(.listen, Double.random(in: 1...1.8, using: &$0.rng)) })) }
             let here = cover(id, position.x)
             if here.leaves >= 1, carrying == nil, world.season == .autumn || world.season == .spring {
@@ -925,7 +955,7 @@ public struct Companion {
         if world.snowing { options.append((0.07, { $0.gesture(.snap, 1.8) })) }
         if world.raining { options.append((0.05, { $0.startShake(.water) })) }
         if world.season == .spring || world.season == .autumn { options.append((0.06, { $0.wander(room, pace: .amble) })) }
-        pick(options)
+        return options
     }
 
     private mutating func pick(_ options: [(Double, (inout Companion) -> Void)]) {
@@ -996,6 +1026,8 @@ public struct Companion {
             activity = .sit(until: time + d)
         case .sleep:
             activity = .sleep(since: time)
+            napEnds = napLength.map { time + $0 }
+            napLength = nil
             if let fire = input.world.campfire, abs(fire.x - position.x) < size * 2 { facing = fire.x < position.x ? -1 : 1 }
         case .walk(let x, let p):
             activity = .walk(toX: min(max(x, room.lowerBound), room.upperBound), pace: p)

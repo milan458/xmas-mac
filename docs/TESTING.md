@@ -424,7 +424,8 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Click a window to bring it to the front while he is on it: within about two seconds he hops off it.
 - [ ] A window moved over the spot he stands on: he drops.
 - [ ] Type steadily for two minutes or so: he settles down and goes to sleep (not on the front window).
-      Stop touching the Mac for 20 seconds: he wakes.
+      Stop typing for 20 seconds: he wakes. Only typing counts as working: moving the mouse about keeps
+      him playful (since 1.4.2).
 - [ ] Move the pointer slowly near him: his head follows it. Keep it behind him: he turns round.
       Flick it fast just in front of him: he crouches and pounces at it.
 - [ ] Click him: he laughs. Click him asleep: he wakes and sits.

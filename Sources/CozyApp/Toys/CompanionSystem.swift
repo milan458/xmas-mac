@@ -59,6 +59,8 @@ final class CompanionSystem {
     private var pointer = SIMD2<Double>.zero
     private var pointerVelocity = SIMD2<Double>.zero
     private var idleSeconds = 0.0
+    /// Seconds since the last key press: typing is working, the mouse moving about is not.
+    private var typingIdle = 0.0
     private var hour = 12
     private var lastIdleCheck: CFTimeInterval = 0
     /// Fades him in when he arrives and out when he steps aside.
@@ -175,6 +177,7 @@ final class CompanionSystem {
         if now - lastIdleCheck >= 1 {
             lastIdleCheck = now
             idleSeconds = PlaySystem.secondsIdle()
+            typingIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
             hour = Calendar.current.component(.hour, from: Date())
         }
 
@@ -205,6 +208,7 @@ final class CompanionSystem {
             hour: hour)
         mind.step(dt: dt, input: Companion.Input(surfaces: surfaces, frontWindow: front, pointer: pointer,
                                                  pointerVelocity: pointerVelocity, idleSeconds: idleSeconds,
+                                                 typingIdle: typingIdle,
                                                  heldAt: dragging ? current : nil, petting: now < pettedUntil,
                                                  world: world),
                   puppetUp: puppet.isUp)

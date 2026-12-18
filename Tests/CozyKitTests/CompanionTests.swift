@@ -389,7 +389,7 @@ final class CompanionTests: XCTestCase {
             // The butterfly drifts slowly right, a little above him.
             let fly = Companion.Thing(id: 7, kind: .butterfly, position: SIMD2(500 + 20 * t.truncatingRemainder(dividingBy: 20), 150))
             fox.step(dt: 1.0 / 30, input: .init(surfaces: [floor], idleSeconds: 60,
-                                                world: .init(season: .summer, things: [fly])))
+                                                world: .init(season: .summer, things: [fly], hour: 10)))
             if case .chase(7, _) = fox.activity { chased = true }
             if chased && fox.isAirborne { leapt = true }
             t += 1.0 / 30
@@ -447,5 +447,42 @@ final class CompanionTests: XCTestCase {
                 XCTAssertGreaterThan(f.position.y, -1)
             }
         }
+    }
+
+    func testStaysPlayfulWhileYouUseTheMouse() {
+        // The pointer moving about all the time, no typing: he does the season's things and does not
+        // settle into a nap after two minutes.
+        var fox = Companion(size: 90, seed: 40)
+        fox.put(on: floor, x: 700, sitting: 0)
+        let world = Companion.World(season: .autumn, cover: { id, _ in (snow: 0, leaves: id < 0 ? 6 : 0) })
+        var moods = 0, asleepFor = 0.0
+        var last: Companion.Activity?
+        var t = 0.0
+        while t < 300 {
+            fox.step(dt: 1.0 / 30, input: .init(surfaces: [floor], idleSeconds: 0.2, typingIdle: 600, world: world))
+            if fox.activity != last {
+                if case .buried = fox.activity { moods += 1 }
+                if case .gesture(.listen, _, _) = fox.activity { moods += 1 }
+                last = fox.activity
+            }
+            if fox.isAsleep { asleepFor += 1.0 / 30 }
+            t += 1.0 / 30
+        }
+        XCTAssertGreaterThan(moods, 2)
+        XCTAssertLessThan(asleepFor, 200)
+    }
+
+    func testTypingStillSendsHimToSleep() {
+        var fox = Companion(size: 90, seed: 41)
+        fox.put(on: floor, x: 700, sitting: 5)
+        var t = 0.0
+        while !fox.isAsleep && t < 400 {
+            fox.step(dt: 0.05, input: .init(surfaces: [floor], idleSeconds: 0.5, typingIdle: 1))
+            t += 0.05
+        }
+        XCTAssertTrue(fox.isAsleep)
+        // Stops typing but keeps the mouse moving: he wakes after a while.
+        for _ in 0..<(20 * 25) { fox.step(dt: 0.05, input: .init(surfaces: [floor], idleSeconds: 0.5, typingIdle: 25)) }
+        XCTAssertFalse(fox.isAsleep)
     }
 }
