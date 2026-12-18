@@ -463,16 +463,117 @@ final class ExtrasSystem {
         let t = now - startTime
         for i in 0..<3 {
             guard let texture = textures.texture(named: "butterfly_\((i + day) % 6 + 1)") else { continue }
-            let speed = 38.0 + Double(i) * 11
-            let span = Double(w) + 200
-            let x = Float((t * speed + Double(i) * 700).truncatingRemainder(dividingBy: span)) - 100
-            let y = h * (0.25 + 0.18 * Float(i)) + Float(sin(t * 0.7 + Double(i) * 2) * 60 + sin(t * 2.3 + Double(i)) * 14)
+            let at = ExtrasSystem.butterfly(i, time: t, width: Double(w), height: Double(h))
+            let x = Float(at.x), y = Float(at.y)
             let flap = Float(0.25 + 0.75 * abs(cos(t * 11 + Double(i) * 1.3)))
             let side: Float = 30
             let aspect = Float(texture.width) / Float(texture.height)
             sprites.add(SpriteInstance(center: SIMD2(x, y), size: SIMD2(side * aspect * flap, side), mode: .texture,
                                        rotation: -0.35 + Float(sin(t * 0.7 + Double(i))) * 0.15), texture: texture)
         }
+    }
+
+    /// Where butterfly `i` is (screen-local points) `time` seconds in.
+    private static func butterfly(_ i: Int, time t: Double, width w: Double, height h: Double) -> SIMD2<Double> {
+        let speed = 38.0 + Double(i) * 11
+        let x = (t * speed + Double(i) * 700).truncatingRemainder(dividingBy: w + 200) - 100
+        let y = h * (0.25 + 0.18 * Double(i)) + sin(t * 0.7 + Double(i) * 2) * 60 + sin(t * 2.3 + Double(i)) * 14
+        return SIMD2(x, y)
+    }
+
+    // MARK: For the fox
+
+    /// What the fox can chase or watch (global points): butterflies, leaves and petals on their way
+    /// down, glowing fireflies. Ids stay the same while each one lives.
+    func foxThings(now: CFTimeInterval) -> [Companion.Thing] {
+        guard let season, let main = screens.first?.frame else { return [] }
+        let origin = SIMD2(Double(main.minX), Double(main.minY))
+        let t = now - startTime
+        var out: [Companion.Thing] = []
+        switch season {
+        case .summer:
+            for i in 0..<3 {
+                let p = ExtrasSystem.butterfly(i, time: t, width: Double(main.width), height: Double(main.height))
+                out.append(Companion.Thing(id: 1 + i, kind: .butterfly, position: origin + p))
+            }
+            for i in 0..<(3 + Int(intensity * 37)) {
+                let state = Fireflies.state(index: i, time: t + 1000)
+                guard state.glow > 0.3 else { continue }
+                let p = SIMD2(state.position.x * Double(main.width), state.position.y * Double(main.height))
+                out.append(Companion.Thing(id: 100 + i, kind: .firefly, position: origin + p))
+            }
+        case .autumn, .spring:
+            for (index, fall) in falls {
+                guard index < screens.count else { continue }
+                let frame = screens[index].frame
+                let o = SIMD2(Double(frame.minX), Double(frame.minY))
+                for p in fall.particles where p.restingFor == nil && !p.blown && p.position.y < Double(frame.height) * 0.6 {
+                    out.append(Companion.Thing(id: 10_000 + index * 1_000_000 + p.id,
+                                               kind: season == .autumn ? .leaf : .petal, position: o + p.position))
+                }
+            }
+        case .winter:
+            break
+        }
+        return out
+    }
+
+    /// How many fallen leaves or petals lie within a fox's length of `x` on an edge (global).
+    func fallenLeaves(surface: Int, nearGlobalX x: Double) -> Int {
+        guard season == .autumn || season == .spring else { return 0 }
+        var count = 0
+        for (index, fall) in falls {
+            guard index < screens.count else { continue }
+            let frame = screens[index].frame
+            guard x >= Double(frame.minX) - 60, x < Double(frame.maxX) + 60 else { continue }
+            let local = x - Double(frame.minX)
+            let ground = SettledSnow.isGround(surface: surface)
+            for p in fall.particles where p.restingFor != nil && !p.covered && abs(p.position.x - local) < 60 {
+                if ground ? p.perch == nil : p.perch == surface { count += 1 }
+            }
+        }
+        return count
+    }
+
+    /// The fox picks up a fallen leaf near `point` (global): it leaves the ground. Its kind, or nil.
+    func takeLeaf(near point: SIMD2<Double>) -> Int? {
+        guard let (index, frame) = fallScreen(at: point), var fall = falls[index] else { return nil }
+        let kind = fall.take(near: point - SIMD2(Double(frame.minX), Double(frame.minY)), reach: 90)
+        falls[index] = fall
+        return kind
+    }
+
+    /// The fox lets go of a leaf at `point` (global): it flutters down from his mouth.
+    func dropLeaf(at point: SIMD2<Double>, kind: Int) {
+        guard let (index, frame) = fallScreen(at: point) else { return }
+        var fall = falls[index] ?? ExtrasSystem.makeFall(for: season ?? .autumn)
+        fall.drop(at: point - SIMD2(Double(frame.minX), Double(frame.minY)), kind: kind)
+        falls[index] = fall
+    }
+
+    /// The fox dives into the fallen leaves or shakes them off: a small, short gust from `point`.
+    func kickLeaves(at point: SIMD2<Double>, direction: Double, reach: Double = 70, strength: Double = 110) {
+        guard season == .autumn || season == .spring, let (index, frame) = fallScreen(at: point),
+              var fall = falls[index] else { return }
+        let local = point - SIMD2(Double(frame.minX), Double(frame.minY))
+        if direction == 0 {
+            // Both ways: up and out to each side.
+            _ = fall.blow(nozzle: local, direction: 1, reach: reach * 0.6, strength: strength * 0.7)
+            _ = fall.blow(nozzle: local, direction: -1, reach: reach * 0.6, strength: strength * 0.7)
+        } else {
+            _ = fall.blow(nozzle: local - SIMD2(direction * 20, 0), direction: direction, reach: reach, strength: strength)
+        }
+        falls[index] = fall
+    }
+
+    private func fallScreen(at point: SIMD2<Double>) -> (Int, CGRect)? {
+        for (index, screen) in screens.enumerated() {
+            let f = screen.frame
+            if point.x >= Double(f.minX), point.x < Double(f.maxX), point.y >= Double(f.minY) - 20, point.y < Double(f.maxY) {
+                return (index, f)
+            }
+        }
+        return nil
     }
 
     /// The front window with room above it at `spotX`, not hidden there by a window in front.

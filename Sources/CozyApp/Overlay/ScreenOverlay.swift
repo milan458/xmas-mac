@@ -41,10 +41,14 @@ final class ScreenOverlay {
             // Double-click thaws the frost; for the bury it is just a click.
             effects?.cancel()
         }
-        view.onPress = { [weak toys] point in
-            toys?.grabSnowball(at: SIMD2(Double(point.x), Double(point.y))) ?? false
+        view.onPress = { [weak toys, weak companion] point in
+            if toys?.grabSnowball(at: SIMD2(Double(point.x), Double(point.y))) == true { return true }
+            return companion?.press(at: point) ?? false
         }
-        view.onRelease = { [weak toys] in toys?.releaseSnowball() }
+        view.onRelease = { [weak toys, weak companion] in
+            toys?.releaseSnowball()
+            companion?.release()
+        }
         renderer.screenFrame = screen.frame
         view.delegate = renderer
         window.contentView = view

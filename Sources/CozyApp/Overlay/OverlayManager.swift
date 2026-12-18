@@ -184,7 +184,10 @@ final class OverlayManager {
             // One fox at a time: the companion steps out while the scarf fox visits.
             if let self { self.companion.stepAside = self.play.foxVisiting }
         }
-        toys.onCatchPointer = { [weak self] catches in self?.overlays.forEach { $0.setCatchesPointer(catches) } }
+        toys.onCatchPointer = { [weak self] _ in self?.catchPointerChanged() }
+        companion.onCatchPointer = { [weak self] _ in self?.catchPointerChanged() }
+        companion.extras = extras
+        companion.toys = toys
         toys.onSnowmanBuilt = { [weak self] head, radius in self?.play.celebrateSnowman(head: head, radius: radius) }
         HotKeys.shared.onShortcut = { [weak self] shortcut in self?.handle(shortcut) }
         scheduleFirstRunPlough()
@@ -499,6 +502,10 @@ final class OverlayManager {
         play.holding = settings.snowmanHolding
         companion.behindWindows = current.behindWindows
         companion.enabled = settings.foxCompanion && current.enabled
+        companion.snowing = extras.snowing
+        companion.raining = extras.raining
+        // Outside Seasons mode, snow means winter to him.
+        companion.season = current.season ?? (current.precipitation == .snow ? .winter : nil)
 
         // Window positions are only needed while it snows.
         if current.enabled != trackerRunning {
@@ -507,9 +514,15 @@ final class OverlayManager {
         }
         CallMonitor.shared.watching = settings.snowEnabled && settings.fadeDuringCalls
         overlays.forEach { $0.apply(current) }
-        overlays.forEach { $0.setCatchesPointer(toys.catchesPointer) }
+        overlays.forEach { $0.setCatchesPointer(toys.catchesPointer || companion.catchesPointer) }
         updateThunder(current)
         updateChristmasDrift(current)
+    }
+
+    /// The overlays take the pointer while it is over a snowball or the fox (or one is held).
+    private func catchPointerChanged() {
+        let catches = toys.catchesPointer || companion.catchesPointer
+        overlays.forEach { $0.setCatchesPointer(catches) }
     }
 
     /// "Drift until Christmas": the drift's ceiling for today, and the marker counting the days.
@@ -541,6 +554,7 @@ final class OverlayManager {
             let latest = self.config
             guard latest.thunder, latest.enabled else { return }
             self.overlays.forEach { $0.flash() }
+            self.companion.thunder += 1
             if self.settings.soundEnabled {
                 let soundDelay = Double.random(in: Thunder.soundDelay, using: &self.thunderRNG)
                 DispatchQueue.main.asyncAfter(deadline: .now() + soundDelay) { SoundSystem.shared.thunder() }

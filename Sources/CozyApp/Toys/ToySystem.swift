@@ -99,6 +99,14 @@ final class ToySystem {
         if sleigh == nil { nextSleigh = CACurrentMediaTime() + 2 }
     }
 
+    /// Where the campfire stands (global: its middle, on the edge under it), for the fox to nap by.
+    var campfireSpot: SIMD2<Double>? {
+        guard showCampfire, let fire = placements[.campfire], fire.visible else { return nil }
+        if !fire.onGround, let dock = settled.dockTop { return SIMD2(fire.base.x, Double(dock.y)) }
+        guard let screen = screens.first(where: { Double($0.minX) <= fire.base.x && fire.base.x < Double($0.maxX) }) else { return nil }
+        return SIMD2(fire.base.x, Double(screen.minY))
+    }
+
     var isActive: Bool {
         showTree || showGift || showCampfire || showLights || showSanta || !snowballs.isEmpty || plough != nil
             || sleigh != nil || !presents.isEmpty

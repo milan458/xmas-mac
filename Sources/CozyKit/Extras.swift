@@ -66,6 +66,8 @@ public struct FlutterParticle: Equatable {
     public var covered = false
     /// The ledge it was knocked off. It falls past that one instead of landing on it again.
     public var fromLedge: Int?
+    /// Stays the same for as long as the particle lives (the fox follows one by it).
+    public var id: Int = 0
 }
 
 /// Leaves in autumn, petals in spring: a few dozen pictures falling with a side-to-side flutter,
@@ -117,6 +119,7 @@ public struct FlutterFall {
 
     private var rng: SplitMix64
     private var spawnDebt = 0.0
+    private var nextID = 1
 
     public init(maxCount: Int, kinds: Int, sizes: ClosedRange<Double>, fallSpeed: Double, seed: UInt64) {
         self.maxCount = maxCount
@@ -329,14 +332,40 @@ public struct FlutterFall {
     }
 
     private mutating func spawn(width: Double, height: Double) -> FlutterParticle {
-        FlutterParticle(position: SIMD2(Double.random(in: -0.1...1.1, using: &rng) * width,
-                                        height + Double.random(in: 10...80, using: &rng)),
-                        velocity: .zero,
-                        angle: Double.random(in: 0..<(2 * .pi), using: &rng),
-                        spin: Double.random(in: -1.6...1.6, using: &rng),
-                        phase: Double.random(in: 0..<(2 * .pi), using: &rng),
-                        size: Double.random(in: sizes, using: &rng),
-                        kind: Int.random(in: 0..<kinds, using: &rng))
+        var p = FlutterParticle(position: SIMD2(Double.random(in: -0.1...1.1, using: &rng) * width,
+                                                height + Double.random(in: 10...80, using: &rng)),
+                                velocity: .zero,
+                                angle: Double.random(in: 0..<(2 * .pi), using: &rng),
+                                spin: Double.random(in: -1.6...1.6, using: &rng),
+                                phase: Double.random(in: 0..<(2 * .pi), using: &rng),
+                                size: Double.random(in: sizes, using: &rng),
+                                kind: Int.random(in: 0..<kinds, using: &rng))
+        p.id = nextID
+        nextID += 1
+        return p
+    }
+
+    /// Takes the resting one nearest `position` within `reach` (the fox picking up a leaf) and returns
+    /// its kind, or nil if none rests there.
+    public mutating func take(near position: SIMD2<Double>, reach: Double) -> Int? {
+        var best: Int?
+        var bestDistance = reach
+        for (i, p) in particles.enumerated() where p.restingFor != nil && !p.covered {
+            let d = abs(p.position.x - position.x) + abs(p.position.y - position.y) * 0.5
+            if d < bestDistance { bestDistance = d; best = i }
+        }
+        guard let i = best else { return nil }
+        return particles.remove(at: i).kind
+    }
+
+    /// Lets go of one at `position` (the fox dropping a leaf he carried): it flutters down from there.
+    public mutating func drop(at position: SIMD2<Double>, kind: Int) {
+        var p = FlutterParticle(position: position, velocity: SIMD2(0, -20), angle: Double.random(in: -0.6...0.6, using: &rng),
+                                spin: Double.random(in: -1.2...1.2, using: &rng), phase: 0,
+                                size: Double.random(in: sizes, using: &rng), kind: kind % max(1, kinds))
+        p.id = nextID
+        nextID += 1
+        particles.append(p)
     }
 }
 

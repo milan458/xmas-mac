@@ -18,6 +18,14 @@ public struct FoxPuppet {
     private var laughAmount: Float = 0
     private var look: Float = 0
     private var time: Double = 0
+    private var wag: Float = 0
+    private var shake: Float = 0
+    private var shakePhase: Float = 0
+    private var bow: Float = 0
+    private var hang: Float = 0
+    private var strideScale: Float = 1
+    /// Legs whose paw came down this step (indices into the rig's legs), for paw prints.
+    public private(set) var planted: [Int] = []
     private var rng: SplitMix64
 
     /// How long a switch between the puppet and a whole pose takes, each way (seconds).
@@ -47,6 +55,16 @@ public struct FoxPuppet {
         public var look: Float = 0
         /// The body's acceleration, in fox space (pixels per second squared, x forward, y down).
         public var acceleration: SIMD2<Float> = .zero
+        /// Above 1: a trot, with a longer stride.
+        public var stride: Float = 1
+        public var bow: Float = 0
+        public var shake: Float = 0
+        public var wag: Float = 0
+        public var mouthOpen = false
+        public var eyesClosed = false
+        /// Held up by the scruff, and the turn the caller gives the whole fox.
+        public var hang: Float = 0
+        public var hangAngle: Float = 0
         public init() {}
     }
 
@@ -59,8 +77,25 @@ public struct FoxPuppet {
 
         // The walk cycle moves with the distance walked, so a planted paw never slides.
         walkAmount = min(max(drive.speed / 20, 0), 1)
-        let strideNow = FoxRig.stride * max(walkAmount, 0.05)
+        strideScale += (drive.stride - strideScale) * (1 - exp(-4 * dt))
+        let strideNow = FoxRig.stride * max(walkAmount, 0.05) * strideScale
+        let before = phase
         phase = (phase + drive.speed * dt * FoxRig.stance / strideNow).truncatingRemainder(dividingBy: 1)
+        planted.removeAll(keepingCapacity: true)
+        if walkAmount > 0.3 {
+            for i in 0..<FoxRig.legCount {
+                let g = FoxRigData.legs[i].gait
+                // A paw comes down when its own cycle wraps round to 0.
+                let a = (before + g).truncatingRemainder(dividingBy: 1), b = (phase + g).truncatingRemainder(dividingBy: 1)
+                if b < a { planted.append(i) }
+            }
+        }
+        func ease(_ v: inout Float, _ to: Float, _ rate: Float) { v += (to - v) * (1 - exp(-rate * dt)) }
+        ease(&wag, drive.wag, 5)
+        ease(&shake, drive.shake, 14)
+        ease(&bow, drive.bow, 7)
+        ease(&hang, drive.hang, 10)
+        shakePhase = shake > 0.01 ? (shakePhase + dt * 2 * .pi * 8.5).truncatingRemainder(dividingBy: 2 * .pi) : 0
 
         // Switching between the puppet and a drawn pose: squash out of one, pop into the other.
         if drive.whole != shown {
@@ -101,6 +136,9 @@ public struct FoxPuppet {
                 var want = awake * (0.035 * sin(t * 1.5 - Float(i) * 0.6)
                                     + walkAmount * 0.05 * sin(phase * .pi * 4 - Float(i) * 0.7))
                 want += laughing * 0.16 * sin(t * 15 - Float(i) * 0.5)
+                want += wag * 0.17 * sin(t * 13 - Float(i) * 0.5) - wag * 0.05
+                want += shake * 0.2 * sin(shakePhase - Float(i) * 0.7)
+                want -= 0.08 * bow + 0.1 * hang
                 want -= 0.06 * last.air
                 let k = 260 + (120 - 260) * f, c = 2 * k.squareRoot() * 0.35
                 let push = (-A.x * 0.0006 + A.y * 0.00025) * (0.6 + f)
@@ -120,11 +158,17 @@ public struct FoxPuppet {
         p.crouch = last.crouch
         p.air = last.air
         p.tilt = last.tilt
+        p.strideScale = strideScale
+        p.bow = bow
+        p.shake = shake
+        p.shakePhase = shakePhase
+        p.hang = hang
+        p.hangAngle = last.hangAngle
         p.breathe = Float(sin(time * (shown == .sleep ? 1.5 : 2.2)))
         p.look = shown == .sleep ? 0 : look + 0.03 * Float(sin(time * 0.8)) * (1 - walkAmount)
-        if laughAmount > 0.5 {
+        if laughAmount > 0.5 || last.mouthOpen {
             p.head = .laugh
-        } else if blink > 0 && blink < 1 {
+        } else if last.eyesClosed || (blink > 0 && blink < 1) {
             p.head = .closed
         } else {
             p.head = .open

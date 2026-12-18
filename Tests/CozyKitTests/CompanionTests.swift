@@ -237,4 +237,215 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(fox.position.x, target.x, accuracy: 2)
         XCTAssertEqual(fox.surfaceID, -1)
     }
+
+    // MARK: Picked up, stroked, greeted
+
+    func testHangsWhenPickedUpAndIsThrownWhenLetGo() {
+        var fox = Companion(size: 90, seed: 12)
+        fox.put(on: floor, x: 700)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+        XCTAssertTrue(fox.contains(SIMD2(700, 40)))
+        var p = SIMD2(700.0, 300)
+        for _ in 0..<30 { fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], heldAt: p)) }
+        XCTAssertTrue(fox.isHeld)
+        XCTAssertNil(fox.surfaceID)
+        XCTAssertGreaterThan(fox.position.y, 100)
+        // He swings nose up, then settles back towards his hang.
+        XCTAssertLessThan(fox.swing, 0)
+        // A quick sweep to the right and let go: thrown, he flies right and lands on the floor.
+        for _ in 0..<6 {
+            p.x += 15
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], heldAt: p))
+        }
+        let letGo = fox.position.x
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+        XCTAssertTrue(fox.isAirborne)
+        var t = 0.0
+        while fox.isAirborne && t < 3 {
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+            t += 1.0 / 60
+        }
+        XCTAssertEqual(fox.surfaceID, -1)
+        XCTAssertEqual(fox.position.y, 0)
+        XCTAssertGreaterThan(fox.position.x, letGo + 50)
+    }
+
+    func testThrownHardHeBouncesOffTheEndOfTheScreen() {
+        var fox = Companion(size: 90, seed: 13)
+        fox.put(on: floor, x: 1300)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+        var p = SIMD2(1300.0, 400)
+        for _ in 0..<10 {
+            p.x += 40
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], heldAt: p))
+        }
+        for _ in 0..<240 {
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+            XCTAssertLessThanOrEqual(fox.position.x, 1440)
+        }
+        XCTAssertEqual(fox.surfaceID, -1)
+    }
+
+    func testLeansIntoBeingStroked() {
+        var fox = Companion(size: 90, seed: 14)
+        fox.put(on: floor, x: 700, sitting: 0)
+        for _ in 0..<5 { fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], idleSeconds: 60)) }
+        for _ in 0..<30 { fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], idleSeconds: 0, petting: true)) }
+        XCTAssertTrue(fox.expression.eyesClosed)
+        XCTAssertGreaterThan(fox.expression.wag, 0.5)
+        XCTAssertEqual(fox.speed, 0)
+        // Stops stroking: he opens his eyes again soon after.
+        for _ in 0..<120 { fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], idleSeconds: 60)) }
+        if case .gesture(.petted, _, _) = fox.activity { XCTFail("still being petted") }
+    }
+
+    func testGreetsYouWhenYouComeBack() {
+        var fox = Companion(size: 90, seed: 15)
+        fox.put(on: floor, x: 300)
+        for _ in 0..<10 { fox.step(dt: 0.1, input: .init(surfaces: [floor], idleSeconds: 300)) }
+        // Back: he trots to where the pointer is.
+        var reached = false
+        for _ in 0..<(60 * 8) {
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], pointer: SIMD2(900, 400), idleSeconds: 0.5))
+            if abs(fox.position.x - 900) < 60 { reached = true }
+        }
+        XCTAssertTrue(reached)
+    }
+
+    func testThunderMakesHimJump() {
+        var fox = Companion(size: 90, seed: 16)
+        fox.put(on: floor, x: 700)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+        var flew = false
+        for _ in 0..<60 {
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], world: .init(thunder: 1)))
+            if fox.isAirborne { flew = true }
+        }
+        XCTAssertTrue(flew)
+        XCTAssertEqual(fox.surfaceID, -1)
+    }
+
+    func testShakesHimselfDryWhenTheRainStops() {
+        var fox = Companion(size: 90, seed: 17)
+        fox.put(on: floor, x: 700)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], world: .init(raining: true)))
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], world: .init(raining: false)))
+        XCTAssertTrue(fox.events.contains { if case .burst(_, .water, _, _) = $0 { return true }; return false })
+        for _ in 0..<15 { fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor])) }
+        XCTAssertGreaterThan(fox.expression.shake, 0.5)
+    }
+
+    // MARK: The seasons
+
+    /// Runs him for a while, idle, in a world, and collects what he did.
+    func live(_ fox: inout Companion, world: Companion.World, seconds: Double, surfaces: [CompanionSurface]? = nil,
+              each: (Companion) -> Void) {
+        var t = 0.0
+        while t < seconds {
+            fox.step(dt: 1.0 / 30, input: .init(surfaces: surfaces ?? [floor], idleSeconds: 60, world: world))
+            each(fox)
+            t += 1.0 / 30
+        }
+    }
+
+    func testDivesIntoDeepSnow() {
+        var fox = Companion(size: 90, seed: 18)
+        fox.put(on: floor, x: 700, sitting: 0)
+        let world = Companion.World(season: .winter, cover: { _, _ in (snow: 20, leaves: 0) })
+        var buried = false, burst = false
+        live(&fox, world: world, seconds: 240) { f in
+            if case .buried(_, .snow) = f.activity { buried = true }
+            if f.events.contains(where: { if case .burst(_, .snow, _, _) = $0 { return true }; return false }) { burst = true }
+            XCTAssertEqual(f.isAirborne ? 0 : f.position.y, 0)
+        }
+        XCTAssertTrue(buried)
+        XCTAssertTrue(burst)
+    }
+
+    func testDivesIntoFallenLeavesAndCarriesOneUp() {
+        var fox = Companion(size: 90, seed: 19)
+        let w = window(5, minX: 400, y: 160)
+        fox.put(on: floor, x: 700, sitting: 0)
+        let world = Companion.World(season: .autumn, cover: { id, _ in (snow: 0, leaves: id < 0 ? 6 : 0) })
+        var dived = false, picked = false, carriedUp = false, putDown = false
+        live(&fox, world: world, seconds: 600, surfaces: [floor, w]) { f in
+            if case .buried(_, .leaves) = f.activity { dived = true }
+            if f.events.contains(.pickedUp(.leaf)) { picked = true }
+            if f.carrying == .leaf && f.surfaceID == 5 { carriedUp = true }
+            if f.events.contains(where: { if case .putDown(.leaf, _) = $0 { return true }; return false }) { putDown = true }
+        }
+        XCTAssertTrue(dived)
+        XCTAssertTrue(picked)
+        XCTAssertTrue(carriedUp)
+        XCTAssertTrue(putDown)
+    }
+
+    func testChasesAButterflyAndLeapsAtIt() {
+        var fox = Companion(size: 90, seed: 20)
+        fox.put(on: floor, x: 300, sitting: 0)
+        var leapt = false, chased = false
+        var t = 0.0
+        while t < 120 && !leapt {
+            // The butterfly drifts slowly right, a little above him.
+            let fly = Companion.Thing(id: 7, kind: .butterfly, position: SIMD2(500 + 20 * t.truncatingRemainder(dividingBy: 20), 150))
+            fox.step(dt: 1.0 / 30, input: .init(surfaces: [floor], idleSeconds: 60,
+                                                world: .init(season: .summer, things: [fly])))
+            if case .chase(7, _) = fox.activity { chased = true }
+            if chased && fox.isAirborne { leapt = true }
+            t += 1.0 / 30
+        }
+        XCTAssertTrue(chased)
+        XCTAssertTrue(leapt)
+    }
+
+    func testNapsByTheCampfire() {
+        var fox = Companion(size: 90, seed: 21)
+        fox.put(on: floor, x: 300, sitting: 1)
+        var t = 0.0
+        while !fox.isAsleep && t < 400 {
+            fox.step(dt: 0.05, input: .init(surfaces: [floor], idleSeconds: 1,
+                                            world: .init(season: .winter, campfire: SIMD2(900, 0))))
+            t += 0.05
+        }
+        XCTAssertTrue(fox.isAsleep)
+        XCTAssertEqual(abs(fox.position.x - 900), 90 * 1.25, accuracy: 5)
+        XCTAssertEqual(fox.facing, 1)
+    }
+
+    func testWakesWithAYawnAndAStretch() {
+        var fox = Companion(size: 90, seed: 22)
+        fox.put(on: floor, x: 700, sitting: 0)
+        var t = 0.0
+        while !fox.isAsleep && t < 400 {
+            fox.step(dt: 0.05, input: .init(surfaces: [floor], idleSeconds: 1))
+            t += 0.05
+        }
+        XCTAssertTrue(fox.isAsleep)
+        var yawned = false, stretched = false
+        for _ in 0..<(30 * 6) {
+            fox.step(dt: 1.0 / 30, input: .init(surfaces: [floor], idleSeconds: 30))
+            if case .gesture(.yawn, _, _) = fox.activity { yawned = true }
+            if case .gesture(.stretch, _, _) = fox.activity { stretched = true }
+        }
+        XCTAssertTrue(yawned)
+        XCTAssertTrue(stretched)
+    }
+
+    func testStaysOnHisEdgesWhateverTheSeason() {
+        let w = window(5, minX: 200, y: 400)
+        for (i, season) in [Season.winter, .spring, .summer, .autumn].enumerated() {
+            var fox = Companion(size: 90, seed: 30 + UInt64(i))
+            fox.put(on: floor, x: 700, sitting: 0)
+            let things = [Companion.Thing(id: 1, kind: season == .summer ? .butterfly : .leaf, position: SIMD2(800, 200))]
+            let world = Companion.World(season: season, snowing: season == .winter, things: things,
+                                        cover: { _, _ in (snow: season == .winter ? 15 : 0, leaves: season == .autumn ? 5 : 0) })
+            live(&fox, world: world, seconds: 300, surfaces: [floor, w]) { f in
+                if let id = f.surfaceID, !f.isAirborne, let s = [floor, w].first(where: { $0.id == id }) {
+                    XCTAssertEqual(f.position.y, s.y)
+                    XCTAssertNotNil(s.span(containing: f.position.x))
+                }
+                XCTAssertGreaterThan(f.position.y, -1)
+            }
+        }
+    }
 }

@@ -37,18 +37,65 @@ public struct CompanionSurface: Sendable, Equatable {
 /// The fox companion's mind and body on the desktop: where he is, what he is doing and what he does next.
 /// He lives on the same edges the snow settles on, rides a window that moves slowly, jumps down when it
 /// closes or is flung, keeps off the front window, naps while you work and wanders when you step away.
+/// You can pick him up and throw him, and stroke him with the pointer. Each season gives him things to
+/// do with what is on the desktop: he dives into the snow or the fallen leaves, chases butterflies and
+/// falling petals, carries a leaf up to a window top, snaps at snowflakes and naps by the campfire.
 /// Positions are global points, y up; `position` is the ground under his middle.
 public struct Companion {
+    /// Something he does in one place for a moment.
+    public enum Gesture: Equatable, Sendable {
+        /// Nose to the ground.
+        case sniff
+        /// Chest down, rump up: a long stretch.
+        case stretch
+        case yawn
+        /// Shakes himself off (snow, leaves or rain).
+        case shake
+        case wag
+        case lookAround
+        /// Snaps at falling snowflakes.
+        case snap
+        /// Still, head cocked to the ground, listening for something under the snow or the leaves.
+        case listen
+        /// Turns round and round before lying down.
+        case circle
+        /// Being stroked: eyes closed, leaning in, wagging.
+        case petted
+        /// Picks up a leaf or a petal.
+        case pickUp
+        /// Lets go of what he carries.
+        case putDown
+    }
+
+    public enum Pace: Equatable, Sendable { case amble, walk, trot }
+
+    /// What he dives into.
+    public enum Cover: Equatable, Sendable { case snow, leaves }
+
+    public enum LeapKind: Equatable, Sendable {
+        case hop
+        case pounce
+        /// Nose first into the snow or the leaves.
+        case dive(Cover)
+    }
+
     public enum Activity: Equatable {
         case stand(until: Double)
         case sit(until: Double)
         case sleep(since: Double)
-        case walk(toX: Double)
+        case walk(toX: Double, pace: Pace)
+        case gesture(Gesture, start: Double, until: Double)
+        /// After a butterfly, a falling leaf or a petal (by its id).
+        case chase(thing: Int, until: Double)
         /// Gathering himself before a leap.
         case crouch(until: Double, leap: Leap)
         case leap(Leap)
         case fall(velocity: SIMD2<Double>)
         case land(until: Double)
+        /// Head first in the snow or the leaves after a dive.
+        case buried(until: Double, cover: Cover)
+        /// Picked up by the pointer.
+        case held
     }
 
     public struct Leap: Equatable {
@@ -59,6 +106,50 @@ public struct Companion {
         public var start: Double
         public var duration: Double
         public var height: Double
+        public var kind: LeapKind = .hop
+    }
+
+    /// Something on the desktop he can chase or watch.
+    public struct Thing: Equatable, Sendable {
+        public enum Kind: Equatable, Sendable { case butterfly, leaf, petal, firefly }
+        public var id: Int
+        public var kind: Kind
+        public var position: SIMD2<Double>
+        public init(id: Int, kind: Kind, position: SIMD2<Double>) {
+            self.id = id
+            self.kind = kind
+            self.position = position
+        }
+    }
+
+    /// The season and the weather, and what lies about.
+    public struct World {
+        public var season: Season?
+        public var snowing = false
+        public var raining = false
+        /// Counts lightning strikes; each new one startles him.
+        public var thunder = 0
+        /// Where the campfire stands (global, the ground under it).
+        public var campfire: SIMD2<Double>?
+        public var things: [Thing] = []
+        /// How deep the snow is (points) and how many fallen leaves lie within a fox's length, at a point
+        /// on an edge.
+        public var cover: ((_ surface: Int, _ x: Double) -> (snow: Double, leaves: Int))?
+        /// Local hour, 0...23.
+        public var hour = 12
+
+        public init(season: Season? = nil, snowing: Bool = false, raining: Bool = false, thunder: Int = 0,
+                    campfire: SIMD2<Double>? = nil, things: [Thing] = [],
+                    cover: ((Int, Double) -> (snow: Double, leaves: Int))? = nil, hour: Int = 12) {
+            self.season = season
+            self.snowing = snowing
+            self.raining = raining
+            self.thunder = thunder
+            self.campfire = campfire
+            self.things = things
+            self.cover = cover
+            self.hour = hour
+        }
     }
 
     public struct Input {
@@ -68,15 +159,48 @@ public struct Companion {
         public var pointerVelocity: SIMD2<Double>
         /// Seconds since the last key press or mouse move.
         public var idleSeconds: Double
+        /// Where the pointer holds him, while it does.
+        public var heldAt: SIMD2<Double>?
+        /// The pointer is stroking him.
+        public var petting: Bool
+        public var world: World
 
         public init(surfaces: [CompanionSurface], frontWindow: Int? = nil, pointer: SIMD2<Double>? = nil,
-                    pointerVelocity: SIMD2<Double> = .zero, idleSeconds: Double = 999) {
+                    pointerVelocity: SIMD2<Double> = .zero, idleSeconds: Double = 999, heldAt: SIMD2<Double>? = nil,
+                    petting: Bool = false, world: World = World()) {
             self.surfaces = surfaces
             self.frontWindow = frontWindow
             self.pointer = pointer
             self.pointerVelocity = pointerVelocity
             self.idleSeconds = idleSeconds
+            self.heldAt = heldAt
+            self.petting = petting
+            self.world = world
         }
+    }
+
+    /// What the app should show around him.
+    public enum Event: Equatable {
+        /// Snow, leaves or water thrown up (a dive, a shake).
+        case burst(at: SIMD2<Double>, kind: Burst, direction: Double, strength: Double)
+        /// He picked up (or let go of) a leaf or a petal at his mouth.
+        case pickedUp(Thing.Kind)
+        case putDown(Thing.Kind, at: SIMD2<Double>)
+    }
+
+    public enum Burst: Equatable, Sendable { case snow, leaves, water }
+
+    /// How he looks this moment, for the puppet.
+    public struct Expression: Equatable {
+        public var bow = 0.0
+        public var shake = 0.0
+        public var wag = 0.0
+        public var mouthOpen = false
+        public var eyesClosed = false
+        /// Above 1: trotting.
+        public var stride = 1.0
+        /// How far he is sunk into the snow or the leaves (points).
+        public var sink = 0.0
     }
 
     /// Standing height, ears to paws (points).
@@ -92,10 +216,15 @@ public struct Companion {
     public private(set) var activity: Activity = .fall(velocity: .zero)
     /// Ground speed while walking (points per second).
     public private(set) var speed: Double = 0
-    /// Where the head turns (radians, clockwise on screen when facing right: looking down).
-    public private(set) var look: Double = 0
     public private(set) var placed = false
+    /// What he carries in his mouth.
+    public private(set) var carrying: Thing.Kind?
+    /// Held up: how far he swings about the scruff (radians, clockwise in fox space: nose down).
+    public private(set) var swing = 0.0
+    /// Things to show this step (cleared at the start of each step).
+    public private(set) var events: [Event] = []
 
+    private var pointerLook = 0.0
     private var offset = 0.0
     /// The edge he was thrown or dropped from: it does not catch him again on the way down.
     private var leftSurface: Int?
@@ -103,7 +232,33 @@ public struct Companion {
     private var busyFor = 0.0
     private var behindFor = 0.0
     private var frontFor = 0.0
+    private var pace: Pace = .walk
+    /// What he means to do next, in order, before choosing anything new.
+    private var plan: [Step] = []
+    private var pettedUntil = -1.0
+    private var awayLongest = 0.0
+    private var lastThunder = 0
+    private var wasRaining = false
+    private var thrown = false
+    private var swingSpeed = 0.0
+    private var lastHeld: SIMD2<Double>?
+    private var heldVelocity = SIMD2<Double>.zero
+    private var leapsInChase = 0
+    /// What he is watching (a firefly), if anything.
+    private var watching: Int?
     private var rng: SplitMix64
+
+    private enum Step: Equatable {
+        case gesture(Gesture, Double)
+        case sit(Double)
+        case sleep
+        case walk(toX: Double, Pace)
+        /// Walks towards the pointer's x on his edge.
+        case greet
+        /// Leaps onto another edge (a window top, the Dock), if one is in reach.
+        case leapUp(preferDock: Bool)
+        case dive(Cover)
+    }
 
     /// Seconds of steady typing or mousing before he settles down for a nap.
     public static let napAfterBusy = 120.0
@@ -111,9 +266,16 @@ public struct Companion {
     public static let wakeAfterIdle = 20.0
     /// The longest nap (seconds).
     public static let longestNap = 600.0
+    /// Away this long, he greets you when you come back.
+    public static let greetAfterAway = 120.0
     /// A window flung faster than this throws him off (points per second).
     public static let throwSpeed = 1100.0
     public static let gravity = 2000.0
+    /// The point he is held by, from the ground under his middle, facing right (fox pixels of the
+    /// drawing turned into a fraction of his height).
+    static let scruff = SIMD2<Double>(80, 150) / 286
+    /// How he hangs when held: nose up.
+    static let hangRest = -0.55
 
     public init(size: Double = 90, seed: UInt64 = UInt64.random(in: 0...UInt64.max)) {
         self.size = size
@@ -131,12 +293,17 @@ public struct Companion {
     }
 
     public var isAsleep: Bool { if case .sleep = activity { return true }; return false }
+    public var isHeld: Bool { activity == .held }
 
-    /// 0...1, crouched before a jump or on landing.
+    /// 0...1, crouched before a jump, on landing, listening or head first in the snow.
     public var crouch: Double {
         switch activity {
         case .crouch(let until, _): return min(1, max(0, 1 - (until - time) / 0.34) * 1.4)
         case .land(let until): return 0.8 * max(0, (until - time) / 0.18)
+        case .gesture(.listen, _, _): return 0.3
+        case .gesture(.pickUp, let start, let until), .gesture(.putDown, let start, let until):
+            return 0.35 * sin(.pi * min(1, max(0, (time - start) / (until - start))))
+        case .buried: return 1
         default: return 0
         }
     }
@@ -146,6 +313,7 @@ public struct Companion {
         switch activity {
         case .leap(let l):
             let u = (time - l.start) / l.duration
+            if case .dive = l.kind { return min(1, u * 2.5) }
             return sin(.pi * min(1, max(0, u * 1.25)))
         case .fall: return 0.7
         default: return 0
@@ -153,14 +321,18 @@ public struct Companion {
     }
 
     /// The body's turn (radians, clockwise on screen when facing right: nose down). Nose up as he
-    /// leaves, nose down as he comes in to land.
+    /// leaves, nose down as he comes in to land; steeply nose down into a dive.
     public var tilt: Double {
         switch activity {
         case .leap(let l):
             let u = min(max((time - l.start) / l.duration, 0), 1)
+            if case .dive = l.kind { return -0.35 + 1.15 * u * u }
             let steep = min(1, abs(l.height) / size)
             return -0.2 * steep * cos(.pi * u)
         case .fall(let v): return min(0.25, max(0, -v.y / 2400 * 0.25))
+        case .buried: return 0.55
+        case .gesture(.sniff, _, _): return 0.06
+        case .gesture(.pickUp, _, _), .gesture(.putDown, _, _): return 0.12
         default: return 0
         }
     }
@@ -172,9 +344,92 @@ public struct Companion {
         }
     }
 
+    /// Where the head turns (radians, clockwise on screen when facing right: looking down).
+    public var look: Double {
+        switch activity {
+        case .gesture(let g, let start, let until):
+            let u = min(1, max(0, (time - start) / max(0.01, until - start)))
+            switch g {
+            case .sniff: return 0.42 + 0.05 * sin(time * 9)
+            case .stretch: return -0.3 * bump(u, 0.25, 0.75)
+            case .yawn: return -0.3 * bump(u, 0.2, 0.8)
+            case .lookAround: return 0.22 * sin(u * 2 * .pi * 1.5) - 0.08
+            case .snap: return -0.45 + 0.08 * sin(time * 20)
+            case .listen: return 0.32
+            case .petted: return -0.12
+            case .pickUp, .putDown: return 0.5 * sin(.pi * u)
+            default: break
+            }
+        case .chase:
+            return pointerLook
+        default: break
+        }
+        return pointerLook
+    }
+
+    public var expression: Expression {
+        var e = Expression()
+        switch activity {
+        case .walk(_, let p): e.stride = p == .trot ? 1.45 : (p == .amble ? 0.8 : 1)
+        case .chase: e.stride = 1.45
+        default: break
+        }
+        switch activity {
+        case .gesture(let g, let start, let until):
+            let u = min(1, max(0, (time - start) / max(0.01, until - start)))
+            switch g {
+            case .stretch:
+                let b = bump(u, 0.25, 0.75)
+                e.bow = b
+                e.wag = 0.4 * b
+                e.eyesClosed = b > 0.6
+            case .yawn:
+                let m = bump(u, 0.2, 0.8)
+                e.mouthOpen = m > 0.3
+                e.eyesClosed = m > 0.05
+            case .shake: e.shake = bump(u, 0.08, 0.85)
+            case .wag: e.wag = 1
+            case .snap: e.mouthOpen = sin(u * .pi * 7) > 0.55
+            case .petted:
+                e.eyesClosed = true
+                e.wag = 0.8
+            default: break
+            }
+        case .buried(let until, _):
+            e.sink = size * 0.42 * min(1, max(0, (until - time) / 0.25))
+        case .sleep:
+            if time < pettedUntil { e.wag = 0.3 }
+        default: break
+        }
+        if time < pettedUntil {
+            e.eyesClosed = true
+            e.wag = max(e.wag, 0.8)
+        }
+        if carrying != nil { e.mouthOpen = false }
+        return e
+    }
+
+    private func bump(_ u: Double, _ a: Double, _ b: Double) -> Double {
+        if u < a { return sin(.pi / 2 * u / a) }
+        if u > b { return sin(.pi / 2 * (1 - u) / (1 - b)) }
+        return 1
+    }
+
     /// Half the fox's length along the ground, and how far his paws stay from the end of an edge.
     var halfLength: Double { size * 0.58 }
     var margin: Double { size * 0.45 }
+
+    /// Whether a point (global) is on him: for picking him up, stroking him and clicking him.
+    public func contains(_ p: SIMD2<Double>) -> Bool {
+        guard placed else { return false }
+        let half = isAsleep ? size * 0.62 : size * 0.55
+        let top = isAsleep ? size * 0.62 : size * 0.95
+        if isHeld {
+            let scruffAt = position + SIMD2(facing * Self.scruff.x, Self.scruff.y) * size
+            return abs(p.x - scruffAt.x) < size * 0.6 && p.y < scruffAt.y + size * 0.3 && p.y > scruffAt.y - size * 1.1
+        }
+        return abs(p.x - position.x) < half && p.y >= position.y - 4 && p.y <= position.y + top
+    }
 
     // MARK: Step
 
@@ -183,17 +438,25 @@ public struct Companion {
         let dt = min(max(dt, 0), 0.1)
         guard dt > 0 else { return }
         time += dt
+        events.removeAll(keepingCapacity: true)
         let before = position, lastVelocity = velocity
 
         if !placed {
             place(input)
             guard placed else { return }
         }
+        if holdOrLetGo(input, dt: dt) {
+            velocity = (position - before) / dt
+            acceleration = (velocity - lastVelocity) / dt
+            return
+        }
         followSurface(input)
         trackBusy(input, dt: dt)
+        react(input)
         act(input, dt: dt, puppetUp: puppetUp)
         keepOffFrontWindow(input, dt: dt)
         watchPointer(input, dt: dt)
+        if !isHeld { swing += (0 - swing) * min(1, dt * 6) }
 
         velocity = (position - before) / dt
         acceleration = (velocity - lastVelocity) / dt
@@ -201,8 +464,61 @@ public struct Companion {
 
     /// Clicked: a sleeping fox wakes up and sits.
     public mutating func poke() {
-        if isAsleep { activity = .sit(until: time + 4) }
+        if isAsleep {
+            activity = .sit(until: time + 4)
+            plan = [.gesture(.yawn, 1.3)]
+        }
     }
+
+    // MARK: Picked up
+
+    /// Held by the pointer: he hangs from the scruff and swings. Let go, he is thrown with the
+    /// pointer's speed and falls. Returns true while held (nothing else happens then).
+    private mutating func holdOrLetGo(_ input: Input, dt: Double) -> Bool {
+        guard let p = input.heldAt else {
+            if isHeld {
+                // Let go: thrown with the pointer's speed, at most a hard throw.
+                var v = heldVelocity
+                let m = (v.x * v.x + v.y * v.y).squareRoot()
+                if m > 2600 { v *= 2600 / m }
+                leftSurface = nil
+                thrown = m > 500
+                activity = .fall(velocity: v)
+                lastHeld = nil
+            }
+            return false
+        }
+        if !isHeld {
+            surfaceID = nil
+            plan.removeAll()
+            speed = 0
+            swingSpeed = 0
+            swing = 0
+            lastHeld = p
+            heldVelocity = .zero
+            activity = .held
+            // Dropping what he carried.
+            if let kind = carrying {
+                carrying = nil
+                events.append(.putDown(kind, at: mouth))
+            }
+        }
+        let previous = lastHeld ?? p
+        let v = (p - previous) / dt
+        let a = (v - heldVelocity) / dt
+        heldVelocity = heldVelocity * 0.4 + v * 0.6
+        lastHeld = p
+        // A pendulum from the scruff: pulled forward, his body swings back (nose up).
+        let forward = a.x * facing
+        swingSpeed += (-26 * (swing - Self.hangRest) - 3.2 * swingSpeed - forward * 0.0016 + a.y * 0.0004) * dt
+        swing += swingSpeed * dt
+        swing = min(max(swing, -1.4), 0.5)
+        position = p - SIMD2(facing * Self.scruff.x, Self.scruff.y) * size
+        return true
+    }
+
+    /// Where his mouth is, roughly (global): a carried leaf is let go here.
+    var mouth: SIMD2<Double> { position + SIMD2(facing * size * 0.5, size * 0.58) }
 
     // MARK: Where he is
 
@@ -242,7 +558,7 @@ public struct Companion {
     /// On an edge: ride along with it; when it goes, is flung, or his spot is covered, he drops.
     private mutating func followSurface(_ input: Input) {
         switch activity {
-        case .leap, .fall: return
+        case .leap, .fall, .held: return
         default: break
         }
         guard let id = surfaceID else { return }
@@ -269,15 +585,82 @@ public struct Companion {
         surfaceID = nil
         activity = .fall(velocity: v)
         speed = 0
+        plan.removeAll()
     }
 
-    // MARK: What he is doing
+    // MARK: Reactions
 
     private mutating func trackBusy(_ input: Input, dt: Double) {
         if input.idleSeconds < 5 { busyFor += dt } else if input.idleSeconds > 30 { busyFor = 0 }
     }
 
     private var busy: Bool { busyFor > 10 }
+
+    /// Things that interrupt whatever he is doing: thunder, the rain stopping, you coming back,
+    /// being stroked.
+    private mutating func react(_ input: Input) {
+        let world = input.world
+        let grounded: Bool
+        switch activity {
+        case .leap, .fall, .held, .buried, .crouch: grounded = false
+        default: grounded = surfaceID != nil
+        }
+
+        // Thunder: he jumps.
+        if world.thunder != lastThunder {
+            lastThunder = world.thunder
+            if grounded, let id = surfaceID, let s = input.surfaces.first(where: { $0.id == id }) {
+                plan = [.gesture(.lookAround, 2.2)]
+                activity = .crouch(until: time + 0.08, leap: Leap(from: position, surface: id, offset: position.x - s.minX,
+                                                                  start: 0, duration: 0.42, height: size * 0.45))
+                return
+            }
+        }
+
+        // The rain stops: he shakes himself dry.
+        if wasRaining && !world.raining && grounded && !isAsleep {
+            startShake(.water)
+        }
+        wasRaining = world.raining
+
+        // You come back after a while away: he greets you.
+        if input.idleSeconds > Self.greetAfterAway { awayLongest = max(awayLongest, input.idleSeconds) }
+        if awayLongest > 0, input.idleSeconds < 1.5 {
+            awayLongest = 0
+            if grounded {
+                if isAsleep {
+                    activity = .stand(until: time + 0.3)
+                    plan = [.gesture(.yawn, 1.3), .gesture(.stretch, 1.6), .greet, .gesture(.wag, 1.6)]
+                } else {
+                    activity = .gesture(.lookAround, start: time, until: time + 0.6)
+                    plan = [.greet, .gesture(.stretch, 1.4), .gesture(.wag, 1.4)]
+                }
+                return
+            }
+        }
+
+        // Stroked: he stops and leans into it (asleep, he just wags a little).
+        if input.petting && grounded {
+            pettedUntil = time + 0.9
+            switch activity {
+            case .stand, .walk, .chase, .gesture(.lookAround, _, _), .gesture(.sniff, _, _):
+                speed = 0
+                activity = .gesture(.petted, start: time, until: time + 1.2)
+            case .gesture(.petted, let start, _):
+                activity = .gesture(.petted, start: start, until: time + 1.2)
+            default: break
+            }
+        }
+    }
+
+    private mutating func startShake(_ kind: Burst) {
+        plan.removeAll()
+        speed = 0
+        activity = .gesture(.shake, start: time, until: time + 0.95)
+        events.append(.burst(at: position + SIMD2(0, size * 0.45), kind: kind, direction: 0, strength: 0.6))
+    }
+
+    // MARK: What he is doing
 
     private mutating func act(_ input: Input, dt: Double, puppetUp: Bool) {
         switch activity {
@@ -288,27 +671,66 @@ public struct Companion {
             speed = 0
             if input.idleSeconds > Self.wakeAfterIdle || time - since > Self.longestNap {
                 busyFor = 0
-                activity = .stand(until: time + 1.5)
+                // Wakes slowly: a yawn, a stretch, sometimes a shake.
+                activity = .stand(until: time + 0.4)
+                plan = [.gesture(.yawn, 1.4), .gesture(.stretch, 1.8)]
+                if Double.random(in: 0..<1, using: &rng) < 0.5 { plan.append(.gesture(.shake, 0.9)) }
             }
-        case .walk(let target):
+        case .gesture(let g, let start, let until):
+            speed = 0
+            if g == .circle {
+                // Round and round: a turn every third of a second.
+                let turns = Int((time - start) / 0.34)
+                if turns != Int((time - dt - start) / 0.34) { facing = -facing }
+            }
+            if g == .pickUp && time >= until, carrying == nil {
+                carrying = input.world.season == .spring ? .petal : .leaf
+                events.append(.pickedUp(carrying!))
+            }
+            if g == .putDown && time >= until, let kind = carrying {
+                carrying = nil
+                events.append(.putDown(kind, at: mouth))
+            }
+            if time >= until { next(input) }
+        case .walk(let target, let p):
+            pace = p
             guard puppetUp else { speed = 0; return }
-            guard let id = surfaceID, let s = input.surfaces.first(where: { $0.id == id }) else { return }
-            let d = target - position.x
-            if abs(d) < 2 {
+            walk(toward: target, input: input, dt: dt, top: size * (p == .trot ? 1.05 : (p == .amble ? 0.3 : 0.55)) * (busy ? 0.8 : 1)) {
+                $0.next(input)
+            }
+        case .chase(let id, let until):
+            pace = .trot
+            guard puppetUp else { speed = 0; return }
+            guard time < until, let thing = input.world.things.first(where: { $0.id == id }),
+                  let sid = surfaceID, let s = input.surfaces.first(where: { $0.id == sid }),
+                  let span = s.span(containing: position.x) else {
                 speed = 0
-                next(input)
+                activity = .gesture(.lookAround, start: time, until: time + 1.6)
                 return
             }
-            facing = d < 0 ? -1 : 1
-            let top = size * 0.55 * (busy ? 0.8 : 1)
-            let wanted = min(top, (2 * size * 1.6 * abs(d)).squareRoot())
-            speed += (wanted - speed) * (1 - exp(-(wanted > speed ? 3 : 6) * dt))
-            var x = position.x + facing * speed * dt
-            if let span = s.span(containing: position.x) {
-                x = min(max(x, span.lowerBound + margin), span.upperBound - margin)
+            let lo = span.lowerBound + margin, hi = span.upperBound - margin
+            let target = min(max(thing.position.x, lo), hi)
+            let dx = thing.position.x - position.x, dy = thing.position.y - position.y
+            // Looking up at it.
+            pointerLook = min(max(atan2(-dy, max(abs(dx), size * 0.3)) * 0.7, -0.5), 0.3)
+            // Close under it and in reach: a leap at it. Twice at most, then he gives up.
+            if abs(dx) < size * 0.9, dy > size * 0.15, dy < size * 3, leapsInChase < 2 {
+                leapsInChase += 1
+                facing = dx < 0 ? -1 : 1
+                let x = min(max(thing.position.x + facing * size * 0.3, lo), hi)
+                activity = .crouch(until: time + 0.22, leap: Leap(from: position, surface: sid, offset: x - s.minX, start: 0,
+                                                                  duration: 0.6, height: min(max(dy * 0.85, size * 0.5), size * 1.5),
+                                                                  kind: .pounce))
+                if leapsInChase >= 2 { plan = [.gesture(.lookAround, 1.6), .sit(Double.random(in: 4...8, using: &rng))] }
+                else { plan = [] }
+                return
             }
-            position.x = x
-            offset = x - s.minX
+            if abs(target - position.x) < 3 {
+                speed = 0
+                facing = dx < 0 ? -1 : 1
+            } else {
+                walk(toward: target, input: input, dt: dt, top: size * 1.05) { _ in }
+            }
         case .crouch(let until, let leap):
             speed = 0
             if time >= until {
@@ -327,7 +749,13 @@ public struct Companion {
             let to = SIMD2(s.minX + l.offset, s.y)
             if u >= 1 {
                 stand(on: s, x: to.x)
-                activity = .land(until: time + 0.18)
+                if case .dive(let cover) = l.kind {
+                    activity = .buried(until: time + 1.15, cover: cover)
+                    events.append(.burst(at: position + SIMD2(facing * size * 0.3, 0), kind: cover == .snow ? .snow : .leaves,
+                                         direction: facing, strength: 1))
+                } else {
+                    activity = .land(until: time + 0.18)
+                }
                 return
             }
             let e = u * 0.7 + (u * u * (3 - 2 * u)) * 0.3
@@ -335,12 +763,20 @@ public struct Companion {
             position.y += l.height * sin(.pi * u)
         case .fall(var v):
             v.y -= Self.gravity * dt
-            v.x *= exp(-1.5 * dt)
-            let next = position + v * dt
+            v.x *= exp(-0.6 * dt)
+            var next = position + v * dt
+            // Thrown sideways, he bounces off the outer edges of the screens.
+            let floors = input.surfaces.filter { !$0.isWindow }
+            if let lo = floors.flatMap({ $0.spans.map(\.lowerBound) }).min(),
+               let hi = floors.flatMap({ $0.spans.map(\.upperBound) }).max() {
+                if next.x < lo + margin { next.x = lo + margin; v.x = abs(v.x) * 0.4 }
+                if next.x > hi - margin { next.x = hi - margin; v.x = -abs(v.x) * 0.4 }
+            }
+            if v.x != 0 { facing = v.x < 0 ? -1 : 1 }
             // The highest edge he passes through on the way down catches him.
             let catcher = input.surfaces
                 .filter { $0.y <= position.y + 0.5 && $0.y >= next.y && $0.span(containing: next.x) != nil
-                    && $0.id != input.frontWindow && $0.id != leftSurface }
+                    && $0.id != leftSurface }
                 .max { $0.y < $1.y }
             if let s = catcher {
                 stand(on: s, x: next.x)
@@ -348,13 +784,21 @@ public struct Companion {
                     position.x = min(max(next.x, span.lowerBound + margin), span.upperBound - margin)
                     offset = position.x - s.minX
                 }
-                activity = .land(until: time + 0.18)
+                let hard = -v.y > 900
+                activity = .land(until: time + (hard ? 0.3 : 0.18))
+                // After a throw or a long fall he shakes himself off.
+                if thrown || hard {
+                    plan = [.gesture(.shake, 0.9)]
+                    if let c = input.world.cover?(s.id, position.x), c.snow > 4 {
+                        events.append(.burst(at: position, kind: .snow, direction: facing, strength: 0.6))
+                    }
+                }
+                thrown = false
                 return
             }
             position = next
             activity = .fall(velocity: v)
             // Fell past everything (between screens, say): back onto the nearest floor.
-            let floors = input.surfaces.filter { !$0.isWindow }
             if let lowest = floors.map(\.y).min(), position.y < lowest - size * 3 {
                 placed = false
                 place(input)
@@ -362,52 +806,225 @@ public struct Companion {
         case .land(let until):
             speed = 0
             if time >= until { next(input) }
+        case .buried(let until, let cover):
+            speed = 0
+            if time >= until {
+                // Out he pops, and shakes it off.
+                plan = [.sit(Double.random(in: 3...6, using: &rng))]
+                activity = .gesture(.shake, start: time, until: time + 0.95)
+                events.append(.burst(at: position + SIMD2(0, size * 0.4), kind: cover == .snow ? .snow : .leaves,
+                                     direction: 0, strength: 0.7))
+            }
+        case .held:
+            break
         }
+    }
+
+    private mutating func walk(toward target: Double, input: Input, dt: Double, top: Double,
+                               arrived: (inout Companion) -> Void) {
+        guard let id = surfaceID, let s = input.surfaces.first(where: { $0.id == id }) else { return }
+        let d = target - position.x
+        if abs(d) < 2 {
+            speed = 0
+            arrived(&self)
+            return
+        }
+        facing = d < 0 ? -1 : 1
+        let wanted = min(top, (2 * size * 1.6 * abs(d)).squareRoot())
+        speed += (wanted - speed) * (1 - exp(-(wanted > speed ? 3 : 6) * dt))
+        var x = position.x + facing * speed * dt
+        if let span = s.span(containing: position.x) {
+            x = min(max(x, span.lowerBound + margin), span.upperBound - margin)
+            if x == position.x {
+                speed = 0
+                arrived(&self)
+                return
+            }
+        }
+        position.x = x
+        offset = x - s.minX
     }
 
     /// Chooses what to do next.
     private mutating func next(_ input: Input) {
+        pace = .walk
+        watching = nil
         guard let id = surfaceID, let s = input.surfaces.first(where: { $0.id == id }),
               let span = s.span(containing: position.x) else {
             activity = .stand(until: time + 1)
             return
         }
-        // Busy for a while: curl up for a nap (not on the front window; he leaves that first).
-        if busyFor > Self.napAfterBusy, id != input.frontWindow {
-            activity = .sleep(since: time)
+        let room = (span.lowerBound + margin)...(span.upperBound - margin)
+        if !plan.isEmpty {
+            begin(plan.removeFirst(), input: input, surface: s, room: room)
+            return
+        }
+        let world = input.world
+        // He has carried it far enough: he puts it down.
+        if carrying != nil {
+            activity = .gesture(.putDown, start: time, until: time + 0.5)
+            plan = [.sit(Double.random(in: 4...8, using: &rng))]
+            return
+        }
+        // Busy for a while: a nap (not on the front window; he leaves that first).
+        let lazy = (world.season == .summer && (12...16).contains(world.hour)) || world.raining
+        if busyFor > Self.napAfterBusy * (lazy ? 0.6 : 1), id != input.frontWindow {
+            beginNap(input, surface: s)
             return
         }
         let calm = busy ? 0.35 : 1.0
-        let pace = 1 / max(0.3, liveliness * calm)
-        let r = Double.random(in: 0..<1, using: &rng)
-        let room = (span.lowerBound + margin)...(span.upperBound - margin)
+        let slow = 1 / max(0.3, liveliness * calm)
         if busy {
-            // While you work: mostly sitting, a short walk now and then; at most one move a minute or so.
-            if r < 0.75 || room.upperBound - room.lowerBound < size {
-                activity = .sit(until: time + Double.random(in: 25...50, using: &rng) * pace / 2)
-            } else {
-                let x = min(max(position.x + Double.random(in: -1.5...1.5, using: &rng) * size, room.lowerBound), room.upperBound)
-                activity = .walk(toX: x)
-            }
+            // While you work: mostly sitting; now and then a look round, a yawn or a short walk.
+            pick([
+                (0.7, { $0.activity = .sit(until: $0.time + Double.random(in: 25...50, using: &$0.rng) * slow / 2) }),
+                (0.1, { $0.gesture(.lookAround, 2.2) }),
+                (0.08, { $0.gesture(.yawn, 1.4) }),
+                (room.upperBound - room.lowerBound > size ? 0.12 : 0, {
+                    let x = min(max($0.position.x + Double.random(in: -1.5...1.5, using: &$0.rng) * $0.size, room.lowerBound), room.upperBound)
+                    $0.activity = .walk(toX: x, pace: .walk)
+                }),
+            ])
             return
         }
-        if r < 0.2, let leap = leapTarget(input, from: s) {
-            facing = leap.offset + (input.surfaces.first { $0.id == leap.surface }?.minX ?? 0) < position.x ? -1 : 1
-            activity = .crouch(until: time + 0.34, leap: leap)
-        } else if r < 0.6, room.upperBound - room.lowerBound > size {
-            var x = Double.random(in: room, using: &rng)
-            if abs(x - position.x) < size { x = position.x + (x < position.x ? -1 : 1) * size }
-            activity = .walk(toX: min(max(x, room.lowerBound), room.upperBound))
-        } else if r < 0.85 {
-            activity = .sit(until: time + Double.random(in: 5...12, using: &rng) * pace)
-        } else {
-            activity = .stand(until: time + Double.random(in: 2...5, using: &rng) * pace)
+
+        var options: [(Double, (inout Companion) -> Void)] = [
+            (0.16, { $0.leapSomewhere(input, from: s) }),
+            (0.22, { $0.wander(room, pace: .walk) }),
+            (0.07, { $0.wander(room, pace: .trot) }),
+            (0.1, { $0.wander(room, pace: .amble) }),
+            (0.18, { $0.activity = .sit(until: $0.time + Double.random(in: 5...12, using: &$0.rng) * slow) }),
+            (0.06, { $0.activity = .stand(until: $0.time + Double.random(in: 2...4, using: &$0.rng) * slow) }),
+            (0.06, { $0.gesture(.lookAround, 2.2) }),
+            (0.04, { $0.gesture(.stretch, 1.8) }),
+            (0.03, { $0.gesture(.yawn, 1.4) }),
+            (0.02, { $0.gesture(.shake, 0.9) }),
+        ]
+        // The season's things.
+        let nearby = world.things.filter { abs($0.position.x - position.x) < size * 6 && $0.position.y > position.y }
+        let chaseable = nearby.filter { $0.kind != .firefly }
+        if let thing = chaseable.min(by: { abs($0.position.x - position.x) < abs($1.position.x - position.x) }) {
+            options.append((0.3, { $0.leapsInChase = 0; $0.activity = .chase(thing: thing.id, until: $0.time + 10) }))
+        }
+        if let fly = nearby.first(where: { $0.kind == .firefly }) {
+            options.append((0.25, { $0.watching = fly.id; $0.activity = .sit(until: $0.time + Double.random(in: 8...14, using: &$0.rng)) }))
+        }
+        if !s.isWindow, let cover = world.cover {
+            let ahead = min(max(position.x + facing * size * 1.1, room.lowerBound), room.upperBound)
+            let c = cover(id, ahead)
+            if c.snow >= 10 { options.append((0.18, { $0.plan = [.dive(.snow)]; $0.gesture(.listen, Double.random(in: 1.2...2.2, using: &$0.rng)) })) }
+            if c.leaves >= 3 { options.append((0.16, { $0.plan = [.dive(.leaves)]; $0.gesture(.listen, Double.random(in: 1...1.8, using: &$0.rng)) })) }
+            let here = cover(id, position.x)
+            if here.leaves >= 1, carrying == nil, world.season == .autumn || world.season == .spring {
+                options.append((0.08, {
+                    $0.gesture(.sniff, 1.2)
+                    $0.plan = [.gesture(.pickUp, 0.5), .leapUp(preferDock: false), .walk(toX: Double.random(in: room, using: &$0.rng), .walk)]
+                }))
+            }
+        }
+        if world.snowing { options.append((0.07, { $0.gesture(.snap, 1.8) })) }
+        if world.raining { options.append((0.05, { $0.startShake(.water) })) }
+        if world.season == .spring || world.season == .autumn { options.append((0.06, { $0.wander(room, pace: .amble) })) }
+        pick(options)
+    }
+
+    private mutating func pick(_ options: [(Double, (inout Companion) -> Void)]) {
+        let total = options.reduce(0) { $0 + $1.0 }
+        var r = Double.random(in: 0..<max(total, 0.0001), using: &rng)
+        for (weight, action) in options where weight > 0 {
+            if r < weight { action(&self); return }
+            r -= weight
+        }
+        activity = .stand(until: time + 2)
+    }
+
+    private mutating func gesture(_ g: Gesture, _ duration: Double) {
+        activity = .gesture(g, start: time, until: time + duration)
+    }
+
+    private mutating func wander(_ room: ClosedRange<Double>, pace: Pace) {
+        guard room.upperBound - room.lowerBound > size else {
+            activity = .sit(until: time + Double.random(in: 4...8, using: &rng))
+            return
+        }
+        let reach = pace == .trot ? 5.0 : (pace == .amble ? 1.6 : 3.0)
+        var x = position.x + Double.random(in: -reach...reach, using: &rng) * size
+        if abs(x - position.x) < size * 0.8 { x = position.x + (x < position.x ? -1 : 1) * size }
+        x = min(max(x, room.lowerBound), room.upperBound)
+        // Ambling, his nose is down: a sniff first.
+        if pace == .amble { plan.insert(.walk(toX: x, .amble), at: 0); gesture(.sniff, 1.0); return }
+        activity = .walk(toX: x, pace: pace)
+    }
+
+    private mutating func leapSomewhere(_ input: Input, from s: CompanionSurface, preferDock: Bool = false) {
+        let options = leapTargets(input, from: s)
+        let dock = options.first { leap in input.surfaces.first { $0.id == leap.surface }.map { !$0.isWindow && $0.y > s.y } ?? false }
+        guard let leap = preferDock ? (dock ?? options.randomElement(using: &rng)) : options.randomElement(using: &rng) else {
+            activity = .stand(until: time + 1.5)
+            return
+        }
+        facing = leap.offset + (input.surfaces.first { $0.id == leap.surface }?.minX ?? 0) < position.x ? -1 : 1
+        activity = .crouch(until: time + 0.34, leap: leap)
+    }
+
+    /// A nap: by the campfire in winter, sometimes up on the Dock, always after turning round twice.
+    private mutating func beginNap(_ input: Input, surface s: CompanionSurface) {
+        if let fire = input.world.campfire, !s.isWindow, abs(fire.y - s.y) < 4,
+           let span = s.span(containing: position.x), span.contains(fire.x) {
+            let side: Double = position.x < fire.x ? -1 : 1
+            let spot = min(max(fire.x + side * size * 1.25, span.lowerBound + margin), span.upperBound - margin)
+            if abs(spot - position.x) > size * 0.3 {
+                activity = .walk(toX: spot, pace: .walk)
+                plan = [.gesture(.circle, 1.36), .sleep]
+                return
+            }
+            facing = -side
+        } else if !s.isWindow, Double.random(in: 0..<1, using: &rng) < 0.4, !leapTargets(input, from: s).isEmpty {
+            plan = [.gesture(.circle, 1.36), .sleep]
+            leapSomewhere(input, from: s, preferDock: true)
+            return
+        }
+        gesture(.circle, 1.36)
+        plan = [.sleep]
+    }
+
+    private mutating func begin(_ step: Step, input: Input, surface s: CompanionSurface, room: ClosedRange<Double>) {
+        switch step {
+        case .gesture(let g, let d):
+            gesture(g, d)
+        case .sit(let d):
+            activity = .sit(until: time + d)
+        case .sleep:
+            activity = .sleep(since: time)
+            if let fire = input.world.campfire, abs(fire.x - position.x) < size * 2 { facing = fire.x < position.x ? -1 : 1 }
+        case .walk(let x, let p):
+            activity = .walk(toX: min(max(x, room.lowerBound), room.upperBound), pace: p)
+        case .greet:
+            let x = input.pointer.map { min(max($0.x - facing * size * 0.2, room.lowerBound), room.upperBound) } ?? position.x
+            activity = abs(x - position.x) > size * 0.4 ? .walk(toX: x, pace: .trot) : .stand(until: time + 0.2)
+        case .leapUp(let preferDock):
+            let ups = leapTargets(input, from: s).filter { leap in (input.surfaces.first { $0.id == leap.surface }?.y ?? 0) > s.y }
+            if let leap = ups.randomElement(using: &rng) {
+                facing = leap.offset + (input.surfaces.first { $0.id == leap.surface }?.minX ?? 0) < position.x ? -1 : 1
+                activity = .crouch(until: time + 0.34, leap: leap)
+            } else if preferDock {
+                activity = .stand(until: time + 0.5)
+            } else {
+                wander(room, pace: .walk)
+            }
+        case .dive(let cover):
+            let x = min(max(position.x + facing * size * 1.1, room.lowerBound), room.upperBound)
+            guard abs(x - position.x) > size * 0.4 else {
+                activity = .stand(until: time + 1)
+                return
+            }
+            activity = .crouch(until: time + 0.3, leap: Leap(from: position, surface: s.id, offset: x - s.minX, start: 0,
+                                                             duration: 0.72, height: size * 1.25, kind: .dive(cover)))
         }
     }
 
-    /// Another edge within a leap: up onto a window top, or down to one below.
-    func leapTarget(_ input: Input, from current: CompanionSurface, avoidFront: Bool = true) -> Leap? {
-        var rng = self.rng
+    /// Other edges within a leap: up onto a window top, or down to one below.
+    func leapTargets(_ input: Input, from current: CompanionSurface, avoidFront: Bool = true) -> [Leap] {
         var options: [Leap] = []
         for s in input.surfaces where s.id != current.id && !(avoidFront && s.id == input.frontWindow) {
             for span in s.spans where span.upperBound - span.lowerBound > 2.2 * size {
@@ -419,19 +1036,25 @@ public struct Companion {
                                     duration: 0.45 + 0.0016 * (dx + abs(dy)) * 90 / size, height: height))
             }
         }
-        return options.randomElement(using: &rng)
+        return options
+    }
+
+    func leapTarget(_ input: Input, from current: CompanionSurface, avoidFront: Bool = true) -> Leap? {
+        var rng = self.rng
+        return leapTargets(input, from: current, avoidFront: avoidFront).randomElement(using: &rng)
     }
 
     /// He never stays on the front window, so he never sits over what you are working on.
     private mutating func keepOffFrontWindow(_ input: Input, dt: Double) {
         guard let id = surfaceID, id == input.frontWindow else { frontFor = 0; return }
         switch activity {
-        case .leap, .fall, .crouch, .land: return
+        case .leap, .fall, .crouch, .land, .held, .buried: return
         default: break
         }
         frontFor += dt
         guard frontFor > 1.5, let s = input.surfaces.first(where: { $0.id == id }) else { return }
         frontFor = 0
+        plan.removeAll()
         if let leap = leapTarget(input, from: s) {
             facing = leap.offset + (input.surfaces.first { $0.id == leap.surface }?.minX ?? 0) < position.x ? -1 : 1
             activity = .crouch(until: time + 0.3, leap: leap)
@@ -446,8 +1069,17 @@ public struct Companion {
     // MARK: The pointer
 
     private mutating func watchPointer(_ input: Input, dt: Double) {
-        guard let p = input.pointer, !isAsleep, !isAirborne else {
-            look += (0 - look) * min(1, 4 * dt)
+        if case .chase = activity { return }
+        // Watching a firefly when the pointer is not near.
+        if let id = watching, let fly = input.world.things.first(where: { $0.id == id }) {
+            let d = fly.position - (position + SIMD2(0, size * 0.8))
+            if d.x * facing < -size, speed < 2 { facing = -facing }
+            let wanted = min(max(atan2(-d.y, max(abs(d.x), size)) * 0.6, -0.3), 0.2)
+            pointerLook += (wanted - pointerLook) * min(1, 3 * dt)
+            if let p = input.pointer, length(p - position) > size * 3 { return }
+        }
+        guard let p = input.pointer, !isAsleep, !isAirborne, !isHeld else {
+            pointerLook += (0 - pointerLook) * min(1, 4 * dt)
             behindFor = 0
             return
         }
@@ -459,7 +1091,7 @@ public struct Companion {
             if d.x * facing > -10 {
                 wanted = min(max(atan2(-d.y, abs(d.x)) * 0.6, -0.28), 0.22)
                 behindFor = 0
-            } else if speed < 2 {
+            } else if speed < 2, !contains(p) {
                 behindFor += dt
                 if behindFor > 0.7 { facing = -facing; behindFor = 0 }
             }
@@ -469,11 +1101,12 @@ public struct Companion {
             if flick > 1500, ahead > 0.9 * size, ahead < 3.6 * size, abs(p.y - position.y) < 1.3 * size,
                let id = surfaceID, let s = input.surfaces.first(where: { $0.id == id }), let span = s.span(containing: position.x) {
                 switch activity {
-                case .stand, .sit, .walk:
+                case .stand, .sit, .walk, .gesture(.lookAround, _, _), .gesture(.sniff, _, _):
                     let x = min(max(p.x, span.lowerBound + margin), span.upperBound - margin)
                     if abs(x - position.x) > 0.5 * size {
+                        plan.removeAll()
                         activity = .crouch(until: time + 0.34, leap: Leap(from: position, surface: id, offset: x - s.minX, start: 0,
-                                                                          duration: 0.58, height: 0.6 * size))
+                                                                          duration: 0.58, height: 0.6 * size, kind: .pounce))
                     }
                 default: break
                 }
@@ -482,6 +1115,8 @@ public struct Companion {
             behindFor = 0
         }
         if case .sit = activity { wanted = min(max(wanted, -0.14), 0.12) }
-        look += (wanted - look) * min(1, 6 * dt)
+        pointerLook += (wanted - pointerLook) * min(1, 6 * dt)
     }
 }
+
+private func length(_ v: SIMD2<Double>) -> Double { (v.x * v.x + v.y * v.y).squareRoot() }

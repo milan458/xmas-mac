@@ -16,6 +16,17 @@ public struct FoxPose: Sendable, Equatable {
     public var walkAmount: Float = 0
     /// Where in the walk cycle the fox is, 0..<1.
     public var phase: Float = 0
+    /// How long a stride is, against a walk: above 1 he trots.
+    public var strideScale: Float = 1
+    /// 0 ... 1, chest down and rump up: a stretch, or a bow to play.
+    public var bow: Float = 0
+    /// 0 ... 1, shaking himself off, and where in the shake he is (radians).
+    public var shake: Float = 0
+    public var shakePhase: Float = 0
+    /// 0 ... 1, held up by the scruff: legs hang straight down. `hangAngle` is the turn the caller gives
+    /// the whole fox (clockwise, radians), so the legs can hang plumb whatever it is.
+    public var hang: Float = 0
+    public var hangAngle: Float = 0
     /// 0 upright ... 1 crouched to jump or just landed.
     public var crouch: Float = 0
     /// 0 on the ground ... 1 legs reaching out in a jump.
@@ -121,8 +132,11 @@ public enum FoxRig {
     }
 
     static func body(_ p: FoxPose) -> Body {
-        let bob = p.walkAmount * 2.4 * abs(sin(p.phase * .pi * 2))
-        return Body(rotation: p.tilt + 0.04 * p.crouch, offset: SIMD2(0, 14 * p.crouch - bob + 0.32 * p.breathe))
+        let bob = p.walkAmount * p.strideScale * 2.4 * abs(sin(p.phase * .pi * 2))
+        let shake = p.shake * sin(p.shakePhase)
+        return Body(rotation: p.tilt + 0.04 * p.crouch + 0.3 * p.bow + 0.05 * shake,
+                    offset: SIMD2(2.5 * shake, 14 * p.crouch - bob + 0.32 * p.breathe + 3 * p.bow
+                                  - 2 * p.shake * abs(cos(p.shakePhase))))
     }
 
     /// Where a leg's paw goes this frame (relative to where it stands at rest), and the paw's angle.
@@ -130,7 +144,7 @@ public enum FoxRig {
         let amount = p.walkAmount
         guard amount > 0.001 else { return (.zero, 0) }
         let phi = (p.phase + leg.data.gait).truncatingRemainder(dividingBy: 1)
-        let st = stride * amount
+        let st = stride * amount * p.strideScale
         let front = leg.data.front
         if phi < stance {
             let u = phi / stance
@@ -140,7 +154,7 @@ public enum FoxRig {
         let u = (phi - stance) / (1 - stance)
         let e = u * u * (3 - 2 * u)
         let up = sin(Float.pi * u)
-        return (SIMD2(-st / 2 + e * st, -(lift + (front ? 4 : 0)) * amount * up),
+        return (SIMD2(-st / 2 + e * st, -(lift + (front ? 4 : 0)) * amount * up * (0.6 + 0.4 * p.strideScale)),
                 (front ? -0.9 : 0.7) * amount * sin(Float.pi * pow(u, 0.75)))
     }
 
@@ -169,7 +183,14 @@ public enum FoxRig {
             target += (air - target) * p.air
             paw += ((leg.data.front ? 0.5 : 0.9) - paw) * p.air
         }
-        target.y = min(target.y, leg.ankle.y)
+        if p.hang > 0 {
+            // Plumb: straight down on screen, slightly apart, a little short of full stretch.
+            let down = rotate(SIMD2(leg.data.front ? 3 : -3, (leg.a + leg.b) * 0.97), -p.hangAngle)
+            target += (top + down - target) * p.hang
+            paw += (0.35 - paw) * p.hang
+        } else {
+            target.y = min(target.y, leg.ankle.y)
+        }
         let s = ik(top, target, leg.a, leg.b, bend: leg.bend)
         return SolvedLeg(top: top, knee: s.knee, foot: s.foot,
                          upper: angle(s.knee - top) - leg.u0, lower: angle(s.foot - s.knee) - leg.l0, paw: paw)
@@ -324,6 +345,34 @@ public enum FoxRig {
         let headAt = F(FoxRigData.headOpen.at) + (neckNow - neck)
         out.append(whole(headPiece(p.head), at: headAt, rotation: body.rotation + p.look + nod, pivot: neckNow))
     }
+
+    /// Where his mouth is now (fox space): where a carried leaf hangs.
+    public static func mouth(_ p: FoxPose) -> SIMD2<Float> {
+        let inHead = SIMD2<Float>(122, 118)
+        switch p.whole {
+        case .sit?:
+            let at = F(SIMD2(FoxRigData.headOpen.at.x - FoxRigData.sitHead.x, FoxRigData.origin.y - FoxRigData.sitBottom))
+            let headAt = at + FoxRigData.sitHead
+            let pivot = headAt + (FoxRigData.neck - FoxRigData.headOpen.at)
+            return pivot + rotate(headAt + inHead - pivot, p.look)
+        case .sleep?:
+            return SIMD2(-70, -40)
+        case nil:
+            let body = body(p)
+            let neck = F(FoxRigData.neck)
+            let neckNow = body.point(neck)
+            let headAt = F(FoxRigData.headOpen.at) + (neckNow - neck)
+            let nod = p.walkAmount * 0.025 * sin(p.phase * .pi * 4)
+            return neckNow + rotate(headAt + inHead - neckNow, body.rotation + p.look + nod)
+        }
+    }
+
+    /// Where a leg's paw comes down at the start of its stride (fox space, x along the ground).
+    public static func plantX(_ leg: Int, _ p: FoxPose) -> Float {
+        legs[leg].ankle.x + stride * p.walkAmount * p.strideScale / 2
+    }
+
+    public static var legCount: Int { legs.count }
 
     /// The ground under a leg's paw at rest, for tests: where a planted paw stays.
     static func restAnkle(_ i: Int) -> SIMD2<Float> { legs[i].ankle }
