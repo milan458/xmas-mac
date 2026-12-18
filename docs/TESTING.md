@@ -525,20 +525,38 @@ Toys page > The tree:
       knocked and lean with it when it topples.
 - [ ] Drag an ornament off the tree and drop it on the desktop, a window top or the Dock: it stays there, hanging.
       Drop it back on the tree's branches and it hangs there again; the star snaps to the tip when dropped near it.
-- [ ] Box of ornaments: one of each not already out appears in a row along the bottom of the main screen.
 - [ ] Put them away: every ornament goes. Quit and reopen: the ornaments are where you left them.
 - [ ] Passing the pointer over an ornament does nothing; only a click picks it up. Clicks elsewhere go to the
       windows underneath.
 - [ ] Yeti, with two snowmen out: he walks in (or pops up on the tree's window), throws at the nearer snowman,
       misses over its head, then hits it and it breaks into snow. The same for the next. Then he chops the tree:
       chips fly, the tree rocks, and on the third swing it falls the way he faces, leaving the stump; its
-      ornaments drop to the ground. He looks pleased for a moment and vanishes in a puff. About eight seconds
+      ornaments drop to the ground. He gathers them up and runs off with them (12u). About eight seconds
       later the tree fades back in standing.
 - [ ] Yeti with no snowmen: he goes straight for the tree. Press Yeti again while he is there: he goes at once.
 - [ ] Tree thief: the raccoon tiptoes in, tugs at the tree (it rocks) and makes off with it over his shoulder.
       Two snowmen pop up, one ahead and one behind, and take turns throwing at him. After two hits he drops it
       (it fades back in its place) and runs off the screen. Your own Control-flick snowballs count as hits too.
 - [ ] On a window, the raccoon carries the tree to the window's end and drops down with it.
+
+## 12u. The decorations toolbar, the tree's size, snowball sizes, the yeti's loot (after 1.5.6)
+
+- [ ] Menu bar panel > Ornaments (or Toys page > Decorations toolbar): a small floating window with fourteen
+      ornaments, the tree switch and a size slider. It stays above other windows when you click elsewhere,
+      and opens where you left it. The Ornaments tile is lit while it is open.
+- [ ] Press on an ornament in it and drag: a new one comes out under the pointer and swings as you move.
+      Let go over the tree's branches: it hangs there. Let go anywhere else (desktop, a window top, the Dock):
+      it stays there. The star let go near the tip stands on top.
+- [ ] Drag the same ornament out again and again: each time a new one. Drag one back onto the toolbar and let
+      go: it is put away. Works with another app in front (the first click on the toolbar counts).
+- [ ] Move the size slider: the tree grows or shrinks at once, with its ornaments. Very big on a short
+      window, it moves to a window with room or to the ground.
+- [ ] Snowball fight: each snowman's snowballs are about a third of its head; a small snowman throws small ones.
+- [ ] Yeti: his snowballs are as big as the one in his paw. After the tree comes down he looks pleased for a
+      moment, walks to each ornament that fell (and the gift, and any of Santa's presents nearby), stoops for
+      each, and they pile up on his back. Then he runs off the nearer side of the screen with them. They are
+      gone; the gift comes back with the tree.
+- [ ] Yeti with an undecorated tree and no gift: he vanishes in a puff as before.
 
 ## 13. Release (step 13), only once you have a Developer ID
 

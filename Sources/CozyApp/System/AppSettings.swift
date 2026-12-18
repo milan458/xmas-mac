@@ -14,6 +14,7 @@ final class AppSettings: ObservableObject {
         static let pileOnWindows = "pileOnWindows"
         static let showInScreenRecordings = "showInScreenRecordings"
         static let showTree = "showTree"
+        static let treeSize = "treeSize"
         static let showGift = "showGift"
         static let showSanta = "showSanta"
         static let showCampfire = "showCampfire"
@@ -92,6 +93,11 @@ final class AppSettings: ObservableObject {
     @Published var showGift: Bool {
         didSet { defaults.set(showGift, forKey: Key.showGift) }
     }
+    /// The tree's size, from the decorations toolbar: 1 is the usual size (0.6 to 2).
+    @Published var treeSize: Double {
+        didSet { defaults.set(treeSize, forKey: Key.treeSize) }
+    }
+    static let treeSizes: ClosedRange<Double> = 0.6...2
 
     /// Santa flies across now and then and drops a present on a window.
     @Published var showSanta: Bool {
@@ -357,6 +363,7 @@ final class AppSettings: ObservableObject {
             Key.pileOnWindows: true,
             Key.showInScreenRecordings: true,
             Key.showTree: false,
+            Key.treeSize: 1.0,
             Key.showGift: false,
             Key.showSanta: false,
             Key.showCampfire: false,
@@ -398,6 +405,7 @@ final class AppSettings: ObservableObject {
         pileOnWindows = defaults.bool(forKey: Key.pileOnWindows)
         showInScreenRecordings = defaults.bool(forKey: Key.showInScreenRecordings)
         showTree = defaults.bool(forKey: Key.showTree)
+        treeSize = min(max(defaults.double(forKey: Key.treeSize), AppSettings.treeSizes.lowerBound), AppSettings.treeSizes.upperBound)
         showGift = defaults.bool(forKey: Key.showGift)
         showSanta = defaults.bool(forKey: Key.showSanta)
         showCampfire = defaults.bool(forKey: Key.showCampfire)

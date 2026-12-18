@@ -11,6 +11,7 @@ struct OverlayConfig: Equatable {
     var pileOnWindows: Bool
     var showInScreenRecordings: Bool
     var showTree: Bool
+    var treeSize: Double
     var showGift: Bool
     var showSanta: Bool
     var showCampfire: Bool
@@ -85,6 +86,7 @@ struct OverlayConfig: Equatable {
         pileOnWindows = settings.pileOnWindows
         showInScreenRecordings = settings.showInScreenRecordings
         showTree = settings.showTree
+        treeSize = settings.treeSize
         showGift = settings.showGift
         let calendar = SeasonCalendar()
         christmasDay = previewChristmas || (settings.holidayExtras && calendar.isChristmasDay(now))
@@ -177,6 +179,13 @@ final class OverlayManager {
         settled.start()
         rebuildOverlays()
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
+        DecorationsToolbar.shared.onTake = { [weak self] kind, point in
+            guard let self else { return }
+            if !self.settings.snowEnabled { self.settings.snowEnabled = true }
+            self.toys.takeOrnament(kind, at: point)
+        }
+        DecorationsToolbar.shared.onFrame = { [weak self] frame in self?.toys.putAwayRect = frame }
+        DecorationsToolbar.shared.onOpenChange = { [weak self] in self?.refreshRunning() }
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
         toys.onBlowLeaves = { [weak self] nozzle, direction in self?.extras.blowLeaves(nozzle: nozzle, direction: direction) }
         play.onRunningChange = { [weak self] in
@@ -365,7 +374,8 @@ final class OverlayManager {
             case .foxWake: companion.wake()
             default: companion.findAgain()
             }
-        case .yeti, .treeThief, .ornamentBox, .decorateTree:
+        case .decorations: DecorationsToolbar.shared.toggle()
+        case .yeti, .treeThief, .decorateTree:
             // They all want the tree out.
             if !settings.showTree {
                 settings.showTree = true
@@ -374,7 +384,6 @@ final class OverlayManager {
             switch action {
             case .yeti: play.sendYeti()
             case .treeThief: play.sendTreeThief()
-            case .ornamentBox: toys.openOrnamentBox()
             default: toys.decorateTree()
             }
         case .clearOrnaments: toys.clearOrnaments()
@@ -422,6 +431,7 @@ final class OverlayManager {
         if play.foxVisiting { running.insert(.sendFox) }
         if play.yetiVisiting { running.insert(.yeti) }
         if play.thiefVisiting { running.insert(.treeThief) }
+        if DecorationsToolbar.shared.isOpen { running.insert(.decorations) }
         switch effects.effect {
         case .bury?:
             if effects.cancelledAt == nil { running.insert(.bury) }
@@ -455,6 +465,8 @@ final class OverlayManager {
         trackerRunning = false
         settled.stop()
         AppActions.shared.handler = nil
+        DecorationsToolbar.shared.onTake = nil
+        DecorationsToolbar.shared.onFrame = nil
         HotKeys.shared.onShortcut = nil
         HotKeys.shared.setEnabled(false)
         MusicPlayer.shared.setPlaying(false)
@@ -489,6 +501,7 @@ final class OverlayManager {
         WeatherService.shared.city = settings.weatherCity
         WeatherService.shared.active = settings.snowEnabled && settings.weather == .live
         toys.showTree = current.showTree
+        toys.treeScale = current.treeSize
         toys.showGift = current.showGift
         // Santa drops by only while it snows (owner, 17 Dec 2026); Call Santa still brings him any time.
         let snowing = current.enabled && current.precipitation == .snow

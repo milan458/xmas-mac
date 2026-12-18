@@ -118,6 +118,22 @@ public struct OrnamentBox: Sendable, Equatable {
 
     public mutating func removeAll() { ornaments.removeAll() }
 
+    /// The most that can be out at once; taking another from the toolbar puts the oldest away.
+    public static let limit = 120
+
+    /// A new ornament of `kind`, free at `global` (taken from the toolbar). Returns its id.
+    @discardableResult
+    public mutating func add(_ kind: Ornament.Kind, at global: SIMD2<Double>) -> Int {
+        if ornaments.count >= OrnamentBox.limit { ornaments.removeFirst(ornaments.count - OrnamentBox.limit + 1) }
+        let id = nextID
+        nextID += 1
+        ornaments.append(Ornament(id: id, kind: kind, onTree: false, hook: global))
+        return id
+    }
+
+    /// Takes one away (the yeti made off with it).
+    public mutating func remove(_ id: Int) { ornaments.removeAll { $0.id == id } }
+
     static func distance(_ a: SIMD2<Double>, _ b: SIMD2<Double>) -> Double {
         let d = (a - b) * SIMD2(1, 1.2)
         return (d.x * d.x + d.y * d.y).squareRoot()

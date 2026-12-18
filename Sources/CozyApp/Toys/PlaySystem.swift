@@ -126,6 +126,8 @@ final class PlaySystem {
     private var yetiBody = Body(x: 0, y: 0)
     /// Snowmen the yeti's next ball will break when it lands.
     private var yetiBreaks: Set<Int> = []
+    /// What he has picked up, carried on his back: a picture and its height in points.
+    private var yetiLoot: [(picture: String, height: Double)] = []
     private var thief: ThiefRaid?
     private var thiefBody = Body(x: 0, y: 0)
     private var thiefTreeX = 0.0
@@ -135,6 +137,12 @@ final class PlaySystem {
     private var helpers: [Int] = []
     private var nextHelperThrow: CFTimeInterval = 0
     private var helperTurn = 0
+    /// Snowballs are the size of whoever throws them: the yeti's is the one in his paw in the pictures
+    /// (about 55 of his 330 pixels); a snowman's is a bit over a third of its head.
+    static let yetiBallRadius = 8.5
+    private static func ballRadius(thrownBy stack: Stack) -> Double {
+        min(11, max(3, stack.head.radius * 0.4))
+    }
     /// Points tall per picture pixel.
     static let yetiScale = 100.0 / 330
     static let thiefScale = 66.0 / 300
@@ -677,7 +685,7 @@ final class PlaySystem {
         let d = aimAt - hand
         let time = min(1.6, max(0.7, 0.55 + (d.x * d.x + d.y * d.y).squareRoot() / 1300))
         projectiles.append(Projectile(position: hand, velocity: Throwing.aim(from: hand, to: aimAt, time: time),
-                                      radius: 6, owner: .snowman(id)))
+                                      radius: PlaySystem.ballRadius(thrownBy: stack), owner: .snowman(id)))
     }
 
     /// A snowball hit this snowman. In a fight, the third hit breaks it into snow, which settles on
@@ -703,6 +711,7 @@ final class PlaySystem {
             burst(at: SIMD2(yetiBody.x, yetiBody.y + 50), count: 40, speed: 80...300)
             yeti = nil
             yetiBreaks = []
+            yetiLoot = []
             onRunningChange?()
             return
         }
@@ -749,9 +758,12 @@ final class PlaySystem {
             if let start = entrance(for: spot) {
                 switch kind {
                 case .yeti:
-                    yeti = YetiRaid(x: start.x)
+                    let near = spot?.base.x ?? start.x
+                    let screen = (screens.first { Double($0.frame.minX) <= near && near < Double($0.frame.maxX) } ?? screens.first)?.frame ?? .zero
+                    yeti = YetiRaid(x: start.x, screenMinX: Double(screen.minX), screenMaxX: Double(screen.maxX))
                     yetiBody = Body(x: start.x, y: start.y)
                     yetiBreaks = []
+                    yetiLoot = []
                     if start.popsUp { burst(at: SIMD2(start.x, start.y + 40), count: 30, speed: 80...260) }
                 case .thief:
                     if let spot, let screen = screens.first(where: { Double($0.frame.minX) <= spot.base.x && spot.base.x < Double($0.frame.maxX) })?.frame {
@@ -789,7 +801,10 @@ final class PlaySystem {
         var treeX: Double?
         if let spot = toys.treeSpot, abs(spot.base.y - yetiBody.y) < 30 { treeX = spot.base.x }
         let before = raid.x
-        let events = raid.step(dt: dt, now: now, snowmen: snowmen.map { (id: $0.bottom.id, x: $0.bottom.position.x) }, treeX: treeX)
+        var loot: [(id: Int, x: Double)] = []
+        if case .looting = raid.phase { loot = toys.loot(near: yetiBody.x, floorY: yetiBody.y, reach: 420) }
+        let events = raid.step(dt: dt, now: now, snowmen: snowmen.map { (id: $0.bottom.id, x: $0.bottom.position.x) }, treeX: treeX,
+                               loot: loot)
         yetiBody.x = raid.x
         yetiBody.stride += abs(raid.x - before)
         settle(&yetiBody, dt: dt)
@@ -804,8 +819,9 @@ final class PlaySystem {
                     : stack.head.position + SIMD2(facing * stack.head.radius * 2, stack.head.radius * 2.5 + 34)
                 let d = target - hand
                 let time = min(1.3, max(0.55, 0.5 + (d.x * d.x + d.y * d.y).squareRoot() / 1300))
+                // The size of the one in his paw in the pictures.
                 projectiles.append(Projectile(position: hand, velocity: Throwing.aim(from: hand, to: target, time: time),
-                                              radius: 7, owner: .visitor))
+                                              radius: PlaySystem.yetiBallRadius, owner: .visitor))
                 if hits { yetiBreaks.insert(id) }
                 yetiBody.pose = "yeti_throw"
                 yetiBody.poseUntil = now + 0.35
@@ -818,7 +834,18 @@ final class PlaySystem {
                     burst(at: cut + SIMD2(0, spot.height * 0.5), count: 8, speed: 40...140)
                     toys.knockTree(facing * 1.6)
                 }
-                if fells { toys.fellTree(direction: facing) }
+                if fells {
+                    toys.fellTree(direction: facing)
+                    yetiLootStride = yetiBody.stride
+                }
+            case .pickUp(let id):
+                if let item = toys.takeLoot(id) {
+                    yetiLoot.append(item)
+                    burst(at: SIMD2(yetiBody.x + facing * 10, yetiBody.y + 10), count: 8, colour: SIMD4(1, 0.9, 0.55, 1),
+                          speed: 40...140, glow: true)
+                }
+            case .escaped:
+                yetiLoot = []
             case .vanish:
                 let middle = SIMD2(yetiBody.x, yetiBody.y + 50)
                 burst(at: middle, count: 44, speed: 80...300)
@@ -828,6 +855,7 @@ final class PlaySystem {
         yeti = raid.isGone ? nil : raid
         if raid.isGone {
             yetiBreaks = []
+            yetiLoot = []
             onRunningChange?()
         }
     }
@@ -879,7 +907,7 @@ final class PlaySystem {
                 let time = min(1.2, max(0.5, 0.45 + (d.x * d.x + d.y * d.y).squareRoot() / 1300))
                 let target = target0 + SIMD2(raid.facing * ThiefRaid.carrySpeed * time, 0)
                 projectiles.append(Projectile(position: hand, velocity: Throwing.aim(from: hand, to: target, time: time),
-                                              radius: 6, owner: .snowman(stack.bottom.id)))
+                                              radius: PlaySystem.ballRadius(thrownBy: stack), owner: .snowman(stack.bottom.id)))
             }
             // If nothing gets him, he gives up the tree anyway.
             if now - thiefSince > 30 {
@@ -906,9 +934,16 @@ final class PlaySystem {
         case .throwing: return "yeti_windup"
         case .chopping: return "yeti_axe_up"
         case .lingering(let until): return until - now < 0.45 ? "yeti_startled" : "yeti_smug"
+        case .looting: return raid.carried == 0 && yetiBody.stride == yetiLootStride ? "yeti_smug"
+            : Int(yetiBody.stride / 24) % 2 == 0 ? "yeti_walk1" : "yeti_walk2"
+        case .pickingUp: return "yeti_walk2"
+        case .running: return Int(yetiBody.stride / 34) % 2 == 0 ? "yeti_walk1" : "yeti_walk2"
         case .gone: return "yeti_smug"
         }
     }
+
+    /// How far he had walked when the tree came down (he looks pleased until he sets off for the loot).
+    private var yetiLootStride = -1.0
 
     private func thiefPicture(_ raid: ThiefRaid, now: CFTimeInterval) -> String {
         if now < thiefBody.poseUntil, let pose = thiefBody.pose { return pose }
@@ -1104,8 +1139,24 @@ final class PlaySystem {
         }
 
         if let raid = yeti {
-            let moving = raid.phase == .walking
-            let bob: Float = moving ? Float(abs(sin(yetiBody.stride / 24 * .pi))) * 3 : 0
+            let running = raid.phase == .running
+            let moving = raid.phase == .walking || raid.phase == .looting || running
+            var bob: Float = moving ? Float(abs(sin(yetiBody.stride / (running ? 34 : 24) * .pi))) * (running ? 6 : 3) : 0
+            if case .pickingUp = raid.phase { bob = -7 }
+            // The loot in a heap on his back, behind him.
+            if !yetiLoot.isEmpty {
+                let back = SIMD2(yetiBody.x - raid.facing * 22, yetiBody.y + 58 + Double(bob))
+                for (i, item) in yetiLoot.enumerated() {
+                    guard let texture = textures.texture(named: item.picture) else { continue }
+                    let row = i / 3, col = i % 3
+                    let jiggle = sin(yetiBody.stride / 20 + Double(i)) * 2
+                    let p = back + SIMD2(Double(col - 1) * 15 + Double(row % 2) * 7, Double(row) * 13 + jiggle)
+                    let h = min(item.height, 34) * 0.85
+                    let aspect = Double(texture.width) / Double(texture.height)
+                    sprites.add(SpriteInstance(center: local(p), size: SIMD2(Float(h * aspect), Float(h)), mode: .texture,
+                                               rotation: Float(sin(Double(i) * 2.3) * 0.4)), texture: texture)
+                }
+            }
             appendVisitor(yetiPicture(raid, now: now), feet: local(SIMD2(yetiBody.x, yetiBody.y)), facing: raid.facing,
                           scale: PlaySystem.yetiScale, bob: bob, textures: textures, into: sprites)
         }

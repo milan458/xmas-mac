@@ -35,8 +35,9 @@ enum AppAction {
     /// off with the tree until two snowmen see him off).
     case yeti
     case treeThief
-    /// Ornaments: put one of each out to drag about, hang them all on the tree, or put them away.
-    case ornamentBox
+    /// Ornaments: open or close the decorations toolbar (drag them from it), hang one of each on the
+    /// tree, or put them all away.
+    case decorations
     case decorateTree
     case clearOrnaments
 }

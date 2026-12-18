@@ -203,6 +203,9 @@ struct MenuPanel: View {
                         .help("A new little picture every day from 1 to 24 December.")
                     ToyToggle(title: "Sound", systemImage: "speaker.wave.2", isOn: $settings.soundEnabled)
                         .help("Quiet wind, fire crackle and sleigh bells. Volume is in Settings.")
+                    ActionButton(title: "Ornaments", systemImage: "star",
+                                 isOn: actions.running.contains(.decorations)) { performClosingPanel(.decorations) }
+                        .help("The decorations toolbar: drag ornaments onto the tree or anywhere, and set the tree's size.")
                     ActionButton(title: "Call Santa", systemImage: "bell",
                                  isOn: actions.running.contains(.callSanta)) { AppActions.shared.perform(.callSanta) }
                         .help("Santa climbs down a rope from the menu bar and leaves a present. With Santa on, he drops by now and then too. \(Shortcut.santa.label)")

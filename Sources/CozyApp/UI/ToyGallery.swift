@@ -40,12 +40,12 @@ struct ToyGallery: View {
                 section("The tree", "Dress it, or let someone come for it.") {
                     action(.decorateTree, "Decorate the tree", picture: "orn_star", symbol: "star",
                            "Every ornament on the tree, the star on top. Drag them off and about.")
-                    action(.ornamentBox, "Box of ornaments", picture: "orn_bauble_red", symbol: "shippingbox",
-                           "One of each along the bottom: hang them on the tree or anywhere.")
+                    action(.decorations, "Decorations toolbar", picture: "orn_bauble_red", symbol: "shippingbox",
+                           "Fourteen ornaments to drag onto the tree or anywhere, and the tree's size.")
                     action(.clearOrnaments, "Put them away", picture: nil, symbol: "archivebox",
                            "Takes every ornament off the tree and the desktop.")
                     action(.yeti, "Yeti", picture: "yeti_smug", symbol: "figure.walk",
-                           "Hates snowmen and trees: two snowballs a snowman, three swings of the axe.")
+                           "Hates snowmen and trees: breaks the snowmen, chops the tree, runs off with the ornaments and gifts.")
                     action(.treeThief, "Tree thief", picture: "thief_carry1", symbol: "hand.raised",
                            "A raccoon makes off with the tree. Two snowmen pop up to see him off.")
                 }

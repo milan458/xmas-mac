@@ -2,7 +2,8 @@ import Foundation
 
 /// The yeti's visit. He doesn't like snowmen or Christmas trees: he walks up to each snowman and throws
 /// snowballs at it, the first one wide and the second one home, which breaks it; then he takes his axe
-/// to the tree, which comes down on the third swing; a moment later he vanishes in a puff of snow.
+/// to the tree, which comes down on the third swing. Then he picks up the ornaments and presents lying
+/// about (`loot`) and runs off the screen with them; with nothing to take he vanishes in a puff of snow.
 /// Positions are global x along whatever he walks on; the app keeps him on his surface and draws him.
 public struct YetiRaid: Sendable, Equatable {
     public enum Event: Sendable, Equatable {
@@ -10,8 +11,12 @@ public struct YetiRaid: Sendable, Equatable {
         case throwAt(snowman: Int, hits: Bool)
         /// A swing of the axe into the tree; `fells` on the last one.
         case chop(strike: Int, fells: Bool)
+        /// He picked this up (one of `loot`'s ids): it goes in his arms.
+        case pickUp(Int)
         /// He is gone: the app shows the puff.
         case vanish
+        /// He ran off the screen with what he picked up.
+        case escaped
     }
 
     public enum Phase: Sendable, Equatable {
@@ -19,10 +24,18 @@ public struct YetiRaid: Sendable, Equatable {
         case throwing(snowman: Int)
         case chopping
         case lingering(until: Double)
+        /// After the tree: going from one thing to the next, stooping for each, then running off.
+        case looting
+        case pickingUp(until: Double)
+        case running
         case gone
     }
 
     public static let walkSpeed = 95.0
+    public static let runSpeed = 230.0
+    /// How near he gets to a thing to pick it up, and how long he stoops for it.
+    public static let pickReach = 14.0
+    public static let pickSeconds = 0.35
     /// He throws from about this far off, and swings at the tree from beside it.
     public static let throwRange = 240.0
     public static let chopReach = 58.0
@@ -39,16 +52,56 @@ public struct YetiRaid: Sendable, Equatable {
     /// Snowmen he has thrown at once already (and missed).
     private var missed: Set<Int> = []
     private var nextAction = 0.0
+    /// How many things he has picked up.
+    public private(set) var carried = 0
+    private let minX: Double
+    private let maxX: Double
 
-    public init(x: Double) { self.x = x }
+    /// `screenMinX` and `screenMaxX` are the edges of the screen he runs off.
+    public init(x: Double, screenMinX: Double = -.infinity, screenMaxX: Double = .infinity) {
+        self.x = x
+        minX = screenMinX
+        maxX = screenMaxX
+    }
 
     public var isGone: Bool { phase == .gone }
 
     /// `snowmen` are the ones still standing (bottom ball id and x); `treeX` is where the tree stands,
-    /// nil once it is down or if there is none.
-    public mutating func step(dt: Double, now: Double, snowmen: [(id: Int, x: Double)], treeX: Double?) -> [Event] {
+    /// nil once it is down or if there is none. `loot` is what he may take once the tree is down (an id
+    /// and x each, on his floor).
+    public mutating func step(dt: Double, now: Double, snowmen: [(id: Int, x: Double)], treeX: Double?,
+                              loot: [(id: Int, x: Double)] = []) -> [Event] {
         switch phase {
         case .gone:
+            return []
+        case .looting:
+            guard now >= nextAction else { return [] }
+            guard let next = loot.min(by: { abs($0.x - x) < abs($1.x - x) }) else {
+                guard carried > 0 else {
+                    // Nothing to take: he has already stood a moment, so vanishes sooner.
+                    phase = .lingering(until: now + YetiRaid.linger - 0.7)
+                    return []
+                }
+                // Off the nearer side of the screen.
+                facing = x - minX < maxX - x ? -1 : 1
+                phase = .running
+                return []
+            }
+            if abs(next.x - x) <= YetiRaid.pickReach || walk(to: next.x, dt: dt) {
+                carried += 1
+                phase = .pickingUp(until: now + YetiRaid.pickSeconds)
+                return [.pickUp(next.id)]
+            }
+            return []
+        case .pickingUp(let until):
+            if now >= until { phase = .looting }
+            return []
+        case .running:
+            x += facing * YetiRaid.runSpeed * dt
+            if x < minX - 90 || x > maxX + 90 {
+                phase = .gone
+                return [.escaped]
+            }
             return []
         case .lingering(let until):
             guard now >= until else { return [] }
@@ -60,7 +113,11 @@ public struct YetiRaid: Sendable, Equatable {
             strikes += 1
             nextAction = now + YetiRaid.chopEvery
             let fells = strikes == YetiRaid.strikesToFell
-            if fells { phase = .lingering(until: now + YetiRaid.linger) }
+            if fells {
+                // A moment to look pleased, then the spoils.
+                phase = .looting
+                nextAction = now + 0.7
+            }
             return [.chop(strike: strikes, fells: fells)]
         case .throwing(let target):
             guard let man = snowmen.first(where: { $0.id == target }) else {

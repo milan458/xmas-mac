@@ -71,6 +71,8 @@ final class ToySystem {
     private static let menuBarAllowance = 28.0
 
     var showTree = false { didSet { if showTree != oldValue { layout() } } }
+    /// The tree's size against the usual (the toolbar's slider).
+    var treeScale = 1.0 { didSet { if treeScale != oldValue { layout() } } }
     var showGift = false { didSet { if showGift != oldValue { layout() } } }
     /// The campfire sits at the right end of the Dock when the Dock is at the bottom (2.9).
     var campfireOnDock = true { didSet { if campfireOnDock != oldValue { layout() } } }
@@ -234,6 +236,10 @@ final class ToySystem {
     /// The ornament under the pointer, the one being carried, and where the pointer took hold of it.
     private(set) var hoveredOrnament: Int?
     private(set) var heldOrnament: Int?
+    /// The decorations toolbar's frame: an ornament dropped on it is put away.
+    var putAwayRect: CGRect?
+    /// The yeti took the gift: it is gone until the tree is set up again.
+    private var giftStolen = false
     private var ornamentGrip = SIMD2<Double>.zero
     private var lastTreeSpin = 0.0
     private var lastMelt: CFTimeInterval = 0
@@ -291,6 +297,7 @@ final class ToySystem {
         guard showTree, let tree = placements[.tree] else {
             treeVisit = nil
             treeRestoring = false
+            giftStolen = false
             return
         }
         if let visit = treeVisit {
@@ -300,6 +307,8 @@ final class ToySystem {
                 treeVisit = nil
                 treeRestoring = false
                 treeWobble.reset()
+                // A new present turns up with the tree.
+                giftStolen = false
             }
             return
         }
@@ -373,6 +382,7 @@ final class ToySystem {
                 if treeFading || treeRestoring { target = 0 }
                 if case .carried? = treeVisit { target = treeRestoring ? 0 : 1 }
             }
+            if kind == .gift, giftStolen { target = 0 }
             var alpha = alphas[kind] ?? 0
             let step = min(dt, 0.1) / ToySystem.fadeDuration
             alpha = target > alpha ? min(target, alpha + step) : max(target, alpha - step)
@@ -503,7 +513,11 @@ final class ToySystem {
     func releaseSnowball() {
         if let id = heldOrnament {
             heldOrnament = nil
-            if let hook = ornaments.ornament(id)?.hook {
+            let mouse = NSEvent.mouseLocation
+            if let rect = putAwayRect, rect.contains(mouse) {
+                ornaments.remove(id)
+                saveOrnaments()
+            } else if let hook = ornaments.ornament(id)?.hook {
                 ornaments.drop(id, global: hook, treePoint: treeFraction(of: hook))
                 saveOrnaments()
             }
@@ -848,20 +862,88 @@ final class ToySystem {
 
     // MARK: Ornaments
 
-    /// Opens the box of ornaments: one of each not already out, in a row along the bottom of the main
-    /// screen, to hang on the tree or anywhere.
-    func openOrnamentBox() {
-        guard let screen = screens.first else { return }
-        let spacing = 46.0
-        let count = Double(Ornament.Kind.allCases.count)
-        let start = SIMD2(Double(screen.midX) - spacing * (count - 1) / 2, Double(screen.minY) + 70)
-        if ornaments.openBox(start: start, spacing: spacing) > 0 { saveOrnaments() }
-    }
-
     /// Hangs one of each on the tree, and turns the tree on if it is off.
     func decorateTree() {
         ornaments.decorateTree(using: &rng)
         saveOrnaments()
+    }
+
+    /// A new ornament from the toolbar, under the pointer: it follows the pointer until the button comes
+    /// up, then hangs on the tree or stays where it was dropped.
+    func takeOrnament(_ kind: Ornament.Kind, at point: SIMD2<Double>) {
+        if heldOrnament != nil { releaseSnowball() }
+        let pic = RaidArt.picture(kind.file)
+        let size = pic.size * RaidArt.ornamentScale
+        // The pointer on its middle; the hook is the top of the loop (the star's foot).
+        let grip = (pic.anchor - SIMD2(0.5, 0.5)) * size
+        let id = ornaments.add(kind, at: point + grip)
+        heldOrnament = id
+        hoveredOrnament = nil
+        ornamentGrip = grip
+        setCatchesPointer(true)
+        saveOrnaments()
+    }
+
+    // MARK: The yeti's loot
+
+    /// Something the yeti can carry off: an ornament (its id), the gift by the tree, or one of Santa's presents.
+    enum Loot: Equatable {
+        case ornament(Int)
+        case gift
+        case present(Int)
+
+        /// As one Int for `YetiRaid`: ornaments keep their ids (from 1), the gift is 0, presents below 0.
+        var id: Int {
+            switch self {
+            case .ornament(let id): return id
+            case .gift: return 0
+            case .present(let i): return -1 - i
+            }
+        }
+
+        init(id: Int) {
+            self = id > 0 ? .ornament(id) : id == 0 ? .gift : .present(-1 - id)
+        }
+    }
+
+    /// What is lying on the floor at `floorY` within `reach` of `x`, for the yeti to take.
+    func loot(near x: Double, floorY: Double, reach: Double) -> [(id: Int, x: Double)] {
+        var found: [(id: Int, x: Double)] = []
+        for o in ornaments.ornaments where !o.onTree && o.id != heldOrnament {
+            let lift = o.hook.y - floorY
+            if abs(o.hook.x - x) < reach, lift > -12, lift < 70 { found.append((Loot.ornament(o.id).id, o.hook.x)) }
+        }
+        if showGift, !giftStolen, let gift = placements[.gift], (alphas[.gift] ?? 0) > 0.5,
+           abs(gift.base.x - x) < reach, abs(gift.base.y - floorY) < 40 {
+            found.append((Loot.gift.id, gift.base.x))
+        }
+        for (i, present) in presents.enumerated() where present.landedAt != nil {
+            if abs(present.position.x - x) < reach, abs(present.position.y - floorY) < 40 {
+                found.append((Loot.present(i).id, present.position.x))
+            }
+        }
+        return found
+    }
+
+    /// The yeti picked it up: it leaves the desktop. Returns the picture to draw in his arms and its
+    /// height in points.
+    func takeLoot(_ id: Int) -> (picture: String, height: Double)? {
+        switch Loot(id: id) {
+        case .ornament(let id):
+            guard let o = ornaments.ornament(id) else { return nil }
+            ornaments.remove(id)
+            if hoveredOrnament == id { hoveredOrnament = nil }
+            saveOrnaments()
+            return (o.kind.file, RaidArt.picture(o.kind.file).size.y * RaidArt.ornamentScale)
+        case .gift:
+            guard let gift = placements[.gift] else { return nil }
+            giftStolen = true
+            return ("gift", gift.size.y)
+        case .present(let i):
+            guard presents.indices.contains(i) else { return nil }
+            presents.remove(at: i)
+            return ("gift", ToySystem.presentHeight)
+        }
     }
 
     func clearOrnaments() {
@@ -967,7 +1049,7 @@ final class ToySystem {
         let windows = snapshot.windows
 
         if showTree || showGift {
-            let neededHeight = showTree ? ToySystem.treeHeightOnWindow : ToySystem.giftHeightOnWindow
+            let neededHeight = showTree ? ToySystem.treeHeightOnWindow * treeScale : ToySystem.giftHeightOnWindow
             let host = chooseHost(in: windows, neededHeight: neededHeight)
             if host?.window.id != hostWindow {
                 // Moved to another window: it stands up there, unless it is in the air or lying below.
@@ -983,7 +1065,8 @@ final class ToySystem {
                 let velocity = SIMD2(Float(host.window.velocity.dx), Float(host.window.velocity.dy))
                 let occluders = windows[..<host.index].map(\.frame)
                 let baseY = Double(frame.maxY) - 1
-                let treeSize = SIMD2(ToySystem.treeHeightOnWindow * ToySystem.treeAspect, ToySystem.treeHeightOnWindow)
+                let treeHeight = ToySystem.treeHeightOnWindow * treeScale
+                let treeSize = SIMD2(treeHeight * ToySystem.treeAspect, treeHeight)
                 let giftSize = SIMD2(ToySystem.giftHeightOnWindow * ToySystem.giftAspect, ToySystem.giftHeightOnWindow)
                 let treeX = Double(frame.minX) + max(treeSize.x * 0.6 + 20, Double(frame.width) * 0.16)
                 if showTree {
@@ -1000,7 +1083,8 @@ final class ToySystem {
                                                   velocity: velocity, onGround: false)
                 }
             } else if let screen = screens.first {
-                let treeSize = SIMD2(ToySystem.treeHeightOnGround * ToySystem.treeAspect, ToySystem.treeHeightOnGround)
+                let treeHeight = ToySystem.treeHeightOnGround * treeScale
+                let treeSize = SIMD2(treeHeight * ToySystem.treeAspect, treeHeight)
                 let giftSize = SIMD2(ToySystem.giftHeightOnGround * ToySystem.giftAspect, ToySystem.giftHeightOnGround)
                 let treeX = Double(screen.minX) + max(treeSize.x * 0.6 + 24, Double(screen.width) * 0.1)
                 if showTree {

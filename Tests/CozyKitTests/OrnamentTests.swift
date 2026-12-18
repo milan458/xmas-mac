@@ -60,4 +60,21 @@ final class OrnamentTests: XCTestCase {
         for _ in 0..<600 { box.step(dt: 1.0 / 60, treePush: 0) }
         XCTAssertLessThan(abs(box.ornament(id)!.swing), 0.01)
     }
+
+    func testTheToolbarAddsAsManyAsYouLikeUpToTheLimit() {
+        var box = OrnamentBox()
+        let first = box.add(.bell, at: SIMD2(10, 10))
+        let second = box.add(.bell, at: SIMD2(20, 10))
+        XCTAssertNotEqual(first, second)
+        XCTAssertEqual(box.ornaments.filter { $0.kind == .bell }.count, 2, "the same kind twice")
+        for i in 0..<OrnamentBox.limit { box.add(.heart, at: SIMD2(Double(i), 0)) }
+        XCTAssertEqual(box.ornaments.count, OrnamentBox.limit)
+        XCTAssertNil(box.ornament(first), "the oldest goes first")
+        let last = box.ornaments.last!.id
+        box.remove(last)
+        XCTAssertNil(box.ornament(last))
+        var reloaded = OrnamentBox(encoded: box.encoded)!
+        let before = Set(reloaded.ornaments.map(\.id))
+        XCTAssertFalse(before.contains(reloaded.add(.star, at: .zero)), "a new id after a reload")
+    }
 }

@@ -434,7 +434,7 @@ struct ToySettings: View {
                 }
                 HStack {
                     Button("Decorate the tree") { AppActions.shared.perform(.decorateTree) }
-                    Button("Box of ornaments") { AppActions.shared.perform(.ornamentBox) }
+                    Button("Decorations toolbar") { AppActions.shared.perform(.decorations) }
                     Button("Put ornaments away") { AppActions.shared.perform(.clearOrnaments) }
                 }
             }

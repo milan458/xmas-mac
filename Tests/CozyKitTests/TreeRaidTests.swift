@@ -25,6 +25,31 @@ final class TreeRaidTests: XCTestCase {
         XCTAssertEqual(abs(yeti.x - 1200), YetiRaid.chopReach, accuracy: 3, "chopping beside the tree")
     }
 
+    func testAfterFellingTheTreeTheYetiPicksUpTheLootAndRunsOff() {
+        var yeti = YetiRaid(x: 300, screenMinX: 0, screenMaxX: 1400)
+        var loot: [(id: Int, x: Double)] = [(4, 340), (9, 420), (0, 200)]
+        var treeX: Double? = 380
+        var picked: [Int] = [], escaped = false, t = 0.0
+        while t < 60, !yeti.isGone {
+            t += 1.0 / 30
+            for e in yeti.step(dt: 1.0 / 30, now: t, snowmen: [], treeX: treeX, loot: treeX == nil ? loot : []) {
+                switch e {
+                case .chop(_, true): treeX = nil
+                case .pickUp(let id):
+                    picked.append(id)
+                    loot.removeAll { $0.id == id }
+                case .escaped: escaped = true
+                case .vanish: XCTFail("runs off with the loot instead")
+                default: break
+                }
+            }
+        }
+        XCTAssertEqual(Set(picked), [4, 9, 0])
+        XCTAssertEqual(yeti.carried, 3)
+        XCTAssertTrue(escaped)
+        XCTAssertLessThan(yeti.x, 0, "off the nearer edge")
+    }
+
     func testWithNothingToSpoilTheYetiJustGoes() {
         var yeti = YetiRaid(x: 0)
         var vanished = false
