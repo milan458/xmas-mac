@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.6</title>
+      <pubDate>Fri, 18 Dec 2026 18:03:54 GMT</pubDate>
+      <sparkle:version>31</sparkle:version>
+      <sparkle:shortVersionString>1.5.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.5.6</h2><ul><li>Snowball fights take turns, and either snowman may throw first. Three hits and a snowman breaks into a heap of snow where it stood. Snowmen on a window and on the bottom of the screen fight each other too.</li><li>Snowballs and snowmen only move when you pick them up; passing the pointer over them leaves them be.</li><li>A snowball shaken off a window bursts where it lands, and its snow stays there.</li><li>Shake the window the Christmas tree stands on and it topples over; shake it again and it flies off. Drag the window gently and it only rocks. It stands up again after a few seconds.</li><li>A new Christmas tree that sways a little, and fourteen ornaments: hang them on the tree yourself, put the star on top, or drop them anywhere on your desktop, a window or the Dock.</li><li>The yeti: he doesn&#x27;t like snowmen or trees. Two snowballs for each snowman (he always misses the first), then three swings of his hatchet at the tree, and he&#x27;s gone in a puff.</li><li>The tree thief: a raccoon tries to make off with the tree, and two snowmen pop up to pelt him until he drops it.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.5.6.dmg" length="59240264" type="application/octet-stream" sparkle:edSignature="SfXzqCP7Jh9C1hiE/WZmdMqq2tIJMqeWSEKU2Wn5IKn+YsHE6iX9nFIXmURjo0bxX7iRvtEFH05ZtVOn9WnNAQ=="/>
+    </item>
+    <item>
       <title>Version 1.5.5</title>
       <pubDate>Fri, 18 Dec 2026 16:27:14 GMT</pubDate>
       <sparkle:version>30</sparkle:version>
