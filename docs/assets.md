@@ -186,3 +186,12 @@ ground, no shadows, no text, no labels."
 In the app: the tree's tiers sway a little each (wind and the window's motion), the ornaments hang from the
 tree's branches or from any edge (window tops, the Dock, the menu bar) and swing; the felled tree and stump
 come in when the yeti's third swing lands. The yeti's poof as he vanishes and the snowballs are drawn in code.
+
+### Direction sheets for the yeti and the thief (982 credits, owner: "its alright to use credits", 18 Dec 2026)
+
+Six Seedream 5.5 sheets (2K 16:9, 164 credits each), one design each, four poses. Previews in
+`docs/prototypes/raid-directions` (the full 2720x1536 sheets are in ElevenLabs flow FqT0sFB6V1xVesLQPhic).
+Yeti A: grumpy, frost-white, red axe, fox-style cartoon. Yeti B: lanky, horned, grey-blue, 3D storybook.
+Yeti C: small, round, cheeky, cream with a blue scarf, cartoon. Thief A: raccoon bandit, cartoon. Thief B:
+bramble goblin in a hooded cloak, 3D storybook. Thief C: magpie burglar in a striped jumper, cartoon.
+The owner picks one of each; the full pose sheets for the app come from the pick.
