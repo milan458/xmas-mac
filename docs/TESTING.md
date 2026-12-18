@@ -565,6 +565,15 @@ Toys page > The tree:
       his fists, leaning back over his shoulder, on every step. He jumps when the snowmen pop up, flinches under
       the tree when hit, and sprints off when he drops it.
 
+## 12v. The plough and the Dock (after 1.5.7)
+
+With the Dock at the bottom and snow lying on it and on the drift beside it, press Plough:
+- [ ] Left of the Dock it ploughs the drift at the bottom of the screen; at the Dock it climbs onto the Dock's top
+      edge (never drives through the icons) and clears the snow on the Dock; past it, it drops back down.
+- [ ] Its mound grows only with snow you could see. With no snow anywhere it pushes only a small lump.
+- [ ] Dock hidden (auto-hide, or a full-screen app): it stays on the bottom of the screen.
+- [ ] Autumn: the gardener with the leaf blower walks along the top of the Dock in the same way.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

@@ -636,7 +636,15 @@ final class SettledSnow {
             let lower = max(0, Int((min(x0, x1) - Double(screen.minX)) / Double(pile.cellWidth)))
             let upper = min(pile.heights.count, Int((max(x0, x1) - Double(screen.minX)) / Double(pile.cellWidth)) + 1)
             guard lower < upper else { continue }
-            if let taken = groundPiles[index]?.take(lower..<upper, fraction: 1) { removed += taken * pile.cellWidth }
+            // Only the snow you can see goes into the plough's mound: the drift behind the Dock is
+            // hidden, and its cells are cleared without adding to it (owner's recording, 19 Dec 2026).
+            let shown = surfaces.first { $0.id == Key.ground(index).surfaceID }?.visible ?? [0..<pile.heights.count]
+            for run in shown {
+                let a = max(lower, run.lowerBound), b = min(upper, run.upperBound)
+                guard a < b, let taken = groundPiles[index]?.take(a..<b, fraction: 1) else { continue }
+                removed += taken * pile.cellWidth
+            }
+            _ = groundPiles[index]?.take(lower..<upper, fraction: 1)
         }
         if removed > 0 { publish() }
         return removed

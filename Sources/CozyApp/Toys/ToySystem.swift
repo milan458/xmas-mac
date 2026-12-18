@@ -167,6 +167,8 @@ final class ToySystem {
         var direction: Double // 1 = to the right
         var mound: Double = 0 // area of snow pushed, square points
         var bladeX: Double
+        /// The bottom of the screen; `baseY` rises from it to the Dock's top while it drives along the Dock.
+        var groundY: Double = 0
         var screenMaxX: Double
         var screenMinX: Double
         /// Autumn: a gardener with a leaf blower walks along instead, blowing the fallen leaves away.
@@ -612,14 +614,28 @@ final class ToySystem {
         guard plough == nil, let screen = screens.first else { return }
         let half = (autumn ? ToySystem.leafBlowerSize.x : ToySystem.ploughSize.x) / 2
         let x = Double(screen.minX) - half - 20
-        plough = PloughRun(x: x, baseY: Double(screen.minY), direction: 1, bladeX: x + half,
+        plough = PloughRun(x: x, baseY: Double(screen.minY), direction: 1, bladeX: x + half, groundY: Double(screen.minY),
                            screenMaxX: Double(screen.maxX), screenMinX: Double(screen.minX), leafBlower: autumn)
+    }
+
+    /// Along the Dock the plough (or the gardener) goes up on top of it, rather than through the icons
+    /// at the bottom of the screen (owner's recording, 19 Dec 2026). True while on the Dock.
+    private func followFloor(_ run: inout PloughRun, half: Double, dt: Double) -> Bool {
+        let dock = settled.landingSurfaces.first { $0.id == SettledSnow.dockSurfaceID }
+        let onDock = dock.map { d in
+            run.x >= d.minX - half * 0.4 && run.x <= d.minX + Double(d.cellCount) * d.cellWidth + half * 0.4
+        } ?? false
+        let floor = onDock ? dock!.y : run.groundY
+        let climb = 520 * dt
+        run.baseY = run.baseY < floor ? min(floor, run.baseY + climb) : max(floor, run.baseY - climb)
+        return onDock
     }
 
     private func stepPlough(dt: Double) {
         guard var run = plough else { return }
         if run.leafBlower {
             let size = ToySystem.leafBlowerSize
+            _ = followFloor(&run, half: size.x / 2, dt: dt)
             run.x += ToySystem.leafBlowerSpeed * run.direction * dt
             let nozzle = SIMD2(run.x + (ToySystem.leafBlowerNozzle.x - 0.5) * size.x * run.direction,
                                run.baseY + ToySystem.leafBlowerNozzle.y * size.y)
@@ -637,6 +653,9 @@ final class ToySystem {
         let blade = run.x + half * run.direction
         // The mound sits ahead of the blade and clears the snow it is pushed over.
         let reach = blade + moundWidth(run.mound) * 0.6 * run.direction
+        if followFloor(&run, half: half, dt: dt) {
+            run.mound += Double(settled.clearSurface(id: SettledSnow.dockSurfaceID, fromGlobalX: run.bladeX, toGlobalX: reach))
+        }
         run.mound += Double(settled.clearGround(fromGlobalX: run.bladeX, toGlobalX: reach))
         run.mound += ploughToys(fromX: run.bladeX, toX: reach, direction: run.direction)
         run.bladeX = reach
