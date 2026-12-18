@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.7</title>
+      <pubDate>Fri, 18 Dec 2026 18:58:27 GMT</pubDate>
+      <sparkle:version>32</sparkle:version>
+      <sparkle:shortVersionString>1.5.7</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.5.7</h2><ul><li>A decorations toolbar: drag any of fourteen ornaments onto the tree or anywhere on your screen, as many as you like. Drop one back on the toolbar to put it away. Open it from Ornaments in the menu bar.</li><li>Make the tree bigger or smaller with the slider in the toolbar.</li><li>Snowballs are the size of whoever throws them: small snowmen throw small ones, the yeti big ones.</li><li>Once the yeti has chopped the tree down, he laughs, stuffs its ornaments and the presents into his sack and runs off with them.</li><li>Speed sliders for the yeti and the raccoon, in the decorations toolbar and Settings &gt; Toys. The raccoon is quicker to begin with.</li><li>New pictures for both: the yeti with his sack, and the raccoon hauling the tree over his shoulder.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.5.7.dmg" length="61084713" type="application/octet-stream" sparkle:edSignature="T4hCvq4ExFLT62w3DAFcSi3IlfQcXl2vwTP039yGebcTVPtsejKtjc9Foi2cMxXf6XmEQS30zLaDZsTxt4ylBQ=="/>
+    </item>
+    <item>
       <title>Version 1.5.6</title>
       <pubDate>Fri, 18 Dec 2026 18:03:54 GMT</pubDate>
       <sparkle:version>31</sparkle:version>
