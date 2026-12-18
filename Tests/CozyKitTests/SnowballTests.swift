@@ -355,4 +355,39 @@ final class SnowballTests: XCTestCase {
         XCTAssertNil(system.heldID)
         XCTAssertFalse(system.grab(at: SIMD2(100, 12)))
     }
+
+    func testTheFoxHoldsABallThenKicksItOff() {
+        var system = SnowballSystem()
+        let id = system.add(at: SIMD2(50, 300), radius: 12, seed: 0)
+        var collected: Float = 0
+        run(&system, seconds: 1, surfaces: [ground], collected: &collected)
+        // Held in his paws it stays put, off the ground, however long he holds it.
+        for _ in 0..<60 {
+            system.cradle(id: id, at: SIMD2(60, 40))
+            system.step(dt: 1.0 / 60, surfaces: [ground], surfaceTop: { _, _ in 0 }, pointer: nil,
+                        pointerVelocity: .zero, floorY: -100, collect: { _, _, _ in 0 })
+        }
+        XCTAssertEqual(system.balls[0].support, .fox)
+        XCTAssertEqual(system.balls[0].position.y, 40, accuracy: 0.01)
+        // Kicked off, it flies up and comes down on the ground.
+        system.bat(id: id, velocity: SIMD2(150, 400))
+        XCTAssertNil(system.balls[0].support)
+        run(&system, seconds: 0.2, surfaces: [ground], collected: &collected)
+        XCTAssertGreaterThan(system.balls[0].position.y, 40)
+        run(&system, seconds: 2, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(system.balls[0].support, .surface(-1))
+    }
+
+    func testABallTheFoxStopsHoldingFalls() {
+        var system = SnowballSystem()
+        let id = system.add(at: SIMD2(50, 12), radius: 12, seed: 0)
+        system.cradle(id: id, at: SIMD2(50, 60))
+        var collected: Float = 0
+        run(&system, seconds: 1.5, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(system.balls[0].support, .surface(-1))
+        // Picked up with the pointer, he can't take it.
+        XCTAssertTrue(system.grab(at: system.balls[0].position))
+        system.cradle(id: id, at: SIMD2(50, 60))
+        XCTAssertEqual(system.balls[0].support, .held)
+    }
 }

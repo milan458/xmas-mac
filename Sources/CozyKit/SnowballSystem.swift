@@ -11,6 +11,8 @@ public struct Snowball: Equatable {
         case ball(Int)
         /// Picked up: it follows the pointer until it is let go.
         case held
+        /// Hugged by the fox on his back: it stays where he holds it (`SnowballSystem.cradle`).
+        case fox
     }
 
     public var id: Int
@@ -74,6 +76,8 @@ public struct SnowballSystem {
     /// Where the pointer took hold of it, from its centre.
     private var grabOffset = SIMD2<Double>.zero
     private var nextID = 1
+    /// Steps since the fox last held each ball he has: one he stops holding falls.
+    private var cradleAge: [Int: Int] = [:]
 
     public init() {}
 
@@ -168,7 +172,7 @@ public struct SnowballSystem {
         let carried = stackHeight(of: ball)
         var best: Snowball?
         for other in balls where other.id != id {
-            guard let support = other.support, support != .held, !rests(other, on: id) else { continue }
+            guard let support = other.support, support != .held, support != .fox, !rests(other, on: id) else { continue }
             guard ball.radius <= other.radius * SnowballSystem.maxStackRatio,
                   depth(of: other) + 1 + carried <= SnowballSystem.maxStack,
                   !balls.contains(where: { $0.support == .ball(other.id) }) else { continue }
@@ -257,6 +261,16 @@ public struct SnowballSystem {
             case .held?:
                 guard let pointer else { break }
                 carry(&ball, to: pointer - grabOffset, dt: dt, surfaces: surfaces, surfaceTop: surfaceTop, collect: collect)
+
+            case .fox?:
+                // He has to keep holding it: a ball he lets go of without a kick drops.
+                let age = (cradleAge[ball.id] ?? 0) + 1
+                cradleAge[ball.id] = age
+                if age > 3 {
+                    ball.support = nil
+                    ball.velocity = .zero
+                    cradleAge[ball.id] = nil
+                }
 
             case nil:
                 break
@@ -347,14 +361,32 @@ public struct SnowballSystem {
     }
 
     /// The fox's paw hits a ball: it rolls off at `velocity.x` and, if `velocity.y` is above 0, hops.
-    /// A zero velocity stops it (a paw on it). Snowmen and carried balls are left alone.
+    /// A zero velocity stops it (a paw on it). A ball in his paws flies off at `velocity`. Snowmen and carried balls are left alone.
     public mutating func bat(id: Int, velocity: SIMD2<Double>) {
         guard isLoose(id), let index = balls.firstIndex(where: { $0.id == id }) else { return }
         balls[index].velocity.x = velocity.x
-        if velocity.y > 0, case .surface? = balls[index].support {
+        if case .fox? = balls[index].support {
+            // Kicked out of his paws.
+            balls[index].support = nil
+            balls[index].velocity.y = velocity.y
+            cradleAge[id] = nil
+        } else if velocity.y > 0, case .surface? = balls[index].support {
             balls[index].support = nil
             balls[index].velocity.y = velocity.y
         }
+    }
+
+    /// The fox on his back holds a ball in his paws, its middle at `at`: it stays there, still, until
+    /// he kicks it off (`bat`) or stops holding it (then it falls a few steps later). Only a loose ball,
+    /// not one carried by the pointer or part of a snowman.
+    public mutating func cradle(id: Int, at point: SIMD2<Double>) {
+        guard isLoose(id), let index = balls.firstIndex(where: { $0.id == id }) else { return }
+        let old = balls[index].position
+        balls[index].support = .fox
+        balls[index].velocity = .zero
+        balls[index].roll -= (point.x - old.x) / max(balls[index].radius, 1)
+        balls[index].position = point
+        cradleAge[id] = 0
     }
 
     /// The fox's nose pushes a ball along an edge: its middle is kept at least at `x` (ahead of him,

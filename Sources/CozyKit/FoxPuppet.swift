@@ -68,8 +68,10 @@ public struct FoxPuppet {
         public var hangAngle: Float = 0
         /// 0...1: the near front paw batting (passed straight through: the caller shapes the swipe).
         public var swipe: Float = 0
-        /// 0...1: over on his back (the caller shapes the roll).
+        /// 0...2: over onto his side (1) and his back (2) (the caller shapes the roll).
         public var belly: Float = 0
+        /// 0...1: on his back, kicking a snowball he hugs.
+        public var kick: Float = 0
         public init() {}
     }
 
@@ -100,7 +102,9 @@ public struct FoxPuppet {
         ease(&shake, drive.shake, 14)
         ease(&bow, drive.bow, 7)
         ease(&hang, drive.hang, 10)
-        if drive.belly > 0.3 { pedal = (pedal + dt * 2 * .pi * 2.4).truncatingRemainder(dividingBy: 2 * .pi) }
+        if drive.belly > 0.3 {
+            pedal = (pedal + dt * 2 * .pi * (2.4 + 1.4 * drive.kick)).truncatingRemainder(dividingBy: 2 * .pi)
+        }
         shakePhase = shake > 0.01 ? (shakePhase + dt * 2 * .pi * 8.5).truncatingRemainder(dividingBy: 2 * .pi) : 0
 
         // Switching between the puppet and a drawn pose: squash out of one, pop into the other.
@@ -178,6 +182,7 @@ public struct FoxPuppet {
         p.swipe = last.swipe
         p.belly = last.belly
         p.pedal = pedal
+        p.kick = last.kick
         p.breathe = Float(sin(time * (shown == .sleep ? 1.5 : 2.2)))
         p.look = shown == .sleep ? 0 : look + 0.03 * Float(sin(time * 0.8)) * (1 - walkAmount)
         if laughAmount > 0.5 || last.mouthOpen {

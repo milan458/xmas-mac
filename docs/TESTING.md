@@ -468,6 +468,11 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
       window top or screen he goes round it and bats it back. After half a minute or so he leaves it.
 - [ ] Roll a snowball yourself onto his edge: he sometimes comes to play with it on his own. He leaves
       snowmen and the ball you are carrying alone.
+- [ ] Snowball on his back (after 1.5.4): give him a small snowball to play with and watch for a few
+      minutes. Now and then he flops onto his back next to it, pulls it onto his tummy, hugs it with his
+      front paws and kicks it with his back legs (it bobs), laughing and rocking, then kicks it off
+      and gets up after it. Pick the ball up while he holds it: he lets go and gets up. The ball never
+      hangs in the air on its own.
 - [ ] Roll in the snow (button, or by himself on a drift; after 1.5.3): he crouches low, flops onto his
       side, goes over and lies belly up, hind legs up and paddling, head upside down laughing on the
       snow, rocking, for about two seconds; then back onto his side, up, and a shake. Each change of

@@ -121,6 +121,9 @@ public struct Companion {
         case swipe(start: Double, hit: Bool)
         case chase
         case trap(until: Double)
+        /// Over on his back with it hugged to his chest, bunny-kicking it, until `until`; then a kick that
+        /// sends it flying (or he lets it roll off) and he gets up after it.
+        case onBack(start: Double, until: Double)
     }
 
     public struct Leap: Equatable {
@@ -268,6 +271,8 @@ public struct Companion {
         case makeBall(at: SIMD2<Double>, radius: Double)
         /// A paw hits a ball: it rolls off at this speed (and hops, if y is above 0).
         case bat(Int, velocity: SIMD2<Double>)
+        /// On his back he holds a ball in his paws: keep its middle here this step.
+        case cradle(Int, at: SIMD2<Double>)
         /// His nose pushes a ball along: its near side stays at his nose, rolling at his speed.
         case shove(Int, toX: Double, speed: Double)
         /// He rolled over here: the snow on this stretch of an edge is pressed down.
@@ -292,6 +297,8 @@ public struct Companion {
         public var sink = 0.0
         /// 0...1, the near front paw batting.
         public var swipe = 0.0
+        /// 0...1, on his back kicking a hugged snowball with his hind legs.
+        public var kick = 0.0
     }
 
     /// Standing height, ears to paws (points).
@@ -316,6 +323,8 @@ public struct Companion {
     public private(set) var events: [Event] = []
 
     private var pointerLook = 0.0
+    /// When he last played with a ball on his back.
+    private var lastOnBack = -100.0
     private var offset = 0.0
     /// The edge he was thrown or dropped from: it does not catch him again on the way down.
     private var leftSurface: Int?
@@ -416,9 +425,25 @@ public struct Companion {
 
     /// 0 on his feet, 1 on his side, 2 on his back (`FoxPose.belly`).
     public var belly: Double {
-        guard case .roll(let start, _) = activity else { return 0 }
-        let u = time - start
-        let keys = Self.rollKeys
+        switch activity {
+        case .roll(let start, _):
+            return Self.along(Self.rollKeys, time - start)
+        case .play(_, .onBack(let start, let until), _):
+            return time < until ? Self.along(Self.onBackDown, time - start) : Self.along(Self.onBackUp, time - until)
+        default:
+            return 0
+        }
+    }
+
+    /// Over onto his back with a snowball, and up again after it, by time (as `rollKeys`): quicker than
+    /// a roll in the snow, a pounce that ends belly up.
+    static let onBackDown: [(Double, Double)] = [(0, 0), (0.12, 0.5), (0.25, 0.85), (0.38, 1.3), (0.5, 1.75), (0.62, 2), (1e9, 2)]
+    static let onBackUp: [(Double, Double)] = [(0, 2), (0.1, 1.7), (0.25, 1.2), (0.38, 0.7), (0.55, 0)]
+    /// When, on his way over, he takes hold of the ball, and when he is over.
+    static let onBackScoop = 0.3, onBackOver = 0.62
+
+    /// The value at `u` along straight lines between `keys` (seconds, value); 0 outside them.
+    static func along(_ keys: [(Double, Double)], _ u: Double) -> Double {
         guard u > 0, let next = keys.firstIndex(where: { $0.0 > u }) else { return 0 }
         let (t0, b0) = keys[next - 1], (t1, b1) = keys[next]
         return b0 + (b1 - b0) * (u - t0) / (t1 - t0)
@@ -452,6 +477,7 @@ public struct Companion {
         case .buried: return 1
         case .play(_, .stalk, _): return 0.55
         case .play(_, .trap, _): return 0.25
+        case .play(_, .onBack, _): return 1
         case .push: return 0.12
         case .heist(_, .sneak): return 0.5
         case .roll(let start, _):
@@ -492,6 +518,10 @@ public struct Companion {
         case .gesture(.sniff, _, _): return 0.06
         case .gesture(.pickUp, _, _), .gesture(.putDown, _, _): return 0.12
         case .roll: return wriggle
+        case .play(_, .onBack(let start, let until), _) where time < until:
+            // Rocking with the kicks.
+            let u = time - start - Self.onBackOver
+            return u > 0 ? 0.07 * sin(u * 2 * .pi * 1.6) * min(1, u / 0.3) : 0
         default: return 0
         }
     }
@@ -570,6 +600,13 @@ public struct Companion {
                 e.wag = 0.3
             case .chase:
                 break
+            case .onBack(let start, let until):
+                // Laughing, eyes screwed up now and then, legs going, tail too.
+                let u = time - start
+                e.mouthOpen = sin(u * 4) > -0.3
+                e.eyesClosed = sin(u * 1.7) > 0.2
+                e.wag = 0.6
+                e.kick = time < until ? min(1, max(0, (u - 0.45) / 0.3)) : max(0, 1 - (time - until) / 0.15)
             }
         case .push:
             e.wag = 0.25
@@ -664,7 +701,7 @@ public struct Companion {
 
     private var canBeAsked: Bool {
         switch activity {
-        case .held, .leap, .fall, .crouch, .buried, .roll: return false
+        case .held, .leap, .fall, .crouch, .buried, .roll, .play(_, .onBack, _): return false
         default: return placed && surfaceID != nil
         }
     }
@@ -754,6 +791,7 @@ public struct Companion {
         case .held: return "Being held"
         case .roll: return "Rolling in the snow"
         case .push: return "Making a snowball"
+        case .play(_, .onBack, _): return "Kicking a snowball on his back"
         case .play: return "Playing with a snowball"
         case .heist(_, let phase):
             switch phase {
@@ -1316,6 +1354,10 @@ public struct Companion {
     /// with one paw that sends it rolling, a dash after it, and either another bat, a paw to stop it,
     /// or back to watching. The ball rolls on its own (the snowballs' own friction, gravity and drift).
     private mutating func actPlay(_ input: Input, ball id: Int, mode: PlayMode, since: Double, dt: Double, puppetUp: Bool) {
+        if case .onBack(let start, let until) = mode {
+            actOnBack(input, ball: input.world.balls.first { $0.id == id }, start: start, until: until, since: since, dt: dt)
+            return
+        }
         guard let (s, room) = ground(input), let ball = input.world.balls.first(where: { $0.id == id }),
               time < playUntil, ball.radius <= 34 else {
             endPlay()
@@ -1383,6 +1425,7 @@ public struct Companion {
             let onSide = (ball.position.x - position.x) * send > 0
             if abs(dx) < reach && rolling < 150 && puppetUp && onSide {
                 speed = 0
+                if flopsOnto(ball, dx: dx, since: since, chance: 0.3) { return }
                 facing = send
                 let r = Double.random(in: 0..<1, using: &rng)
                 if r < 0.55 {
@@ -1406,12 +1449,79 @@ public struct Companion {
             } else {
                 walk(toward: x, input: input, dt: dt, top: size * (rolling > 90 ? 1.7 : 1.15)) { _ in }
             }
+        case .onBack:
+            break   // Handled above.
         case .trap(let until):
             speed = 0
             if time >= until {
+                // A paw on it, then over he goes and grabs it.
+                if flopsOnto(ball, dx: dx, since: since, chance: 0.4) { return }
                 activity = .play(ball: id, mode: .stalk(until: time + Double.random(in: 0.5...1.2, using: &rng)), since: since)
             }
         }
+    }
+
+    /// Sometimes, close to a small ball, he flops onto his back beside it and grabs it. True if he did.
+    private mutating func flopsOnto(_ ball: Ball, dx: Double, since: Double, chance: Double) -> Bool {
+        guard ball.radius <= 26, time - lastOnBack > 12, Double.random(in: 0..<1, using: &rng) < chance else { return false }
+        facing = dx >= 0 ? 1 : -1
+        lastOnBack = time
+        activity = .play(ball: ball.id, mode: .onBack(start: time, until: time + Double.random(in: 3.2...5, using: &rng)), since: since)
+        return true
+    }
+
+    /// Where a hugged ball's middle is, on his chest, as his hind legs kick it up and down.
+    func hugPoint(radius: Double, u: Double) -> SIMD2<Double> {
+        let scale = size / Double(FoxRig.standingHeight)
+        let chest = FoxRig.backChest
+        let bob = u > Self.onBackOver ? radius * 0.16 * max(0, sin(u * 2 * .pi * 3)) : 0
+        return SIMD2(position.x + facing * Double(chest.x) * scale, position.y - Double(chest.y) * scale + radius * 0.8 + bob)
+    }
+
+    /// Belly up with a snowball: on the way over he takes hold of it and pulls it onto his chest, then
+    /// hugs it and kicks it with his hind legs; at the end a big kick sends it flying over his head (or
+    /// he lets it roll off down his tummy), and he gets up and goes after it.
+    private mutating func actOnBack(_ input: Input, ball: Ball?, start: Double, until: Double, since: Double, dt: Double) {
+        guard case .play(let id, _, _) = activity else { return }
+        speed = 0
+        pointerLook = 0
+        let u = time - start
+        if time < until {
+            guard let ball else {
+                activity = .play(ball: id, mode: .onBack(start: start, until: time), since: since)
+                return
+            }
+            guard u >= Self.onBackScoop else { return }
+            let target = hugPoint(radius: ball.radius, u: u)
+            let d = ball.position - target
+            // Taken from him (picked up with the pointer, say): he lets go and gets up.
+            if u > Self.onBackOver + 0.3, (d.x * d.x + d.y * d.y).squareRoot() > size * 0.5 {
+                activity = .play(ball: id, mode: .onBack(start: start, until: time), since: since)
+                return
+            }
+            events.append(.cradle(id, at: ball.position - d * min(1, dt * 12)))
+            return
+        }
+        let w = time - until
+        if w - dt < 0, let ball {
+            let d = ball.position - hugPoint(radius: ball.radius, u: u)
+            if (d.x * d.x + d.y * d.y).squareRoot() < size * 0.5 {
+                if Double.random(in: 0..<1, using: &rng) < 0.65 {
+                    // The big kick: up and away over his head.
+                    events.append(.bat(id, velocity: SIMD2(facing * Double.random(in: 140...300, using: &rng),
+                                                           Double.random(in: 320...480, using: &rng))))
+                } else {
+                    // Lets it go: it rolls off down his tummy.
+                    events.append(.bat(id, velocity: SIMD2(-facing * Double.random(in: 90...160, using: &rng), 60)))
+                }
+            }
+        }
+        guard w >= Self.onBackUp.last!.0 else { return }
+        guard ball != nil, time < playUntil else {
+            endPlay()
+            return
+        }
+        activity = .play(ball: id, mode: .stalk(until: time + 0.3), since: since)
     }
 
     private mutating func walk(toward target: Double, input: Input, dt: Double, top: Double,

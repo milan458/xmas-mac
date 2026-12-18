@@ -56,6 +56,8 @@ public struct FoxPose: Sendable, Equatable {
     public var belly: Float = 0
     /// Where the legs are in their paddling, on his back (radians).
     public var pedal: Float = 0
+    /// 0...1, on his back hugging a snowball: the hind legs drawn up to it, bunny-kicking.
+    public var kick: Float = 0
 
     public init() {}
 }
@@ -472,6 +474,12 @@ public enum FoxRig {
         }
     }
 
+    /// Where a hugged snowball rests on him, belly up (fox space): on his tummy, between his front paws
+    /// (drawn over it) and his hind feet (kicking it).
+    public static var backChest: SIMD2<Float> {
+        (SIMD2(-FoxRigData.backBodyMiddle, -FoxRigData.backBodyBottom) + SIMD2(150, 32)) * backScale
+    }
+
     /// The belly-up drawing is long (stretched out, head and tail flat on the snow); drawn at this
     /// size it matches the side and half-over pictures it follows.
     static let backScale: Float = 0.86
@@ -500,11 +508,14 @@ public enum FoxRig {
         for turn in fan {
             joint(FoxRigData.backTail, FoxRigData.backTailJoint, turn: swish + 0.5 * turn, mirrored: true, .tail)
         }
-        joint(FoxRigData.backLegFar, FoxRigData.backFar, turn: 0.3 * sin(p.pedal + .pi), .farLeg)
+        // Paddling, the legs go in turn; kicking a ball they come up to it and kick almost together, harder.
+        let reach = 0.75 * p.kick, swing = 0.3 + 0.16 * p.kick
+        joint(FoxRigData.backLegFar, FoxRigData.backFar, turn: 0.75 * reach + swing * sin(p.pedal + .pi * (1 - 0.8 * p.kick)),
+              .farLeg)
         let size = SIMD2(FoxRigData.backBody.atlas.z, FoxRigData.backBody.atlas.w)
         out.append(breathing(FoxQuad(atlas: FoxRigData.backBody.atlas, center: corner + size / 2, size: size,
                                      rotation: 0, part: .body), amount: 0.02 * p.breathe))
-        joint(FoxRigData.backLegNear, FoxRigData.backNear, turn: 0.3 * sin(p.pedal), .nearLeg)
+        joint(FoxRigData.backLegNear, FoxRigData.backNear, turn: reach + swing * sin(p.pedal), .nearLeg)
         let head = p.head == .open ? FoxRigData.backHeadOpen : FoxRigData.backHeadLaugh
         joint(head, FoxRigData.backHead, turn: 0.5 * p.look, .head)
     }

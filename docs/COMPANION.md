@@ -231,8 +231,19 @@ their joints); `skins/recolour.py` makes the eight coats from it as before.
 - Tests: `FoxSkinTests.testOnHisBackHisBackIsInTheSnowAndHisLegsAreUp`,
   `testRollsOverThroughHisSideAndHalfOverWithASquashAtEachChange`,
   `testTurningRoundEndsMirroredAndNeverGoesFlat`, `CompanionTests.testRollsOverInTheSnow`.
-- Still to do from the sheet: lying on his back hugging a snowball and kicking it with his hind paws
-  (`back_hug`, `back_up`, the four `back_leg_*` pieces).
+- **On his back with a snowball** (after 1.5.4, `PlayMode.onBack`): playing with a small ball
+  (radius 26 or less), when he reaches it or after a paw has held it still, he sometimes (at most once
+  in 12 s) flops onto his back beside it, quicker than a roll (`onBackDown`). On the way over he takes
+  hold of it (`Event.cradle`, from 0.3 s) and pulls it onto his tummy (`FoxRig.backChest`), where it
+  sits behind his folded front paws. For 3 to 5 s he hugs it and bunny-kicks it (`FoxPose.kick`: the
+  hind legs come up to it and kick almost together, faster), so it bobs; he rocks and laughs. Then a big
+  kick sends it up and away over his head (or he lets it roll off down his tummy), he gets up
+  (`onBackUp`) and goes after it. The real snowball is used: `SnowballSystem.cradle` holds it still
+  (`Snowball.Support.fox`); one he stops holding falls after three steps, a kick (`bat`) throws it, and
+  the pointer can take it from him, when he lets go and gets up. Tests: `SnowballTests`
+  (holds then kicks; stops holding and it falls), `CompanionTests.testLiesOnHisBackHuggingTheSnowballAndKicksIt`,
+  `FoxSkinTests.testKickingTheHuggedBallHisHindLegsComeUpToIt`. The sheet's own hugging drawing
+  (`back_hug`) has a snowball painted in and faces the other way, so it is not used.
 
 ## The first plan (before the cartoon art)
 

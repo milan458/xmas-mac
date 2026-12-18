@@ -637,6 +637,7 @@ final class CompanionTests: XCTestCase {
                 case .makeBall(let at, let r): _ = balls.add(at: at, radius: r, seed: 0.5)
                 case .bat(let id, let v): balls.bat(id: id, velocity: v)
                 case .shove(let id, let x, let v): balls.shove(id: id, toX: x, speed: v)
+                case .cradle(let id, let at): balls.cradle(id: id, at: at)
                 default: break
                 }
             }
@@ -673,6 +674,48 @@ final class CompanionTests: XCTestCase {
         XCTAssertNotNil(yard.balls.balls.first(where: { $0.id == id }))
         XCTAssertGreaterThan(lowest, 0)
         XCTAssertLessThan(highest, 1440)
+    }
+
+    func testLiesOnHisBackHuggingTheSnowballAndKicksIt() {
+        // Whether he flops over is up to him: play with a few foxes until one does, then watch it through.
+        var done = false
+        for seed in UInt64(60)..<UInt64(72) where !done {
+            var yard = Yard(seed: seed, snow: 0)
+            yard.fox.put(on: yard.edge.asCompanionSurface, x: 600, sitting: 0)
+            let id = yard.balls.add(at: SIMD2(760, 30), radius: 16, seed: 0.3)
+            yard.step()
+            yard.fox.playWith(ball: id)
+            var start: Double?, held = 0, overHim = false, onBack = 0.0, bellyMax = 0.0, clock = 0.0
+            for _ in 0..<(30 * 40) {
+                yard.step()
+                clock += 1.0 / 30
+                guard case .play(_, .onBack, _) = yard.fox.activity else {
+                    if start != nil { break }
+                    continue
+                }
+                if start == nil { start = clock }
+                onBack = clock - start!
+                bellyMax = max(bellyMax, yard.fox.belly)
+                XCTAssertEqual(yard.fox.doing, "Kicking a snowball on his back")
+                if let b = yard.balls.balls.first(where: { $0.id == id }), b.support == .fox {
+                    held += 1
+                    // On his chest, close over him, up off the snow.
+                    if abs(b.position.x - yard.fox.position.x) < 45, b.bottom > 15 { overHim = true }
+                }
+            }
+            guard start != nil else { continue }
+            done = true
+            XCTAssertEqual(bellyMax, 2, accuracy: 0.01)
+            XCTAssertGreaterThan(onBack, 3)
+            XCTAssertGreaterThan(held, 60)
+            XCTAssertTrue(overHim)
+            // He sends it off at the end (a kick into the air or a roll down his tummy) and is up after it.
+            XCTAssertTrue(yard.events.contains { if case .bat(let b, let v) = $0 { return b == id && v.y >= 60 }; return false })
+            for _ in 0..<30 { yard.step() }
+            XCTAssertEqual(yard.fox.belly, 0)
+            XCTAssertNotEqual(yard.balls.balls.first { $0.id == id }?.support, .fox)
+        }
+        XCTAssertTrue(done, "no fox lay on his back with the ball")
     }
 
     func testMakesASnowballAndPushesItUntilItGrows() {
@@ -799,6 +842,32 @@ final class FoxSkinTests: XCTestCase {
                               drawn(swap + 0.2).map { abs($0.size.y) }.max()!)
         }
         for rest: Float in [0, 1, 2] { XCTAssertEqual(FoxRig.rollSquash(rest), 0) }
+    }
+
+    func testKickingTheHuggedBallHisHindLegsComeUpToIt() {
+        let chest = FoxRig.backChest
+        var p = FoxPose()
+        p.belly = 2
+        // A hugged ball rests on his tummy, above his belly.
+        let body = FoxRig.quads(p).first { $0.part == .body }!
+        XCTAssertLessThan(chest.y, body.center.y)
+        let ball = chest - SIMD2(0, 40)
+        // The paw end of a leg: the bottom of the piece, turned.
+        func paw(_ q: FoxQuad) -> SIMD2<Float> { q.center + SIMD2(-sin(q.rotation), cos(q.rotation)) * (abs(q.size.y) / 2) }
+        func reach(_ kick: Float, _ part: FoxPart) -> Float {
+            var total: Float = 0
+            for k in 0..<12 {
+                p.kick = kick
+                p.pedal = Float(k) / 12 * 2 * .pi
+                let d = paw(FoxRig.quads(p).first { $0.part == part }!) - ball
+                total += (d.x * d.x + d.y * d.y).squareRoot()
+            }
+            return total / 12
+        }
+        // Kicking, his hind paws keep closer to the ball than when he just paddles.
+        for part in [FoxPart.nearLeg, .farLeg] {
+            XCTAssertLessThan(reach(1, part), reach(0, part), "\(part)")
+        }
     }
 
     func testExtraTailsAreDrawnStandingSittingAndAsleep() {

@@ -336,6 +336,11 @@ final class ToySystem {
         snowballs.bat(id: id, velocity: velocity)
     }
 
+    /// On his back he holds a ball in his paws.
+    func cradleSnowball(_ id: Int, at point: SIMD2<Double>) {
+        snowballs.cradle(id: id, at: point)
+    }
+
     /// His nose pushes a ball along an edge.
     func shoveSnowball(_ id: Int, toX x: Double, speed: Double) {
         snowballs.shove(id: id, toX: x, speed: speed)

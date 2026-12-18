@@ -263,6 +263,7 @@ final class CompanionSystem {
         drive.wag = Float(e.wag)
         drive.swipe = Float(e.swipe)
         drive.belly = Float(mind.belly)
+        drive.kick = Float(e.kick)
         drive.mouthOpen = e.mouthOpen
         drive.eyesClosed = e.eyesClosed
         drive.hang = mind.isHeld ? 1 : 0
@@ -330,6 +331,8 @@ final class CompanionSystem {
                 toys?.batSnowball(id, velocity: velocity)
             case .shove(let id, let x, let speed):
                 toys?.shoveSnowball(id, toX: x, speed: speed)
+            case .cradle(let id, let at):
+                toys?.cradleSnowball(id, at: at)
             case .flatten(let surface, let from, let to):
                 _ = settled.clearSurface(id: surface, fromGlobalX: min(from, to), toGlobalX: max(from, to), fraction: 0.3)
             case .tookScarf(let id):
