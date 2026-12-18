@@ -28,6 +28,9 @@ final class CompanionSystem {
     var behindWindows = false
     /// Hidden for a while (the scarf fox is visiting: one fox at a time).
     var stepAside = false
+    /// The snowmen, whose scarves he goes after; and the scarf's picture, for when it is in his mouth.
+    weak var play: PlaySystem?
+    var scarfFile: String?
 
     /// Seasons mode's season, or winter while it snows in the other modes; nil otherwise.
     var season: Season?
@@ -235,7 +238,8 @@ final class CompanionSystem {
                 return (snow: snow, leaves: extras?.fallenLeaves(surface: id, nearGlobalX: x) ?? 0)
             },
             hour: hour,
-            balls: toys?.looseSnowballs ?? [])
+            balls: toys?.looseSnowballs ?? [],
+            snowmen: play?.snowmenForFox ?? [])
         mind.step(dt: dt, input: Companion.Input(surfaces: surfaces, frontWindow: front, pointer: pointer,
                                                  pointerVelocity: pointerVelocity, idleSeconds: idleSeconds,
                                                  typingIdle: typingIdle,
@@ -293,6 +297,21 @@ final class CompanionSystem {
         stepBits(dt: dt)
     }
 
+    /// Sends him after a snowman's scarf; false if he can't go now.
+    func stealScarf(from snowman: Int) -> Bool {
+        guard enabled, !stepAside, mind.placed else { return false }
+        return mind.stealScarf(from: snowman)
+    }
+
+    /// A snowball thrown by the pointer at this point: true if it hit him (he drops a scarf he has).
+    func hit(at p: SIMD2<Double>) -> Bool {
+        guard enabled, !stepAside, alpha > 0.5 else { return false }
+        let had = mind.scarf
+        guard mind.hit(at: p) else { return false }
+        if let id = had, mind.scarf == nil { play?.companionGaveScarfBack(id) }
+        return true
+    }
+
     /// What the mind did this step that shows around him.
     private func handleEvents() {
         for event in mind.events {
@@ -313,6 +332,10 @@ final class CompanionSystem {
                 toys?.shoveSnowball(id, toX: x, speed: speed)
             case .flatten(let surface, let from, let to):
                 _ = settled.clearSurface(id: surface, fromGlobalX: min(from, to), toGlobalX: max(from, to), fraction: 0.3)
+            case .tookScarf(let id):
+                play?.companionTookScarf(id)
+            case .gaveScarfBack(let id):
+                play?.companionGaveScarfBack(id)
             }
         }
     }
@@ -482,6 +505,16 @@ final class CompanionSystem {
                                            color: SIMD4(1, 1, 1, a), rotation: -0.9 * facing + Float(sin(now * 3)) * 0.08),
                             texture: texture)
             }
+        }
+
+        // A snowman's scarf in his mouth, hanging down and swinging as he goes.
+        if mind.scarf != nil, let file = scarfFile, let texture = textures.texture(named: file) {
+            let m = place(FoxRig.mouth(puppet.pose))
+            let w: Float = 44, h = w * 176 / 320
+            let sway = Float(sin(now * 5)) * 0.1 - Float(mind.speed / CompanionSystem.size) * 0.12
+            sprites.add(SpriteInstance(center: m + SIMD2(facing * 4, -h * 0.35), size: SIMD2(w, h), mode: .texture,
+                                       color: SIMD4(1, 1, 1, a), rotation: (-1.1 + sway) * facing),
+                        texture: texture)
         }
 
         // Head first in a drift or a pile of leaves: a mound over his head.

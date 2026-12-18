@@ -193,6 +193,22 @@ round like a wheel, standing on its tail at the half-way point. Now:
   mirrored. Tests: `FoxSkinTests` (turning never goes flat and ends mirrored; on his back his back is
   in the snow and his legs are up), `CompanionTests.testRollsOverInTheSnow`.
 
+## Set down on a window, and the snowman's scarf (18 Dec 2026, after 1.5.2)
+
+- **Set down on a window, he stays.** He leaves the front window after a second and a half so he never
+  sits over your work, but a window you put him on yourself is almost always the front one, so he hopped
+  straight down (the owner's recording). Now the window you let go of him over is kept
+  (`Companion.setDownOn`) until he leaves it on his own.
+- **One fox.** While he is about, he is the fox that goes for a snowman's scarf: the old scarf fox no
+  longer comes in from the edge of the screen while he fades away. `PlaySystem` asks him
+  (`companionHeist`, `Companion.stealScarf(from:)`); he hops down from a window if he is up on one,
+  sneaks up low, sits by the snowman grinning, hops up and snaps the scarf, then trots off with it hanging
+  from his mouth (`.heist`, `Heist.sneak / gloat / flee`). He keeps it for one or two minutes, sitting
+  and wandering with it, then leaves it and it goes back on the snowman. A snowball hits him
+  (`Companion.hit(at:)`), picking him up, or rolling, playing or sleeping makes him let go of it at once.
+  Events `tookScarf` and `gaveScarfBack`; should he never let go, the scarf comes back after five
+  minutes anyway. With him turned off, the old scarf fox comes as before.
+
 ## The first plan (before the cartoon art)
 
 ## Art needed

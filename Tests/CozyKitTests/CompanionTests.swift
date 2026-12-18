@@ -178,6 +178,125 @@ final class CompanionTests: XCTestCase {
         XCTAssertTrue(left)
     }
 
+    func testStaysOnTheFrontWindowWhenYouSetHimDownThere() {
+        var fox = Companion(size: 90, seed: 7)
+        let front = window(5, minX: 200, y: 600)
+        let other = window(6, minX: 300, y: 400)
+        fox.put(on: floor, x: 500)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor, front, other], frontWindow: 5))
+        // Picked up, carried over the front window and let go just above it.
+        for k in 0..<30 {
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor, front, other], frontWindow: 5,
+                                                 heldAt: SIMD2(500, 300 + Double(k) * 15)))
+        }
+        for _ in 0..<20 { fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor, front, other], frontWindow: 5, heldAt: SIMD2(500, 760))) }
+        var landed = false
+        for _ in 0..<(60 * 6) {
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor, front, other], frontWindow: 5))
+            if fox.surfaceID == 5 { landed = true }
+            if landed, case .crouch = fox.activity { XCTFail("hops off the window he was put on"); break }
+            if landed, fox.surfaceID != 5, !fox.isAirborne { XCTFail("left the window he was put on"); break }
+        }
+        XCTAssertTrue(landed)
+    }
+
+    // MARK: The snowman's scarf
+
+    /// Runs him with one snowman, keeping its scarf in step with his events. Returns the events.
+    func runHeist(_ fox: inout Companion, surfaces: [CompanionSurface], seconds: Double,
+                  hasScarf: inout Bool, groundY: Double = 0, surface: Int? = nil,
+                  until done: (Companion) -> Bool = { _ in false }) -> [Companion.Event] {
+        var seen: [Companion.Event] = []
+        var t = 0.0
+        while t < seconds {
+            let man = Companion.Snowman(id: 1, ground: SIMD2(900, groundY), radius: 30, hasScarf: hasScarf, surface: surface)
+            fox.step(dt: 1.0 / 60, input: .init(surfaces: surfaces, world: .init(snowmen: [man])))
+            for e in fox.events {
+                seen.append(e)
+                if case .tookScarf = e { hasScarf = false }
+                if case .gaveScarfBack = e { hasScarf = true }
+            }
+            if done(fox) { break }
+            t += 1.0 / 60
+        }
+        return seen
+    }
+
+    func testSneaksUpOnASnowmanAndRunsOffWithItsScarf() {
+        var fox = Companion(size: 90, seed: 21)
+        fox.put(on: floor, x: 300, sitting: 0)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+        XCTAssertTrue(fox.stealScarf(from: 1))
+        var scarfOn = true
+        var crept = false, grinned = false
+        let events = runHeist(&fox, surfaces: [floor], seconds: 15, hasScarf: &scarfOn) { f in
+            if case .heist(_, .sneak) = f.activity, f.speed > 1 { crept = true }
+            if case .heist(_, .gloat) = f.activity { grinned = true }
+            return false
+        }
+        XCTAssertTrue(crept)
+        XCTAssertTrue(grinned)
+        XCTAssertTrue(events.contains(.tookScarf(snowman: 1)))
+        XCTAssertEqual(fox.scarf, 1)
+        XCTAssertFalse(scarfOn)
+        // Well away from the snowman with it.
+        XCTAssertGreaterThan(abs(fox.position.x - 900), 90 * 3)
+        // A snowball: he lets go of it and it goes back.
+        let hit = fox.hit(at: fox.position + SIMD2(0, 40))
+        XCTAssertTrue(hit)
+        XCTAssertEqual(fox.events.last, .gaveScarfBack(snowman: 1))
+        XCTAssertNil(fox.scarf)
+    }
+
+    func testComesDownFromAWindowForTheScarf() {
+        var fox = Companion(size: 90, seed: 22)
+        let w = window(5, minX: 100, y: 500)
+        fox.put(on: w, x: 400, sitting: 0)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor, w]))
+        XCTAssertTrue(fox.stealScarf(from: 1))
+        var scarfOn = true
+        let events = runHeist(&fox, surfaces: [floor, w], seconds: 20, hasScarf: &scarfOn) { $0.scarf != nil }
+        XCTAssertEqual(fox.surfaceID, -1)
+        XCTAssertTrue(events.contains(.tookScarf(snowman: 1)))
+    }
+
+    func testFindsASnowmanStandingOnDeepSnow() {
+        var fox = Companion(size: 90, seed: 25)
+        let w = window(5, minX: 100, y: 500)
+        fox.put(on: w, x: 400, sitting: 0)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor, w]))
+        XCTAssertTrue(fox.stealScarf(from: 1))
+        var scarfOn = true
+        let events = runHeist(&fox, surfaces: [floor, w], seconds: 20, hasScarf: &scarfOn, groundY: 30, surface: -1) { $0.scarf != nil }
+        XCTAssertEqual(fox.surfaceID, -1)
+        XCTAssertTrue(events.contains(.tookScarf(snowman: 1)))
+    }
+
+    func testGetsBoredOfTheScarfAndItGoesBack() {
+        var fox = Companion(size: 90, seed: 23)
+        fox.put(on: floor, x: 300, sitting: 0)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+        _ = fox.stealScarf(from: 1)
+        var scarfOn = true
+        let events = runHeist(&fox, surfaces: [floor], seconds: 200, hasScarf: &scarfOn) { $0.scarf == nil && !$0.events.isEmpty && $0.events.contains(.gaveScarfBack(snowman: 1)) }
+        XCTAssertTrue(events.contains(.tookScarf(snowman: 1)))
+        XCTAssertTrue(events.contains(.gaveScarfBack(snowman: 1)))
+        XCTAssertTrue(scarfOn)
+    }
+
+    func testPickedUpHeDropsTheScarf() {
+        var fox = Companion(size: 90, seed: 24)
+        fox.put(on: floor, x: 300, sitting: 0)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor]))
+        _ = fox.stealScarf(from: 1)
+        var scarfOn = true
+        _ = runHeist(&fox, surfaces: [floor], seconds: 15, hasScarf: &scarfOn) { $0.scarf != nil }
+        XCTAssertEqual(fox.scarf, 1)
+        fox.step(dt: 1.0 / 60, input: .init(surfaces: [floor], heldAt: fox.position + SIMD2(0, 120)))
+        XCTAssertNil(fox.scarf)
+        XCTAssertTrue(fox.events.contains(.gaveScarfBack(snowman: 1)))
+    }
+
     func testNapsWhileYouWorkAndWakesWhenYouStop() {
         var fox = Companion(size: 90, seed: 8)
         fox.put(on: floor, x: 700, sitting: 5)

@@ -188,6 +188,9 @@ final class OverlayManager {
         companion.onCatchPointer = { [weak self] _ in self?.catchPointerChanged() }
         companion.extras = extras
         companion.toys = toys
+        companion.play = play
+        // One fox: while the companion is about, he is the one who goes for the snowman's scarf.
+        play.companionHit = { [weak self] p in self?.companion.hit(at: p) ?? false }
         toys.onSnowmanBuilt = { [weak self] head, radius in self?.play.celebrateSnowman(head: head, radius: radius) }
         HotKeys.shared.onShortcut = { [weak self] shortcut in self?.handle(shortcut) }
         scheduleFirstRunPlough()
@@ -514,6 +517,8 @@ final class OverlayManager {
         companion.enabled = settings.foxCompanion && current.enabled
         companion.liveliness = settings.foxLiveliness
         companion.skin = settings.foxSkin
+        companion.scarfFile = settings.snowmanScarf.file
+        play.companionHeist = companion.enabled ? { [weak self] id in self?.companion.stealScarf(from: id) ?? false } : nil
         companion.snowing = extras.snowing
         companion.raining = extras.raining
         // Outside Seasons mode, snow means winter to him.

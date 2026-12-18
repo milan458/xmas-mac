@@ -103,6 +103,15 @@ public struct Companion {
         case push(ball: Int?, toX: Double, start: Double)
         /// Playing with a snowball the way a cat plays with a ball.
         case play(ball: Int, mode: PlayMode, since: Double)
+        /// After a snowman's scarf: sneaking up on it, sitting by it looking pleased with himself, then
+        /// off with the scarf in his mouth.
+        case heist(snowman: Int, phase: Heist)
+    }
+
+    public enum Heist: Equatable {
+        case sneak
+        case gloat(until: Double)
+        case flee(toX: Double)
     }
 
     /// The parts of a game with a ball: crouched, watching it and wiggling; batting it with a paw;
@@ -135,6 +144,30 @@ public struct Companion {
             self.id = id
             self.kind = kind
             self.position = position
+        }
+    }
+
+    /// A snowman on the ground: the ground under its middle, the size of its bottom ball, and whether
+    /// it is wearing its scarf.
+    public struct Snowman: Equatable, Sendable {
+        public var id: Int
+        public var ground: SIMD2<Double>
+        public var radius: Double
+        public var hasScarf: Bool
+        /// The edge it stands on, if known (it may stand on deep snow, above the edge itself).
+        public var surface: Int?
+        public init(id: Int, ground: SIMD2<Double>, radius: Double, hasScarf: Bool = true, surface: Int? = nil) {
+            self.id = id
+            self.ground = ground
+            self.radius = radius
+            self.hasScarf = hasScarf
+            self.surface = surface
+        }
+
+        /// Whether it stands on this edge.
+        func stands(on s: CompanionSurface) -> Bool {
+            if let surface { return surface == s.id && s.span(containing: ground.x) != nil }
+            return abs(s.y - ground.y) < 8 && s.span(containing: ground.x) != nil
         }
     }
 
@@ -171,11 +204,13 @@ public struct Companion {
         public var hour = 12
         /// Snowballs he can play with (not ones being carried or part of a snowman).
         public var balls: [Ball] = []
+        /// Snowmen on the ground.
+        public var snowmen: [Snowman] = []
 
         public init(season: Season? = nil, snowing: Bool = false, raining: Bool = false, thunder: Int = 0,
                     campfire: SIMD2<Double>? = nil, things: [Thing] = [],
                     cover: ((Int, Double) -> (snow: Double, leaves: Int))? = nil, hour: Int = 12,
-                    balls: [Ball] = []) {
+                    balls: [Ball] = [], snowmen: [Snowman] = []) {
             self.season = season
             self.snowing = snowing
             self.raining = raining
@@ -185,6 +220,7 @@ public struct Companion {
             self.cover = cover
             self.hour = hour
             self.balls = balls
+            self.snowmen = snowmen
         }
     }
 
@@ -236,6 +272,9 @@ public struct Companion {
         case shove(Int, toX: Double, speed: Double)
         /// He rolled over here: the snow on this stretch of an edge is pressed down.
         case flatten(surface: Int, from: Double, to: Double)
+        /// He took this snowman's scarf, or let go of it (it goes back on the snowman).
+        case tookScarf(snowman: Int)
+        case gaveScarfBack(snowman: Int)
     }
 
     public enum Burst: Equatable, Sendable { case snow, leaves, water }
@@ -298,6 +337,13 @@ public struct Companion {
     private var lastThunder = 0
     private var wasRaining = false
     private var thrown = false
+    /// The snowman whose scarf he has in his mouth, and when he gets bored of it.
+    public private(set) var scarf: Int?
+    private var scarfUntil = 0.0
+    /// Let go by the pointer and not landed yet.
+    private var fromHand = false
+    /// The window you set him down on: he stays on it even when it is in front (you put him there).
+    private var setDownOn: Int?
     private var swingSpeed = 0.0
     private var lastHeld: SIMD2<Double>?
     private var heldVelocity = SIMD2<Double>.zero
@@ -320,6 +366,9 @@ public struct Companion {
         /// Starts a snowball at his nose and pushes it.
         case push
         case play(Int, PlayMode)
+        /// After this snowman's scarf; and the hop up that takes it.
+        case heist(Int)
+        case snatch(Int)
     }
 
     /// Seconds of steady typing or mousing before he settles down for a nap.
@@ -348,7 +397,7 @@ public struct Companion {
 
     public var wantsWhole: FoxWholePose? {
         switch activity {
-        case .sit: return .sit
+        case .sit, .heist(_, .gloat): return .sit
         case .sleep: return .sleep
         default: return nil
         }
@@ -397,6 +446,7 @@ public struct Companion {
         case .play(_, .stalk, _): return 0.55
         case .play(_, .trap, _): return 0.25
         case .push: return 0.12
+        case .heist(_, .sneak): return 0.5
         case .roll(let start, _):
             let u = time - start
             if u < Self.rollDown.upperBound { return smooth(u / 0.5) }
@@ -473,8 +523,8 @@ public struct Companion {
         var e = Expression()
         switch activity {
         case .walk(_, let p): e.stride = p == .trot ? 1.45 : (p == .amble ? 0.8 : 1)
-        case .chase, .play: e.stride = 1.45
-        case .push: e.stride = 0.8
+        case .chase, .play, .heist(_, .flee): e.stride = 1.45
+        case .push, .heist(_, .sneak): e.stride = 0.8
         default: break
         }
         switch activity {
@@ -516,6 +566,14 @@ public struct Companion {
             }
         case .push:
             e.wag = 0.25
+        case .heist(_, .sneak):
+            e.wag = 0.15
+        case .heist(_, .gloat):
+            // Pleased with himself: a grin and a slow wag.
+            e.mouthOpen = true
+            e.wag = 0.6
+        case .heist(_, .flee):
+            e.wag = 0.8
         case .roll(let start, _):
             // Happy on his back: mouth open, eyes screwed up, tail going.
             let u = time - start
@@ -532,7 +590,7 @@ public struct Companion {
             e.eyesClosed = true
             e.wag = max(e.wag, 0.8)
         }
-        if carrying != nil { e.mouthOpen = false }
+        if carrying != nil || scarf != nil { e.mouthOpen = false }
         return e
     }
 
@@ -581,6 +639,12 @@ public struct Companion {
         trackBusy(input, dt: dt)
         react(input)
         act(input, dt: dt, puppetUp: puppetUp)
+        if scarf != nil {
+            switch activity {
+            case .roll, .play, .push, .buried, .chase, .sleep: giveScarfBack()
+            default: break
+            }
+        }
         keepOffFrontWindow(input, dt: dt)
         watchPointer(input, dt: dt)
         if !isHeld { swing += (0 - swing) * min(1, dt * 6) }
@@ -610,6 +674,32 @@ public struct Companion {
         if canBeAsked { activity = .stand(until: time) }
     }
 
+    /// Goes after a snowman's scarf (`World.snowmen`). False if he can't now (asleep, held, already
+    /// has one).
+    public mutating func stealScarf(from snowman: Int) -> Bool {
+        guard canBeAsked, scarf == nil, !isAsleep else { return false }
+        plan = [.heist(snowman)]
+        activity = .stand(until: time)
+        return true
+    }
+
+    /// A snowball thrown at him: true if it hit him. He lets go of a scarf, gives himself a shake and
+    /// looks round for who threw it.
+    public mutating func hit(at p: SIMD2<Double>) -> Bool {
+        guard placed, !isHeld, contains(p) else { return false }
+        giveScarfBack()
+        guard surfaceID != nil, !isAirborne else { return true }
+        plan = [.gesture(.shake, 0.9), .gesture(.lookAround, 1.6)]
+        activity = .land(until: time + 0.3)
+        return true
+    }
+
+    private mutating func giveScarfBack() {
+        guard let id = scarf else { return }
+        scarf = nil
+        events.append(.gaveScarfBack(snowman: id))
+    }
+
     /// Lies down for a nap of a minute or two.
     public mutating func napNow() {
         napLength = Double.random(in: 60...180, using: &rng)
@@ -631,7 +721,7 @@ public struct Companion {
     public var doing: String {
         switch activity {
         case .stand: return "Standing about"
-        case .sit: return watching != nil ? "Watching the fireflies" : "Sitting"
+        case .sit: return watching != nil ? "Watching the fireflies" : (scarf != nil ? "Sitting with a snowman's scarf" : "Sitting")
         case .sleep: return "Asleep"
         case .walk(_, let p): return p == .trot ? "Trotting" : (p == .amble ? "Sniffing about" : "Walking")
         case .gesture(let g, _, _):
@@ -658,6 +748,12 @@ public struct Companion {
         case .roll: return "Rolling in the snow"
         case .push: return "Making a snowball"
         case .play: return "Playing with a snowball"
+        case .heist(_, let phase):
+            switch phase {
+            case .sneak: return "Sneaking up on a snowman"
+            case .gloat: return "Eyeing a snowman's scarf"
+            case .flee: return "Running off with a scarf"
+            }
         }
     }
 
@@ -682,6 +778,7 @@ public struct Companion {
                 if m > 2600 { v *= 2600 / m }
                 leftSurface = nil
                 thrown = m > 500
+                fromHand = true
                 activity = .fall(velocity: v)
                 lastHeld = nil
             }
@@ -697,6 +794,7 @@ public struct Companion {
             heldVelocity = .zero
             activity = .held
             // Dropping what he carried.
+            giveScarfBack()
             if let kind = carrying {
                 carrying = nil
                 events.append(.putDown(kind, at: mouth))
@@ -892,6 +990,7 @@ public struct Companion {
                 carrying = nil
                 events.append(.putDown(kind, at: mouth))
             }
+            if g == .putDown && time >= until { giveScarfBack() }
             if time >= until { next(input) }
         case .walk(let target, let p):
             pace = p
@@ -932,6 +1031,8 @@ public struct Companion {
             } else {
                 walk(toward: target, input: input, dt: dt, top: size * 1.05) { _ in }
             }
+        case .heist(let id, let phase):
+            heist(input, snowman: id, phase: phase, dt: dt, puppetUp: puppetUp)
         case .crouch(let until, let leap):
             speed = 0
             if time >= until {
@@ -982,6 +1083,8 @@ public struct Companion {
                 .max { $0.y < $1.y }
             if let s = catcher {
                 stand(on: s, x: next.x)
+                setDownOn = fromHand ? s.id : nil
+                fromHand = false
                 if let span = s.span(containing: next.x) {
                     position.x = min(max(next.x, span.lowerBound + margin), span.upperBound - margin)
                     offset = position.x - s.minX
@@ -1079,6 +1182,62 @@ public struct Companion {
             activity = .stand(until: time + 0.1)
             plan = [.gesture(.shake, 0.9)]
             if snow > 1 { events.append(.burst(at: position + SIMD2(0, size * 0.45), kind: .snow, direction: 0, strength: 0.6)) }
+        }
+    }
+
+    /// After a snowman's scarf: down to its edge if he is up on a window, sneaking up low, a moment
+    /// sitting beside it grinning, a hop up that takes the scarf, then off with it at a trot.
+    private mutating func heist(_ input: Input, snowman id: Int, phase: Heist, dt: Double, puppetUp: Bool) {
+        guard let sid = surfaceID, let s = input.surfaces.first(where: { $0.id == sid }) else { return }
+        switch phase {
+        case .sneak:
+            guard let man = input.world.snowmen.first(where: { $0.id == id && $0.hasScarf }) else {
+                activity = .gesture(.lookAround, start: time, until: time + 1.4)
+                return
+            }
+            let span = s.span(containing: position.x)
+            let onIt = man.stands(on: s) && span.map { $0.contains(man.ground.x) } == true
+            guard onIt else {
+                // Down to the snowman's edge first, in front of the window.
+                guard let floor = input.surfaces.first(where: { man.stands(on: $0) }),
+                      floor.y < s.y, let landing = floor.span(containing: man.ground.x) else {
+                    activity = .stand(until: time + 1)
+                    return
+                }
+                facing = man.ground.x < position.x ? -1 : 1
+                let x = min(max(position.x + facing * size * 0.8, landing.lowerBound + margin), landing.upperBound - margin)
+                activity = .crouch(until: time + 0.3, leap: Leap(from: position, surface: floor.id, offset: x - floor.minX,
+                                                                 start: 0, duration: 0.55, height: 0.3 * size))
+                plan = [.heist(id)]
+                return
+            }
+            pace = .amble
+            guard puppetUp else { speed = 0; return }
+            let side: Double = position.x < man.ground.x ? -1 : 1
+            let stop = man.ground.x + side * (man.radius + size * 0.45)
+            walk(toward: stop, input: input, dt: dt, top: size * 1.2) { f in
+                f.facing = -side
+                f.activity = .heist(snowman: id, phase: .gloat(until: f.time + 1.6))
+            }
+        case .gloat(let until):
+            speed = 0
+            if let man = input.world.snowmen.first(where: { $0.id == id }) { facing = man.ground.x < position.x ? -1 : 1 }
+            guard time >= until else { return }
+            guard input.world.snowmen.contains(where: { $0.id == id && $0.hasScarf }) else {
+                activity = .gesture(.lookAround, start: time, until: time + 1.4)
+                return
+            }
+            // Up on his hind legs and a snap at the scarf.
+            activity = .crouch(until: time + 0.25, leap: Leap(from: position, surface: sid, offset: position.x - s.minX,
+                                                              start: 0, duration: 0.42, height: 0.5 * size, kind: .pounce))
+            plan = [.snatch(id)]
+        case .flee(let x):
+            pace = .trot
+            guard puppetUp else { speed = 0; return }
+            walk(toward: x, input: input, dt: dt, top: size * 2.4) { f in
+                f.activity = .gesture(.wag, start: f.time, until: f.time + 1.2)
+                f.plan = [.sit(Double.random(in: 6...12, using: &f.rng))]
+            }
         }
     }
 
@@ -1294,6 +1453,20 @@ public struct Companion {
             plan = [.sit(Double.random(in: 4...8, using: &rng))]
             return
         }
+        // With a snowman's scarf: proud of it for a minute or two, then he leaves it and it goes back.
+        if let id = scarf {
+            if time >= scarfUntil || !world.snowmen.contains(where: { $0.id == id }) || busyFor > Self.napAfterBusy {
+                activity = .gesture(.putDown, start: time, until: time + 0.5)
+                plan = [.sit(Double.random(in: 3...6, using: &rng))]
+                return
+            }
+            pick([
+                (0.55, { $0.activity = .sit(until: $0.time + Double.random(in: 5...10, using: &$0.rng)) }),
+                (0.25, { $0.wander(room, pace: .walk) }),
+                (0.2, { $0.gesture(.lookAround, 1.8) }),
+            ])
+            return
+        }
         // Busy for a while: a nap (not on the front window; he leaves that first).
         let lazy = (world.season == .summer && (12...16).contains(world.hour)) || world.raining
         if busyFor > Self.napAfterBusy * (lazy ? 0.6 : 1), id != input.frontWindow {
@@ -1461,6 +1634,24 @@ public struct Companion {
             if let fire = input.world.campfire, abs(fire.x - position.x) < size * 2 { facing = fire.x < position.x ? -1 : 1 }
         case .walk(let x, let p):
             activity = .walk(toX: min(max(x, room.lowerBound), room.upperBound), pace: p)
+        case .heist(let id):
+            activity = .heist(snowman: id, phase: .sneak)
+        case .snatch(let id):
+            guard input.world.snowmen.contains(where: { $0.id == id && $0.hasScarf }) else {
+                activity = .stand(until: time + 0.5)
+                return
+            }
+            scarf = id
+            scarfUntil = time + Double.random(in: 60...120, using: &rng)
+            events.append(.tookScarf(snowman: id))
+            // Off with it, back the way he came (the longer way if that end is close).
+            let away = -facing
+            let ahead = away > 0 ? room.upperBound - position.x : position.x - room.lowerBound
+            let back = away > 0 ? position.x - room.lowerBound : room.upperBound - position.x
+            let dir = ahead >= min(back, size * 4) ? away : -away
+            let reach = min(dir > 0 ? room.upperBound - position.x : position.x - room.lowerBound,
+                            size * Double.random(in: 6...10, using: &rng))
+            activity = .heist(snowman: id, phase: .flee(toX: position.x + dir * reach))
         case .greet:
             let x = input.pointer.map { min(max($0.x - facing * size * 0.2, room.lowerBound), room.upperBound) } ?? position.x
             activity = abs(x - position.x) > size * 0.4 ? .walk(toX: x, pace: .trot) : .stand(until: time + 0.2)
@@ -1519,7 +1710,8 @@ public struct Companion {
 
     /// He never stays on the front window, so he never sits over what you are working on.
     private mutating func keepOffFrontWindow(_ input: Input, dt: Double) {
-        guard let id = surfaceID, id == input.frontWindow else { frontFor = 0; return }
+        if let kept = setDownOn, surfaceID != nil, surfaceID != kept { setDownOn = nil }
+        guard let id = surfaceID, id == input.frontWindow, id != setDownOn else { frontFor = 0; return }
         switch activity {
         case .leap, .fall, .crouch, .land, .held, .buried: return
         default: break

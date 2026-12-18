@@ -39,6 +39,10 @@ final class PlaySystem {
 
     /// Called when a lasting toy (the drive, the fight, the gingerbread man) starts or stops.
     var onRunningChange: (() -> Void)?
+    /// The companion fox, when he is about: he goes for the scarf himself (the snowman's id; false if he
+    /// can't now), and is hit by snowballs (true if one hit him).
+    var companionHeist: ((Int) -> Bool)?
+    var companionHit: ((SIMD2<Double>) -> Bool)?
 
     private let settled: SettledSnow
     private let toys: ToySystem
@@ -146,6 +150,24 @@ final class PlaySystem {
     var isFighting: Bool { fightUntil != nil }
     var santaOnRope: Bool { ropeVisit != nil }
     var foxVisiting: Bool { fox != nil }
+
+    /// Snowmen on the bottom of the main screen, for the companion fox.
+    var snowmenForFox: [Companion.Snowman] {
+        let ids = Set(groundSnowmen().map(\.id))
+        return snowmanStacks().filter { ids.contains($0.bottom.id) }.map { stack in
+            var on: Int?
+            if case .surface(let id)? = stack.bottom.support { on = id }
+            return Companion.Snowman(id: stack.bottom.id,
+                                     ground: SIMD2(stack.bottom.position.x, stack.bottom.position.y - stack.bottom.radius),
+                                     radius: stack.bottom.radius, hasScarf: scarf != .none && scarfGone[stack.bottom.id] == nil,
+                                     surface: on)
+        }
+    }
+
+    /// The companion took a snowman's scarf, or let go of it. Should he never let go (turned off, say),
+    /// it goes back by itself after five minutes.
+    func companionTookScarf(_ id: Int) { scarfGone[id] = CACurrentMediaTime() + 300 }
+    func companionGaveScarfBack(_ id: Int) { scarfGone[id] = nil }
 
     /// Calls the fox now. He comes for a snowman's scarf; with no snowman on the ground, one is
     /// built for him first.
@@ -306,6 +328,11 @@ final class PlaySystem {
             Throwing.step(&p, dt: dt)
             if p.age > Throwing.maxAge || p.position.y < floor { continue }
 
+            // The companion fox.
+            if p.owner == .pointer, let companionHit, companionHit(p.position) {
+                burst(at: p.position, count: 16)
+                continue
+            }
             // The fox.
             if p.owner == .pointer, var run = fox {
                 let rect = foxRect(run)
@@ -408,6 +435,11 @@ final class PlaySystem {
             // The first visit comes a little while after a snowman is built.
             if nextFox == .infinity { nextFox = now + Double.random(in: 20...45, using: &rng) }
             guard now >= nextFox, let target = candidates.randomElement(using: &rng) else { return }
+            // The companion goes for it himself; if he can't just now (asleep, say), he tries again soon.
+            if let companionHeist {
+                nextFox = companionHeist(target.id) ? now + Double.random(in: 150...300, using: &rng) : now + 30
+                return
+            }
             fox = FoxRun(targetX: target.x, screenMinX: Double(screen.minX), screenMaxX: Double(screen.maxX))
             foxTarget = target.id
             onRunningChange?()

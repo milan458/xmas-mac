@@ -471,6 +471,13 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Roll in the snow (button, or by himself on a drift): he crouches, goes over onto his back with his
       legs up and paddling, wriggles there laughing for two seconds, comes back over, gets up and
       shakes; the snow where he rolled is pressed down. He never spins round like a wheel.
+- [ ] Set down on a window (after 1.5.2): pick him up and let go over the top of the front window. He
+      stays up there, sitting and walking about, instead of hopping down after a second or two.
+- [ ] The snowman's scarf (after 1.5.2): build a snowman with a scarf and press the fox shortcut. He
+      (not a second fox) goes over, down from a window first if he is on one, sneaks up low, sits grinning,
+      hops and takes the scarf, and trots off with it in his mouth; the snowman has no scarf. Throw a
+      snowball at him (Control + flick): he drops it and it is back on the snowman. Left alone, he gives
+      it back after a minute or two. Turn him off: the old scarf fox comes instead.
 - [ ] Turning round (after 1.5.1): when he changes direction he turns through the front in about half a
       second, head first and tail last; he never goes paper-thin. Before a nap he turns twice, then
       crouches and curls up.
