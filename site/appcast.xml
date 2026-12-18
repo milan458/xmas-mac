@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.2</title>
+      <pubDate>Fri, 18 Dec 2026 12:42:56 GMT</pubDate>
+      <sparkle:version>27</sparkle:version>
+      <sparkle:shortVersionString>1.5.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.5.2</h2><ul><li>The fox turns round in depth: head first, then his body, then his tail, seen from the front half-way, instead of folding flat like paper.</li><li>Rolling in the snow, he goes over onto his back with his paws in the air, wriggles there happily, then rolls back and shakes off.</li><li>Before a nap he turns round twice, gently, and crouches down into his curl.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.5.2.dmg" length="52028949" type="application/octet-stream" sparkle:edSignature="TrG25CyZmLJOt/vEGYOG30rlBWosFGnpmkL9XjSNAxaU2YtA8lfPPWu/To0f3zrEAh0fcUWjBRq9gYkleUIaBA=="/>
+    </item>
+    <item>
       <title>Version 1.5.1</title>
       <pubDate>Fri, 18 Dec 2026 10:25:14 GMT</pubDate>
       <sparkle:version>26</sparkle:version>
