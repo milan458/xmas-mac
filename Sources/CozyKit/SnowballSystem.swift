@@ -338,6 +338,34 @@ public struct SnowballSystem {
         return gone
     }
 
+    /// A ball the fox can play with: lying on an edge, not carried, with nothing stacked on it.
+    public func isLoose(_ id: Int) -> Bool {
+        guard let ball = balls.first(where: { $0.id == id }), id != heldID else { return false }
+        if case .ball? = ball.support { return false }
+        if case .held? = ball.support { return false }
+        return !balls.contains { $0.support == .ball(id) }
+    }
+
+    /// The fox's paw hits a ball: it rolls off at `velocity.x` and, if `velocity.y` is above 0, hops.
+    /// A zero velocity stops it (a paw on it). Snowmen and carried balls are left alone.
+    public mutating func bat(id: Int, velocity: SIMD2<Double>) {
+        guard isLoose(id), let index = balls.firstIndex(where: { $0.id == id }) else { return }
+        balls[index].velocity.x = velocity.x
+        if velocity.y > 0, case .surface? = balls[index].support {
+            balls[index].support = nil
+            balls[index].velocity.y = velocity.y
+        }
+    }
+
+    /// The fox's nose pushes a ball along an edge: its middle is kept at least at `x` (ahead of him,
+    /// the way `speed` goes) and it rolls at his speed, picking up snow as it goes.
+    public mutating func shove(id: Int, toX x: Double, speed: Double) {
+        guard isLoose(id), let index = balls.firstIndex(where: { $0.id == id }),
+              case .surface? = balls[index].support else { return }
+        if (x - balls[index].position.x) * (speed == 0 ? 1 : speed) > 0 { balls[index].position.x = x }
+        balls[index].velocity.x = speed
+    }
+
     /// A shaken window throws off the balls on it (and the stacks on them), as it does its snow: a
     /// little of the window's sideways speed and a short hop, then they fall onto whatever is below.
     public mutating func knockOff(surface id: Int, windowVelocity: SIMD2<Double>) {

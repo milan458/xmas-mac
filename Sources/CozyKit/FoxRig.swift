@@ -27,6 +27,8 @@ public struct FoxPose: Sendable, Equatable {
     /// the whole fox (clockwise, radians), so the legs can hang plumb whatever it is.
     public var hang: Float = 0
     public var hangAngle: Float = 0
+    /// 0...1: the near front paw reaching out and up (batting at something).
+    public var swipe: Float = 0
     /// 0 upright ... 1 crouched to jump or just landed.
     public var crouch: Float = 0
     /// 0 on the ground ... 1 legs reaching out in a jump.
@@ -182,6 +184,11 @@ public enum FoxRig {
             let air = top + (leg.ankle - leg.top) + reach
             target += (air - target) * p.air
             paw += ((leg.data.front ? 0.5 : 0.9) - paw) * p.air
+        }
+        if p.swipe > 0, leg.data.front, !leg.data.far {
+            // Batting: the near front paw goes out and up, the paw turned down.
+            target += SIMD2<Float>(48, -40) * p.swipe
+            paw += (0.75 - paw) * p.swipe
         }
         if p.hang > 0 {
             // Plumb: straight down on screen, slightly apart, a little short of full stretch.

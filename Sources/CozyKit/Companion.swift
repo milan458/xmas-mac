@@ -96,6 +96,22 @@ public struct Companion {
         case buried(until: Double, cover: Cover)
         /// Picked up by the pointer.
         case held
+        /// Rolling over in the snow: curled up, a roll forward, a wriggle, then up and a shake.
+        case roll(start: Double, from: Double)
+        /// Nose down, pushing a snowball he started through the drift so it grows (`ball` is nil until
+        /// the app has made it).
+        case push(ball: Int?, toX: Double, start: Double)
+        /// Playing with a snowball the way a cat plays with a ball.
+        case play(ball: Int, mode: PlayMode, since: Double)
+    }
+
+    /// The parts of a game with a ball: crouched, watching it and wiggling; batting it with a paw;
+    /// running after it; a paw holding it still.
+    public enum PlayMode: Equatable {
+        case stalk(until: Double)
+        case swipe(start: Double, hit: Bool)
+        case chase
+        case trap(until: Double)
     }
 
     public struct Leap: Equatable {
@@ -122,6 +138,22 @@ public struct Companion {
         }
     }
 
+    /// A snowball on the desktop: its middle, size and speed, and the edge it rests on (nil in the air).
+    public struct Ball: Equatable, Sendable {
+        public var id: Int
+        public var position: SIMD2<Double>
+        public var radius: Double
+        public var velocity: SIMD2<Double>
+        public var surface: Int?
+        public init(id: Int, position: SIMD2<Double>, radius: Double, velocity: SIMD2<Double> = .zero, surface: Int?) {
+            self.id = id
+            self.position = position
+            self.radius = radius
+            self.velocity = velocity
+            self.surface = surface
+        }
+    }
+
     /// The season and the weather, and what lies about.
     public struct World {
         public var season: Season?
@@ -137,10 +169,13 @@ public struct Companion {
         public var cover: ((_ surface: Int, _ x: Double) -> (snow: Double, leaves: Int))?
         /// Local hour, 0...23.
         public var hour = 12
+        /// Snowballs he can play with (not ones being carried or part of a snowman).
+        public var balls: [Ball] = []
 
         public init(season: Season? = nil, snowing: Bool = false, raining: Bool = false, thunder: Int = 0,
                     campfire: SIMD2<Double>? = nil, things: [Thing] = [],
-                    cover: ((Int, Double) -> (snow: Double, leaves: Int))? = nil, hour: Int = 12) {
+                    cover: ((Int, Double) -> (snow: Double, leaves: Int))? = nil, hour: Int = 12,
+                    balls: [Ball] = []) {
             self.season = season
             self.snowing = snowing
             self.raining = raining
@@ -149,6 +184,7 @@ public struct Companion {
             self.things = things
             self.cover = cover
             self.hour = hour
+            self.balls = balls
         }
     }
 
@@ -192,6 +228,14 @@ public struct Companion {
         /// He picked up (or let go of) a leaf or a petal at his mouth.
         case pickedUp(Thing.Kind)
         case putDown(Thing.Kind, at: SIMD2<Double>)
+        /// He starts a snowball with his nose: make one this size here (its middle).
+        case makeBall(at: SIMD2<Double>, radius: Double)
+        /// A paw hits a ball: it rolls off at this speed (and hops, if y is above 0).
+        case bat(Int, velocity: SIMD2<Double>)
+        /// His nose pushes a ball along: its near side stays at his nose, rolling at his speed.
+        case shove(Int, toX: Double, speed: Double)
+        /// He rolled over here: the snow on this stretch of an edge is pressed down.
+        case flatten(surface: Int, from: Double, to: Double)
     }
 
     public enum Burst: Equatable, Sendable { case snow, leaves, water }
@@ -207,6 +251,8 @@ public struct Companion {
         public var stride = 1.0
         /// How far he is sunk into the snow or the leaves (points).
         public var sink = 0.0
+        /// 0...1, the near front paw batting.
+        public var swipe = 0.0
     }
 
     /// Standing height, ears to paws (points).
@@ -239,6 +285,9 @@ public struct Companion {
     /// A nap he chose himself (not while you type) ends then.
     private var napEnds: Double?
     private var napLength: Double?
+    /// When the game with a ball ends, and how big the snowball he pushes should get.
+    private var playUntil = 0.0
+    private var pushUntilRadius = 24.0
     private var behindFor = 0.0
     private var frontFor = 0.0
     private var pace: Pace = .walk
@@ -267,6 +316,10 @@ public struct Companion {
         /// Leaps onto another edge (a window top, the Dock), if one is in reach.
         case leapUp(preferDock: Bool)
         case dive(Cover)
+        case roll
+        /// Starts a snowball at his nose and pushes it.
+        case push
+        case play(Int, PlayMode)
     }
 
     /// Seconds of steady typing or mousing before he settles down for a nap.
@@ -297,8 +350,27 @@ public struct Companion {
         switch activity {
         case .sit: return .sit
         case .sleep: return .sleep
+        case .roll(let start, _): return time - start < 2.35 ? .sleep : nil
         default: return nil
         }
+    }
+
+    /// Rolling over: the whole fox turns about his middle (radians, clockwise on screen when facing right).
+    public var rollAngle: Double {
+        guard case .roll(let start, _) = activity else { return 0 }
+        let u = time - start
+        if u < 0.3 { return 0 }
+        if u < 1.3 { return 2 * .pi * smooth(u - 0.3) }
+        if u < 2.3 {
+            let k = (u - 1.3) / 1.0
+            return 0.45 * sin(k * 2 * .pi * 1.5) * (1 - k)
+        }
+        return 0
+    }
+
+    private func smooth(_ u: Double) -> Double {
+        let x = min(max(u, 0), 1)
+        return x * x * (3 - 2 * x)
     }
 
     public var isAsleep: Bool { if case .sleep = activity { return true }; return false }
@@ -313,6 +385,9 @@ public struct Companion {
         case .gesture(.pickUp, let start, let until), .gesture(.putDown, let start, let until):
             return 0.35 * sin(.pi * min(1, max(0, (time - start) / (until - start))))
         case .buried: return 1
+        case .play(_, .stalk, _): return 0.55
+        case .play(_, .trap, _): return 0.25
+        case .push: return 0.12
         default: return 0
         }
     }
@@ -369,8 +444,8 @@ public struct Companion {
             case .pickUp, .putDown: return 0.5 * sin(.pi * u)
             default: break
             }
-        case .chase:
-            return pointerLook
+        case .push:
+            return 0.46
         default: break
         }
         return pointerLook
@@ -380,7 +455,8 @@ public struct Companion {
         var e = Expression()
         switch activity {
         case .walk(_, let p): e.stride = p == .trot ? 1.45 : (p == .amble ? 0.8 : 1)
-        case .chase: e.stride = 1.45
+        case .chase, .play: e.stride = 1.45
+        case .push: e.stride = 0.8
         default: break
         }
         switch activity {
@@ -406,6 +482,22 @@ public struct Companion {
             }
         case .buried(let until, _):
             e.sink = size * 0.42 * min(1, max(0, (until - time) / 0.25))
+        case .play(_, let mode, _):
+            switch mode {
+            case .stalk:
+                // Chest down, rump up, the tail lashing.
+                e.bow = 0.45
+                e.wag = 0.55
+            case .swipe(let start, _):
+                e.swipe = sin(.pi * min(1, max(0, (time - start) / 0.34)))
+            case .trap:
+                e.swipe = 0.45
+                e.wag = 0.3
+            case .chase:
+                break
+            }
+        case .push:
+            e.wag = 0.25
         case .sleep:
             if time < pettedUntil { e.wag = 0.3 }
         default: break
@@ -469,6 +561,78 @@ public struct Companion {
 
         velocity = (position - before) / dt
         acceleration = (velocity - lastVelocity) / dt
+    }
+
+    // MARK: Asked from the Pet page
+
+    private var canBeAsked: Bool {
+        switch activity {
+        case .held, .leap, .fall, .crouch, .buried, .roll: return false
+        default: return placed && surfaceID != nil
+        }
+    }
+
+    /// Plays with this snowball (one just thrown to him, say).
+    public mutating func playWith(ball id: Int) {
+        plan = [.play(id, .stalk(until: 0))]
+        if canBeAsked { activity = .stand(until: time) }
+    }
+
+    /// Rolls over where he is.
+    public mutating func rollOver() {
+        plan = [.roll]
+        if canBeAsked { activity = .stand(until: time) }
+    }
+
+    /// Lies down for a nap of a minute or two.
+    public mutating func napNow() {
+        napLength = Double.random(in: 60...180, using: &rng)
+        plan = [.gesture(.circle, 1.36), .sleep]
+        if canBeAsked { activity = .stand(until: time) }
+    }
+
+    /// Wakes him if he is asleep.
+    public mutating func wake() { poke() }
+
+    /// Puts him back on the bottom of the main screen (lost between screens, say).
+    public mutating func findAgain() {
+        placed = false
+        plan.removeAll()
+        carrying = nil
+    }
+
+    /// What he is doing, in a few words, for the Pet page.
+    public var doing: String {
+        switch activity {
+        case .stand: return "Standing about"
+        case .sit: return watching != nil ? "Watching the fireflies" : "Sitting"
+        case .sleep: return "Asleep"
+        case .walk(_, let p): return p == .trot ? "Trotting" : (p == .amble ? "Sniffing about" : "Walking")
+        case .gesture(let g, _, _):
+            switch g {
+            case .sniff: return "Sniffing about"
+            case .stretch: return "Stretching"
+            case .yawn: return "Yawning"
+            case .shake: return "Shaking himself off"
+            case .wag: return "Wagging"
+            case .lookAround: return "Looking around"
+            case .snap: return "Snapping at snowflakes"
+            case .listen: return "Listening"
+            case .circle: return "Getting ready for a nap"
+            case .petted: return "Being stroked"
+            case .pickUp: return "Picking something up"
+            case .putDown: return "Putting it down"
+            }
+        case .chase: return "Chasing something"
+        case .crouch, .leap: return "Jumping"
+        case .fall: return "Falling"
+        case .land: return "Landing"
+        case .buried(_, let c): return c == .snow ? "Head first in the snow" : "Head first in the leaves"
+        case .held: return "Being held"
+        case .roll: return "Rolling in the snow"
+        case .push: return "Making a snowball"
+        case .play: return "Playing with a snowball"
+        }
     }
 
     /// Clicked: a sleeping fox wakes up and sits.
@@ -830,6 +994,224 @@ public struct Companion {
             }
         case .held:
             break
+        case .roll(let start, let from):
+            speed = 0
+            actRoll(input, start: start, from: from, dt: dt)
+        case .push(let ball, let toX, let start):
+            pace = .amble
+            guard puppetUp else { speed = 0; return }
+            actPush(input, ball: ball, toX: toX, start: start, dt: dt)
+        case .play(let ball, let mode, let since):
+            pace = .trot
+            actPlay(input, ball: ball, mode: mode, since: since, dt: dt, puppetUp: puppetUp)
+        }
+    }
+
+    // MARK: Snow play
+
+    /// The edge he stands on and the stretch of it he can use.
+    private func ground(_ input: Input) -> (CompanionSurface, ClosedRange<Double>)? {
+        guard let id = surfaceID, let s = input.surfaces.first(where: { $0.id == id }),
+              let span = s.span(containing: position.x) else { return nil }
+        return (s, (span.lowerBound + margin)...(span.upperBound - margin))
+    }
+
+    private mutating func startRoll(_ room: ClosedRange<Double>) {
+        // Rolls towards the side with room for a body length.
+        let reach = size * 0.9
+        if facing > 0 ? position.x + reach > room.upperBound : position.x - reach < room.lowerBound { facing = -facing }
+        speed = 0
+        activity = .roll(start: time, from: position.x)
+    }
+
+    private mutating func actRoll(_ input: Input, start: Double, from: Double, dt: Double) {
+        guard let (s, room) = ground(input) else { return }
+        let u = time - start
+        if u > 0.3 && u < 1.3 {
+            let x = min(max(from + facing * size * 0.9 * smooth(u - 0.3), room.lowerBound), room.upperBound)
+            position.x = x
+            offset = x - s.minX
+            // Snow flies off him as he goes over.
+            let snow = input.world.cover?(s.id, position.x).snow ?? 0
+            if snow > 2, Int((u - 0.3) / 0.22) != Int((u - dt - 0.3) / 0.22) {
+                events.append(.burst(at: position + SIMD2(0, size * 0.2), kind: .snow, direction: facing, strength: 0.3))
+            }
+        }
+        if u >= 2.45 {
+            let snow = input.world.cover?(s.id, position.x).snow ?? 0
+            if snow > 1 {
+                events.append(.flatten(surface: s.id, from: min(from, position.x) - size * 0.3,
+                                       to: max(from, position.x) + size * 0.3))
+            }
+            activity = .stand(until: time + 0.2)
+            plan = [.gesture(.shake, 0.9)]
+            if snow > 1 { events.append(.burst(at: position + SIMD2(0, size * 0.45), kind: .snow, direction: 0, strength: 0.6)) }
+        }
+    }
+
+    /// Starts a snowball at his nose and pushes it through the drift towards the side with more room.
+    private mutating func startPush(_ input: Input, surface s: CompanionSurface, room: ClosedRange<Double>) {
+        let ahead = facing > 0 ? room.upperBound - position.x : position.x - room.lowerBound
+        let behind = facing > 0 ? position.x - room.lowerBound : room.upperBound - position.x
+        if behind > ahead { facing = -facing }
+        let reach = min(max(ahead, behind) - size * 0.8, size * Double.random(in: 3...5.5, using: &rng))
+        guard reach > size else {
+            activity = .stand(until: time + 1)
+            return
+        }
+        let nose = position.x + facing * size * 0.62
+        let snow = input.world.cover?(s.id, nose).snow ?? 0
+        events.append(.makeBall(at: SIMD2(nose + facing * 8, s.y + snow * 0.6 + 8), radius: 8))
+        pushUntilRadius = Double.random(in: 18...28, using: &rng)
+        activity = .push(ball: nil, toX: position.x + facing * reach, start: time)
+    }
+
+    private mutating func actPush(_ input: Input, ball: Int?, toX: Double, start: Double, dt: Double) {
+        var id = ball
+        let nose = position.x + facing * size * 0.62
+        if id == nil {
+            // The ball the app made at his nose.
+            id = input.world.balls.filter { $0.surface == surfaceID && abs($0.position.x - nose) < size * 0.5 }
+                .min { abs($0.position.x - nose) < abs($1.position.x - nose) }?.id
+            if let found = id { activity = .push(ball: found, toX: toX, start: start) }
+        }
+        let current = id.flatMap { found in input.world.balls.first { $0.id == found } }
+        if id != nil && current == nil || time - start > 14 || (current?.radius ?? 0) >= pushUntilRadius {
+            finishPush(current)
+            return
+        }
+        if id == nil && time - start > 1 {
+            // No ball came (too many on the desktop already): he gives up.
+            finishPush(nil)
+            return
+        }
+        walk(toward: toX, input: input, dt: dt, top: size * 0.32) { $0.finishPush(current) }
+        if case .push = activity, let b = current {
+            events.append(.shove(b.id, toX: position.x + facing * (size * 0.62 + b.radius), speed: facing * speed))
+        }
+    }
+
+    private mutating func finishPush(_ ball: Ball?) {
+        speed = 0
+        activity = .gesture(.wag, start: time, until: time + 1.2)
+        // A ball still small enough becomes a toy.
+        if let b = ball, b.radius <= 30, Double.random(in: 0..<1, using: &rng) < 0.6 {
+            plan = [.play(b.id, .stalk(until: 0))]
+        } else {
+            plan = [.sit(Double.random(in: 3...6, using: &rng))]
+        }
+    }
+
+    private mutating func startPlay(_ id: Int) {
+        playUntil = time + Double.random(in: 20...40, using: &rng)
+        activity = .play(ball: id, mode: .stalk(until: time + Double.random(in: 0.7...1.6, using: &rng)), since: time)
+    }
+
+    private mutating func endPlay() {
+        speed = 0
+        activity = .gesture(.lookAround, start: time, until: time + 1.6)
+        plan = [.sit(Double.random(in: 4...8, using: &rng))]
+    }
+
+    /// A cat with a ball: crouched and watching (rump wiggling, tail lashing), a pounce, a quick bat
+    /// with one paw that sends it rolling, a dash after it, and either another bat, a paw to stop it,
+    /// or back to watching. The ball rolls on its own (the snowballs' own friction, gravity and drift).
+    private mutating func actPlay(_ input: Input, ball id: Int, mode: PlayMode, since: Double, dt: Double, puppetUp: Bool) {
+        guard let (s, room) = ground(input), let ball = input.world.balls.first(where: { $0.id == id }),
+              time < playUntil, ball.radius <= 34 else {
+            endPlay()
+            return
+        }
+        // Up in the air (a hop, or knocked off an edge): he watches where it comes down.
+        guard let on = ball.surface else {
+            speed = 0
+            pointerLook = -0.3
+            return
+        }
+        guard on == s.id, ball.position.x > room.lowerBound - size * 2, ball.position.x < room.upperBound + size * 2 else {
+            endPlay()
+            return
+        }
+        let dx = ball.position.x - position.x
+        let ahead = dx * facing
+        let reach = ball.radius + size * 0.62
+        // Eyes on the ball.
+        let dy = ball.position.y - (position.y + size * 0.6)
+        pointerLook = min(max(atan2(-dy, max(abs(dx), size * 0.3)) * 0.8, -0.4), 0.5)
+
+        switch mode {
+        case .stalk(let until):
+            speed = 0
+            if ahead < 0 { facing = -facing }
+            guard time >= until, puppetUp else { return }
+            // Pounce: land just behind it, front paws on it.
+            let x = min(max(ball.position.x - facing * (ball.radius + size * 0.42), room.lowerBound), room.upperBound)
+            if abs(x - position.x) < size * 0.3 {
+                activity = .play(ball: id, mode: .swipe(start: time, hit: false), since: since)
+            } else {
+                activity = .crouch(until: time + 0.14, leap: Leap(from: position, surface: s.id, offset: x - s.minX, start: 0,
+                                                                  duration: 0.46, height: size * 0.5, kind: .pounce))
+                plan = [.play(id, .swipe(start: 0, hit: false))]
+            }
+        case .swipe(let start, let hit):
+            speed = 0
+            let u = (time - start) / 0.34
+            if !hit && u >= 0.45 {
+                if ahead > -ball.radius && abs(dx) < reach + size * 0.1 {
+                    // How hard: a light tap or a proper swat, never so hard it leaves his edge.
+                    let open = facing > 0 ? room.upperBound + size * 0.4 - ball.position.x : ball.position.x - room.lowerBound + size * 0.4
+                    let strongest = max(0, open) * SnowballSystemFriction * 0.85
+                    let behind = facing > 0 ? ball.position.x - room.lowerBound : room.upperBound + size * 0.4 - ball.position.x
+                    if Double.random(in: 0..<1, using: &rng) < 0.15, behind > size * 2.5 {
+                        // A scoop: back under himself, and he whirls round after it.
+                        events.append(.bat(id, velocity: SIMD2(-facing * Double.random(in: 150...250, using: &rng), 0)))
+                    } else {
+                        let v = min(Double.random(in: 180...460, using: &rng), strongest)
+                        let hop = Double.random(in: 0..<1, using: &rng) < 0.25 ? Double.random(in: 110...210, using: &rng) : 0
+                        events.append(.bat(id, velocity: SIMD2(facing * v, hop)))
+                    }
+                }
+                activity = .play(ball: id, mode: .swipe(start: start, hit: true), since: since)
+            }
+            if u >= 1 { activity = .play(ball: id, mode: .chase, since: since) }
+        case .chase:
+            let rolling = abs(ball.velocity.x)
+            // Which way to send it next: on, away from him, unless that is into the end of his edge,
+            // when he goes round it and sends it back.
+            var send: Double = dx >= 0 ? 1 : -1
+            let open = send > 0 ? room.upperBound + size * 0.4 - ball.position.x : ball.position.x - room.lowerBound + size * 0.4
+            if open < size * 1.6 { send = -send }
+            let onSide = (ball.position.x - position.x) * send > 0
+            if abs(dx) < reach && rolling < 150 && puppetUp && onSide {
+                speed = 0
+                facing = send
+                let r = Double.random(in: 0..<1, using: &rng)
+                if r < 0.55 {
+                    activity = .play(ball: id, mode: .swipe(start: time, hit: false), since: since)
+                } else if r < 0.8 {
+                    // A paw on it: it stops.
+                    events.append(.bat(id, velocity: .zero))
+                    activity = .play(ball: id, mode: .trap(until: time + Double.random(in: 0.8...1.6, using: &rng)), since: since)
+                } else {
+                    activity = .play(ball: id, mode: .stalk(until: time + Double.random(in: 0.6...1.4, using: &rng)), since: since)
+                }
+                return
+            }
+            guard puppetUp else { speed = 0; return }
+            // Run to just behind it (on the side to send it from), where it will be in a moment.
+            let lead = ball.velocity.x * 0.35
+            let x = min(max(ball.position.x + lead - send * (ball.radius + size * 0.5), room.lowerBound), room.upperBound)
+            if abs(x - position.x) < 3 {
+                speed = 0
+                facing = send
+            } else {
+                walk(toward: x, input: input, dt: dt, top: size * (rolling > 90 ? 1.7 : 1.15)) { _ in }
+            }
+        case .trap(let until):
+            speed = 0
+            if time >= until {
+                activity = .play(ball: id, mode: .stalk(until: time + Double.random(in: 0.5...1.2, using: &rng)), since: since)
+            }
         }
     }
 
@@ -956,6 +1338,20 @@ public struct Companion {
         if world.snowing { options.append((0.07, { $0.gesture(.snap, 1.8) })) }
         if world.raining { options.append((0.05, { $0.startShake(.water) })) }
         if world.season == .spring || world.season == .autumn { options.append((0.06, { $0.wander(room, pace: .amble) })) }
+        // Snow to play in: rolling over in it, or starting a snowball and pushing it along.
+        if let cover = world.cover {
+            if cover(id, position.x).snow >= 3 { options.append((0.07, { $0.startRoll(room) })) }
+            if !s.isWindow, world.balls.count < 8, room.upperBound - room.lowerBound > size * 3,
+               cover(id, min(max(position.x + facing * size, room.lowerBound), room.upperBound)).snow >= 5 {
+                options.append((0.08, { $0.plan = [.push]; $0.gesture(.sniff, 0.8) }))
+            }
+        }
+        // A snowball lying on his edge: a toy.
+        if let ball = world.balls.filter({ $0.surface == id && $0.radius <= 30 && abs($0.position.x - position.x) < size * 8
+                                           && $0.position.x > room.lowerBound - size && $0.position.x < room.upperBound + size })
+            .min(by: { abs($0.position.x - position.x) < abs($1.position.x - position.x) }) {
+            options.append((0.4, { $0.startPlay(ball.id) }))
+        }
         return options
     }
 
@@ -1053,6 +1449,17 @@ public struct Companion {
             }
             activity = .crouch(until: time + 0.3, leap: Leap(from: position, surface: s.id, offset: x - s.minX, start: 0,
                                                              duration: 0.72, height: size * 1.25, kind: .dive(cover)))
+        case .roll:
+            startRoll(room)
+        case .push:
+            startPush(input, surface: s, room: room)
+        case .play(let id, let mode):
+            if playUntil < time { playUntil = time + Double.random(in: 20...40, using: &rng) }
+            switch mode {
+            case .stalk: activity = .play(ball: id, mode: .stalk(until: time + Double.random(in: 0.6...1.4, using: &rng)), since: time)
+            case .swipe: activity = .play(ball: id, mode: .swipe(start: time, hit: false), since: time)
+            default: activity = .play(ball: id, mode: mode, since: time)
+            }
         }
     }
 
@@ -1102,7 +1509,10 @@ public struct Companion {
     // MARK: The pointer
 
     private mutating func watchPointer(_ input: Input, dt: Double) {
-        if case .chase = activity { return }
+        switch activity {
+        case .chase, .play, .push, .roll: return
+        default: break
+        }
         // Watching a firefly when the pointer is not near.
         if let id = watching, let fly = input.world.things.first(where: { $0.id == id }) {
             let d = fly.position - (position + SIMD2(0, size * 0.8))
@@ -1153,3 +1563,7 @@ public struct Companion {
 }
 
 private func length(_ v: SIMD2<Double>) -> Double { (v.x * v.x + v.y * v.y).squareRoot() }
+
+/// The snowballs' rolling resistance (SnowballSystem.friction), per second: a ball batted at v rolls
+/// about v / friction points.
+let SnowballSystemFriction = SnowballSystem.friction

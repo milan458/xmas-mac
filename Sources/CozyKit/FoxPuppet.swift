@@ -65,6 +65,8 @@ public struct FoxPuppet {
         /// Held up by the scruff, and the turn the caller gives the whole fox.
         public var hang: Float = 0
         public var hangAngle: Float = 0
+        /// 0...1: the near front paw batting (passed straight through: the caller shapes the swipe).
+        public var swipe: Float = 0
         public init() {}
     }
 
@@ -169,6 +171,7 @@ public struct FoxPuppet {
         p.shakePhase = shakePhase
         p.hang = hang
         p.hangAngle = last.hangAngle
+        p.swipe = last.swipe
         p.breathe = Float(sin(time * (shown == .sleep ? 1.5 : 2.2)))
         p.look = shown == .sleep ? 0 : look + 0.03 * Float(sin(time * 0.8)) * (1 - walkAmount)
         if laughAmount > 0.5 || last.mouthOpen {

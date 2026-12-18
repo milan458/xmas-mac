@@ -485,4 +485,121 @@ final class CompanionTests: XCTestCase {
         for _ in 0..<(20 * 25) { fox.step(dt: 0.05, input: .init(surfaces: [floor], idleSeconds: 0.5, typingIdle: 25)) }
         XCTAssertFalse(fox.isAsleep)
     }
+
+    // MARK: Snow play
+
+    /// The fox and real snowballs on one floor: the fox's events go to the balls, the balls go back
+    /// to the fox as what lies about.
+    struct Yard {
+        var fox: Companion
+        var balls = SnowballSystem()
+        let edge = LandingSurface(id: -1, minX: 0, y: 0, cellWidth: 4, cellCount: 360, visible: [0..<360])
+        var snow: Double
+        var events: [Companion.Event] = []
+
+        init(seed: UInt64, snow: Double) {
+            fox = Companion(size: 90, seed: seed)
+            self.snow = snow
+        }
+
+        mutating func step(_ dt: Double = 1.0 / 30) {
+            let floor = CompanionSurface(edge, isWindow: false)
+            let loose = balls.balls.filter { balls.isLoose($0.id) }.map { b -> Companion.Ball in
+                var on: Int?
+                if case .surface(let id)? = b.support { on = id }
+                return Companion.Ball(id: b.id, position: b.position, radius: b.radius, velocity: b.velocity, surface: on)
+            }
+            let depth = snow
+            fox.step(dt: dt, input: .init(surfaces: [floor], idleSeconds: 0.3, typingIdle: 600,
+                                          world: .init(season: .winter, cover: { _, _ in (snow: depth, leaves: 0) }, balls: loose)))
+            for e in fox.events {
+                events.append(e)
+                switch e {
+                case .makeBall(let at, let r): _ = balls.add(at: at, radius: r, seed: 0.5)
+                case .bat(let id, let v): balls.bat(id: id, velocity: v)
+                case .shove(let id, let x, let v): balls.shove(id: id, toX: x, speed: v)
+                default: break
+                }
+            }
+            let height = Float(snow)
+            balls.step(dt: dt, surfaces: [edge], surfaceTop: { _, _ in height }, pointer: nil, pointerVelocity: .zero,
+                       floorY: -100, collect: { _, from, to in height > 2 ? Float(to - from) * 4 * 1.2 : 0 })
+        }
+    }
+
+    func testPlaysWithASnowballLikeACat() {
+        var yard = Yard(seed: 50, snow: 0)
+        yard.fox.put(on: yard.edge.asCompanionSurface, x: 600, sitting: 0)
+        let id = yard.balls.add(at: SIMD2(800, 30), radius: 14, seed: 0.3)
+        yard.step()
+        yard.fox.playWith(ball: id)
+        var stalked = false, swiped = false
+        var lowest = 9999.0, highest = -9999.0
+        for _ in 0..<(30 * 25) {
+            yard.step()
+            if case .play(_, .stalk, _) = yard.fox.activity { stalked = true }
+            if yard.fox.expression.swipe > 0.5 { swiped = true }
+            if let b = yard.balls.balls.first(where: { $0.id == id }) {
+                lowest = min(lowest, b.position.x)
+                highest = max(highest, b.position.x)
+            }
+            XCTAssertGreaterThanOrEqual(yard.fox.position.y, -0.01)
+        }
+        let bats = yard.events.filter { if case .bat(_, let v) = $0 { return v.x != 0 }; return false }.count
+        XCTAssertTrue(stalked)
+        XCTAssertTrue(swiped)
+        XCTAssertGreaterThanOrEqual(bats, 3)
+        // The ball went places, and stayed on the screen.
+        XCTAssertGreaterThan(highest - lowest, 150)
+        XCTAssertNotNil(yard.balls.balls.first(where: { $0.id == id }))
+        XCTAssertGreaterThan(lowest, 0)
+        XCTAssertLessThan(highest, 1440)
+    }
+
+    func testMakesASnowballAndPushesItUntilItGrows() {
+        var yard = Yard(seed: 51, snow: 12)
+        yard.fox.put(on: yard.edge.asCompanionSurface, x: 700, sitting: 0)
+        var made = false, grew = 0.0
+        for _ in 0..<(30 * 240) {
+            yard.step()
+            if yard.events.contains(where: { if case .makeBall = $0 { return true }; return false }) { made = true }
+            grew = max(grew, yard.balls.balls.map(\.radius).max() ?? 0)
+            if grew > 16 { break }
+        }
+        XCTAssertTrue(made)
+        XCTAssertGreaterThan(grew, 16)
+    }
+
+    func testRollsOverInTheSnow() {
+        var yard = Yard(seed: 52, snow: 10)
+        yard.fox.put(on: yard.edge.asCompanionSurface, x: 700, sitting: 0)
+        yard.step()
+        yard.fox.rollOver()
+        var turned = 0.0, curled = false
+        for _ in 0..<(30 * 4) {
+            yard.step()
+            turned = max(turned, yard.fox.rollAngle)
+            if yard.fox.wantsWhole == .sleep { curled = true }
+        }
+        XCTAssertGreaterThan(turned, 3)
+        XCTAssertTrue(curled)
+        XCTAssertTrue(yard.events.contains { if case .flatten = $0 { return true }; return false })
+        XCTAssertEqual(yard.fox.rollAngle, 0)
+    }
+
+    func testNapsAndWakesWhenAsked() {
+        var fox = Companion(size: 90, seed: 53)
+        fox.put(on: floor, x: 700)
+        fox.step(dt: 1.0 / 30, input: .init(surfaces: [floor], idleSeconds: 0.3, typingIdle: 600))
+        fox.napNow()
+        for _ in 0..<(30 * 3) { fox.step(dt: 1.0 / 30, input: .init(surfaces: [floor], idleSeconds: 0.3, typingIdle: 600)) }
+        XCTAssertTrue(fox.isAsleep)
+        XCTAssertEqual(fox.doing, "Asleep")
+        fox.wake()
+        XCTAssertFalse(fox.isAsleep)
+    }
+}
+
+private extension LandingSurface {
+    var asCompanionSurface: CompanionSurface { CompanionSurface(self, isWindow: false) }
 }
