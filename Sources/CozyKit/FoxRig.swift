@@ -48,6 +48,13 @@ public struct FoxPose: Sendable, Equatable {
     public var whole: FoxWholePose?
     /// 0...1, the quick squash while switching between the puppet and a whole pose.
     public var squash: Float = 0
+    /// 0...1, turning round to face the other way: each part turns about his middle in its own time,
+    /// the head first, then the body and legs, the tails last. At 1 he is drawn facing the other way.
+    public var turn: Float = 0
+    /// 0 on his feet ... 1 on his back: turned over about his spine, back in the snow, legs in the air.
+    public var belly: Float = 0
+    /// Where the legs are in their paddling, on his back (radians).
+    public var pedal: Float = 0
 
     public init() {}
 }
@@ -61,6 +68,12 @@ public struct FoxQuad: Sendable, Equatable {
     public var size: SIMD2<Float>
     /// Clockwise on screen (fox space is y down).
     public var rotation: Float
+    /// Which part of him it is. A negative `size.x` means the picture is drawn mirrored.
+    public var part: FoxPart = .body
+}
+
+public enum FoxPart: UInt8, Sendable {
+    case body, head, tail, nearLeg, farLeg, picture
 }
 
 /// The cartoon fox's puppet: legs and tail bend along their centre lines (drawn as thin slices, each
@@ -192,6 +205,14 @@ public enum FoxRig {
             target += SIMD2<Float>(48, -40) * p.swipe
             paw += (0.75 - paw) * p.swipe
         }
+        if p.belly > 0 {
+            // On his back: legs folded a little, paws curled, paddling in the air.
+            let fold = top + (leg.ankle - leg.top) * 0.74
+            let circle = SIMD2(cos(p.pedal + leg.data.gait * 2 * .pi), sin(p.pedal + leg.data.gait * 2 * .pi)) * 9
+            let w = smooth(0, 0.6, p.belly)
+            target += (fold + circle - target) * w
+            paw += ((leg.data.front ? 0.7 : 0.9) - paw) * w
+        }
         if p.hang > 0 {
             // Plumb: straight down on screen, slightly apart, a little short of full stretch.
             let down = rotate(SIMD2(leg.data.front ? 3 : -3, (leg.a + leg.b) * 0.97), -p.hangAngle)
@@ -286,10 +307,15 @@ public enum FoxRig {
             if p.tails > 1 {
                 extraTails(p.tails - 1, anchor: at + sitTailBase, from: -1.25, to: 0.15, into: &out)
             }
-            out.append(breathing(whole(FoxRigData.sit, at: at), amount: 0.008 * p.breathe))
+            for i in out.indices { out[i].part = .tail }
+            var picture = breathing(whole(FoxRigData.sit, at: at), amount: 0.008 * p.breathe)
+            picture.part = .picture
+            out.append(picture)
             let headAt = at + FoxRigData.sitHead
             let pivot = headAt + (FoxRigData.neck - FoxRigData.headOpen.at)
-            out.append(whole(headPiece(p.head), at: headAt, rotation: p.look, pivot: pivot))
+            var head = whole(headPiece(p.head), at: headAt, rotation: p.look, pivot: pivot)
+            head.part = .head
+            out.append(head)
         case .sleep?:
             let x = FoxRigData.origin.x - (FoxRigData.sleepLeft + FoxRigData.sleepRight) / 2
             let at = F(SIMD2(x, FoxRigData.origin.y - FoxRigData.sleepBottom))
@@ -297,7 +323,10 @@ public enum FoxRig {
             if p.tails > 1 {
                 extraTails(p.tails - 1, anchor: at + sleepTailBase, from: 1.0, to: 1.95, into: &out)
             }
-            out.append(breathing(whole(FoxRigData.sleep, at: at), amount: 0.018 * p.breathe))
+            for i in out.indices { out[i].part = .tail }
+            var picture = breathing(whole(FoxRigData.sleep, at: at), amount: 0.018 * p.breathe)
+            picture.part = .picture
+            out.append(picture)
         case nil:
             puppet(p, into: &out)
         }
@@ -308,7 +337,102 @@ public enum FoxRig {
                 out[i].size *= s
             }
         }
+        if p.belly > 0, p.whole == nil { overOnBack(&out, p.belly) }
+        if p.turn > 0 { turnRound(&out, min(p.turn, 1)) }
         return out
+    }
+
+    // MARK: Turning in depth
+
+    /// How far through its own part of a turn each part is (0...1), given the whole turn's progress: the
+    /// head leads and the tails follow, so he never goes flat all at once.
+    static func stagger(_ part: FoxPart, _ u: Float, lead: [FoxPart: Float], spread: Float) -> Float {
+        let start = lead[part] ?? 0
+        return smooth(0, 1, (u - start) / (1 - spread))
+    }
+
+    /// A part seen as it turns: its width (or height) shrinks with the cosine of the angle, but never
+    /// below its depth, then it is seen from the other side.
+    static func foreshorten(_ u: Float, depth: Float) -> Float {
+        let k = cos(Float.pi * u)
+        return k >= 0 ? max(k, depth) : min(k, -depth)
+    }
+
+    /// Mirrors a quad's picture: a negative width.
+    static func mirrored(_ q: FoxQuad) -> FoxQuad {
+        var q = q
+        q.size.x = -q.size.x
+        return q
+    }
+
+    /// Turning round about his middle (a vertical line through the origin). Where each part is moves with
+    /// the cosine of the angle, as points on a turning body do; how wide each part is drawn shrinks far
+    /// less, because the parts are round: legs and the bushy tail are as wide from the front as from the
+    /// side, and the body and head keep their thickness.
+    static func turnRound(_ out: inout [FoxQuad], _ u: Float) {
+        let lead: [FoxPart: Float] = [.head: 0, .body: 0.12, .picture: 0.12, .nearLeg: 0.18, .farLeg: 0.2, .tail: 0.32]
+        let thick: [FoxPart: Float] = [.head: 0.62, .body: 0.5, .picture: 0.5, .nearLeg: 0.85, .farLeg: 0.85, .tail: 0.72]
+        let dip = 6 * sin(Float.pi * u)
+        for i in out.indices {
+            let q = out[i]
+            let v = stagger(q.part, u, lead: lead, spread: 0.32)
+            let at = foreshorten(v, depth: 0.22)
+            let wide = foreshorten(v, depth: thick[q.part] ?? 0.6)
+            var n = q
+            n.center.x = q.center.x * at
+            n.center.y = q.center.y + dip
+            n.size.x = q.size.x * abs(wide)
+            // The direction along the quad, squeezed sideways, then mirrored if seen from the other side.
+            n.rotation = atan2(sin(q.rotation), cos(q.rotation) * abs(wide))
+            if wide < 0 {
+                n.rotation = -n.rotation
+                n = mirrored(n)
+            }
+            out[i] = n
+        }
+    }
+
+    /// The lowest point of a quad (fox space, y down).
+    static func bottom(_ q: FoxQuad) -> Float {
+        q.center.y + abs(q.size.x / 2 * sin(q.rotation)) + abs(q.size.y / 2 * cos(q.rotation))
+    }
+
+    /// Over onto his back, about his spine (a level line through the middle of his body): the body is
+    /// round, so it keeps most of its height as it turns; the legs swing up past it, then his back is
+    /// pressed into the snow.
+    static func overOnBack(_ out: inout [FoxQuad], _ u: Float) {
+        let bodies = out.filter { $0.part == .body }
+        guard let body = bodies.first else { return }
+        let spine = body.center.y
+        let lead: [FoxPart: Float] = [.nearLeg: 0, .farLeg: 0.04, .body: 0.12, .head: 0.16, .tail: 0.26]
+        let depth: [FoxPart: Float] = [.body: 0.72, .head: 0.5, .nearLeg: 0.12, .farLeg: 0.12, .tail: 0.35]
+        for i in out.indices {
+            let q = out[i]
+            let k = foreshorten(stagger(q.part, u, lead: lead, spread: 0.26), depth: depth[q.part] ?? 0.4)
+            var n = q
+            n.center.y = spine + (q.center.y - spine) * k
+            n.size.y = q.size.y * abs(k)
+            n.rotation = atan2(sin(q.rotation) * abs(k), cos(q.rotation))
+            if k < 0 {
+                // Upside down: mirrored top to bottom, which is mirrored side to side and turned half round.
+                n.rotation = Float.pi - n.rotation
+                n = mirrored(n)
+            }
+            out[i] = n
+        }
+        // Lower him so his back rests in the snow once he is over.
+        var lowest: Float = -.infinity
+        for q in out where q.part == .body {
+            lowest = max(lowest, q.center.y + abs(q.size.y) / 2)
+        }
+        let drop = (2 - lowest) * smooth(0.2, 0.8, u)
+        for i in out.indices { out[i].center.y += drop }
+        // His head and tail lie on the snow beside him, not through it.
+        for part in [FoxPart.head, .tail] {
+            let low = out.filter { $0.part == part }.map(bottom).max() ?? 0
+            let lift = max(0, low - 3) * smooth(0.3, 0.9, u)
+            for i in out.indices where out[i].part == part { out[i].center.y -= lift }
+        }
     }
 
     /// Where extra tails join the sitting and the sleeping pictures (pixels of those pictures).
@@ -352,6 +476,11 @@ public enum FoxRig {
         let tailAt = F(FoxRigData.tail.at)
         let anchor = body.point(tailAt + SIMD2(FoxRigData.tailCentre[Int(base)], base))
         let joints = p.tail
+        var mark = out.count
+        func tag(_ part: FoxPart) {
+            for i in mark..<out.count { out[i].part = part }
+            mark = out.count
+        }
         let fan = tailFan(min(max(p.tails, 1), 9))
         for (k, turn) in fan.enumerated() {
             // Each tail sways a little more or less than the next, so they don't move as one.
@@ -375,20 +504,25 @@ public enum FoxRig {
                 return s.lower + (s.paw - s.lower) * smooth(a - 5, a + 6, y)
             }, into: &out)
         }
+        tag(.tail)
         for i in legs.indices where legs[i].data.far { leg(i) }
+        tag(.farLeg)
 
         let bodyAt = F(FoxRigData.body.at)
         let size = SIMD2(FoxRigData.body.atlas.z, FoxRigData.body.atlas.w)
         out.append(FoxQuad(atlas: FoxRigData.body.atlas, center: body.point(bodyAt + size / 2), size: size,
                            rotation: body.rotation))
 
+        tag(.body)
         for i in legs.indices where !legs[i].data.far { leg(i) }
+        tag(.nearLeg)
 
         let neck = F(FoxRigData.neck)
         let neckNow = body.point(neck)
         let nod = p.walkAmount * 0.025 * sin(p.phase * .pi * 4)
         let headAt = F(FoxRigData.headOpen.at) + (neckNow - neck)
         out.append(whole(headPiece(p.head), at: headAt, rotation: body.rotation + p.look + nod, pivot: neckNow))
+        tag(.head)
     }
 
     /// Where his mouth is now (fox space): where a carried leaf hangs.

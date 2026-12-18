@@ -24,6 +24,7 @@ public struct FoxPuppet {
     private var bow: Float = 0
     private var hang: Float = 0
     private var strideScale: Float = 1
+    private var pedal: Float = 0
     /// Legs whose paw came down this step (indices into the rig's legs), for paw prints.
     public private(set) var planted: [Int] = []
     private var rng: SplitMix64
@@ -67,6 +68,8 @@ public struct FoxPuppet {
         public var hangAngle: Float = 0
         /// 0...1: the near front paw batting (passed straight through: the caller shapes the swipe).
         public var swipe: Float = 0
+        /// 0...1: over on his back (the caller shapes the roll).
+        public var belly: Float = 0
         public init() {}
     }
 
@@ -97,6 +100,7 @@ public struct FoxPuppet {
         ease(&shake, drive.shake, 14)
         ease(&bow, drive.bow, 7)
         ease(&hang, drive.hang, 10)
+        if drive.belly > 0.3 { pedal = (pedal + dt * 2 * .pi * 2.4).truncatingRemainder(dividingBy: 2 * .pi) }
         shakePhase = shake > 0.01 ? (shakePhase + dt * 2 * .pi * 8.5).truncatingRemainder(dividingBy: 2 * .pi) : 0
 
         // Switching between the puppet and a drawn pose: squash out of one, pop into the other.
@@ -172,6 +176,8 @@ public struct FoxPuppet {
         p.hang = hang
         p.hangAngle = last.hangAngle
         p.swipe = last.swipe
+        p.belly = last.belly
+        p.pedal = pedal
         p.breathe = Float(sin(time * (shown == .sleep ? 1.5 : 2.2)))
         p.look = shown == .sleep ? 0 : look + 0.03 * Float(sin(time * 0.8)) * (1 - walkAmount)
         if laughAmount > 0.5 || last.mouthOpen {

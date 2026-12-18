@@ -468,8 +468,12 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
       window top or screen he goes round it and bats it back. After half a minute or so he leaves it.
 - [ ] Roll a snowball yourself onto his edge: he sometimes comes to play with it on his own. He leaves
       snowmen and the ball you are carrying alone.
-- [ ] Roll in the snow (button, or by himself on a drift): he lies down, rolls right over, rocks, gets
-      up and shakes; the snow where he rolled is pressed down.
+- [ ] Roll in the snow (button, or by himself on a drift): he crouches, goes over onto his back with his
+      legs up and paddling, wriggles there laughing for two seconds, comes back over, gets up and
+      shakes; the snow where he rolled is pressed down. He never spins round like a wheel.
+- [ ] Turning round (after 1.5.1): when he changes direction he turns through the front in about half a
+      second, head first and tail last; he never goes paper-thin. Before a nap he turns twice, then
+      crouches and curls up.
 - [ ] Winter with a deep drift and room: now and then he sniffs, then pushes a little ball along with
       his nose and it grows as it goes; he stops when it is a good size and wags at it.
 - [ ] Nap: he circles and curls up; the button turns into Wake, which wakes him.

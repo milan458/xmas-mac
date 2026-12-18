@@ -575,16 +575,19 @@ final class CompanionTests: XCTestCase {
         yard.fox.put(on: yard.edge.asCompanionSurface, x: 700, sitting: 0)
         yard.step()
         yard.fox.rollOver()
-        var turned = 0.0, curled = false
-        for _ in 0..<(30 * 4) {
+        var over = 0.0, drawn = false, rocked = 0.0
+        for _ in 0..<(30 * 5) {
             yard.step()
-            turned = max(turned, yard.fox.rollAngle)
-            if yard.fox.wantsWhole == .sleep { curled = true }
+            over = max(over, yard.fox.belly)
+            rocked = max(rocked, abs(yard.fox.tilt))
+            // He rolls as the puppet, not as a spinning picture.
+            if yard.fox.wantsWhole != nil, yard.fox.belly > 0 { drawn = true }
         }
-        XCTAssertGreaterThan(turned, 3)
-        XCTAssertTrue(curled)
+        XCTAssertEqual(over, 1, accuracy: 0.01)
+        XCTAssertGreaterThan(rocked, 0.1)
+        XCTAssertFalse(drawn)
         XCTAssertTrue(yard.events.contains { if case .flatten = $0 { return true }; return false })
-        XCTAssertEqual(yard.fox.rollAngle, 0)
+        XCTAssertEqual(yard.fox.belly, 0)
     }
 
     func testNapsAndWakesWhenAsked() {
@@ -610,6 +613,39 @@ final class FoxSkinTests: XCTestCase {
         XCTAssertEqual(FoxSkin.ember.atlas, "fox_atlas")
         XCTAssertEqual(FoxSkin.frost.atlas, "fox_atlas_frost")
         for n in 1...9 { XCTAssertEqual(FoxRig.tailFan(n).count, n) }
+    }
+
+    func testTurningRoundEndsMirroredAndNeverGoesFlat() {
+        let still = FoxRig.quads(FoxPose())
+        for u in stride(from: Float(0.05), through: 0.95, by: 0.05) {
+            var p = FoxPose()
+            p.turn = u
+            let q = FoxRig.quads(p)
+            // The body keeps some width all the way round.
+            let body = q.first { $0.part == .body }!
+            XCTAssertGreaterThan(abs(body.size.x), FoxRigData.body.atlas.z * 0.45, "at \(u)")
+        }
+        var p = FoxPose()
+        p.turn = 1
+        let done = FoxRig.quads(p)
+        for (a, b) in zip(still, done) {
+            XCTAssertEqual(b.center.x, -a.center.x, accuracy: 0.01)
+            XCTAssertEqual(b.size.x, -a.size.x, accuracy: 0.01)
+        }
+    }
+
+    func testOnHisBackHisBackIsInTheSnowAndHisLegsAreUp() {
+        var p = FoxPose()
+        p.belly = 1
+        let q = FoxRig.quads(p)
+        let body = q.first { $0.part == .body }!
+        XCTAssertEqual(body.center.y + abs(body.size.y) / 2, 2, accuracy: 0.5)
+        // His head and tail rest on the snow, not under it.
+        for part in [FoxPart.head, .tail] {
+            XCTAssertLessThanOrEqual(q.filter { $0.part == part }.map(FoxRig.bottom).max()!, 3.01)
+        }
+        let feet = q.filter { $0.part == .nearLeg || $0.part == .farLeg }.map(\.center.y).min()!
+        XCTAssertLessThan(feet, body.center.y - abs(body.size.y) / 2)
     }
 
     func testExtraTailsAreDrawnStandingSittingAndAsleep() {

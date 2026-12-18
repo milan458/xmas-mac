@@ -69,11 +69,13 @@ final class CompanionSystem {
     private var lastIdleCheck: CFTimeInterval = 0
     /// Fades him in when he arrives and out when he steps aside.
     private var alpha = 0.0
-    /// -1...1 while turning round (a quick squash through zero), the facing otherwise.
-    private var turn = 1.0
+    /// The way he is drawn facing, and how far through turning round to face the other way (0...1):
+    /// the rig turns each part in depth (`FoxPose.turn`).
+    private var drawnFacing = 1.0
+    private var turning = 0.0
+    private static let turnTime = 0.42
     /// How far he sits up on the snow under him (points), smoothed.
     private var lift = 0.0
-    private var lastFacing = 1.0
     /// This frame's pieces of the fox, shared by every screen.
     private var quads: [FoxQuad] = []
 
@@ -256,6 +258,7 @@ final class CompanionSystem {
         drive.shake = Float(e.shake)
         drive.wag = Float(e.wag)
         drive.swipe = Float(e.swipe)
+        drive.belly = Float(mind.belly)
         drive.mouthOpen = e.mouthOpen
         drive.eyesClosed = e.eyesClosed
         drive.hang = mind.isHeld ? 1 : 0
@@ -265,13 +268,17 @@ final class CompanionSystem {
         puppet.step(dt: dt, drive: drive)
         pawPrints()
 
-        // Turning round: a quick squash through zero.
-        if mind.facing != lastFacing {
-            lastFacing = mind.facing
-            if mind.isAirborne || mind.isHeld { turn = mind.facing }
+        // Turning round: head first, tails last. In the air or held he just faces the new way. If he
+        // changes his mind half way, he turns back.
+        if mind.isAirborne || mind.isHeld {
+            drawnFacing = mind.facing
+            turning = 0
+        } else if mind.facing != drawnFacing {
+            turning += dt / Self.turnTime
+            if turning >= 1 { drawnFacing = mind.facing; turning = 0 }
+        } else {
+            turning = max(0, turning - dt / Self.turnTime)
         }
-        let towards = mind.facing
-        turn += (towards - turn).clamped(to: -dt / 0.09...dt / 0.09)
 
         let target = mind.placed && !stepAside ? 1.0 : 0.0
         alpha += (target - alpha).clamped(to: -dt / 0.4...dt / 0.6)
@@ -281,6 +288,7 @@ final class CompanionSystem {
         lift += (wanted - lift) * min(1, dt * 8)
         var pose = puppet.pose
         pose.tails = skin.tails
+        pose.turn = Float(turning)
         quads = alpha > 0.001 && mind.placed ? FoxRig.quads(pose) : []
         stepBits(dt: dt)
     }
@@ -371,7 +379,7 @@ final class CompanionSystem {
         guard mind.placed else { return nil }
         let m = FoxRig.mouth(puppet.pose)
         let s = Double(CompanionSystem.scale)
-        return SIMD2(mind.position.x + turn * Double(m.x) * s, mind.position.y + lift - Double(m.y) * s)
+        return SIMD2(mind.position.x + drawnFacing * Double(m.x) * s, mind.position.y + lift - Double(m.y) * s)
     }
 
     /// The edges he can stand on: the bottom of each screen and the Dock (from the snow's own edges),
@@ -439,15 +447,11 @@ final class CompanionSystem {
                                        color: SIMD4(0, 0, 0, 0.3 * a)))
         }
 
-        let x = Float(turn)
-        let facing: Float = x < 0 ? -1 : 1
-        let squeeze = max(abs(x), 0.08)
+        let facing: Float = drawnFacing < 0 ? -1 : 1
+        let x = facing
         // Held up: the whole fox turns about the scruff (fox pixels from the ground under his middle).
-        // Rolling over in the snow: he turns about the middle of his body, close to the ground.
-        let rolling = Float(mind.rollAngle)
-        let swing = mind.isHeld ? Float(mind.swing) : rolling
-        let scruff = mind.isHeld || rolling == 0 ? SIMD2<Float>(80, -150)
-            : quads.reduce(SIMD2<Float>.zero) { $0 + $1.center } / Float(quads.count)
+        let swing = mind.isHeld ? Float(mind.swing) : 0
+        let scruff = SIMD2<Float>(80, -150)
         let cs = cos(swing), sn = sin(swing)
         func place(_ q: SIMD2<Float>) -> SIMD2<Float> {
             // Fox space (y down) to screen offsets facing right (y up), turned clockwise by the swing.
@@ -459,9 +463,10 @@ final class CompanionSystem {
         let size = SIMD2<Float>(FoxRigData.atlasSize.x, FoxRigData.atlasSize.y)
         for q in quads {
             let uv = SIMD4(q.atlas.x / size.x, q.atlas.y / size.y, (q.atlas.x + q.atlas.z) / size.x, (q.atlas.y + q.atlas.w) / size.y)
-            var sprite = SpriteInstance(center: place(q.center), size: SIMD2(q.size.x * s * squeeze, q.size.y * s), mode: .texture,
+            var sprite = SpriteInstance(center: place(q.center), size: SIMD2(abs(q.size.x) * s, q.size.y * s), mode: .texture,
                                         color: SIMD4(1, 1, 1, a), uv: uv, rotation: -(q.rotation + swing) * facing)
-            if facing < 0 { sprite.flipX() }
+            // A part seen from its other side (turning round, or on his back) is drawn mirrored.
+            if (facing < 0) != (q.size.x < 0) { sprite.flipX() }
             sprites.add(sprite, texture: atlas)
         }
 

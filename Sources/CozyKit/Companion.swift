@@ -350,22 +350,31 @@ public struct Companion {
         switch activity {
         case .sit: return .sit
         case .sleep: return .sleep
-        case .roll(let start, _): return time - start < 2.35 ? .sleep : nil
         default: return nil
         }
     }
 
-    /// Rolling over: the whole fox turns about his middle (radians, clockwise on screen when facing right).
-    public var rollAngle: Double {
+    /// The roll in the snow, in seconds from its start: lies down, goes over onto his back, wriggles
+    /// there with his legs paddling, comes back over, gets up and shakes.
+    static let rollDown = 0.0...0.5, rollOver = 0.5...0.95, rollBack = 3.0...3.45, rollUp = 3.45...3.85
+
+    /// 0 on his feet ... 1 on his back.
+    public var belly: Double {
         guard case .roll(let start, _) = activity else { return 0 }
         let u = time - start
-        if u < 0.3 { return 0 }
-        if u < 1.3 { return 2 * .pi * smooth(u - 0.3) }
-        if u < 2.3 {
-            let k = (u - 1.3) / 1.0
-            return 0.45 * sin(k * 2 * .pi * 1.5) * (1 - k)
-        }
-        return 0
+        if u < Self.rollOver.lowerBound { return 0 }
+        if u < Self.rollOver.upperBound { return smooth((u - Self.rollOver.lowerBound) / 0.45) }
+        if u < Self.rollBack.lowerBound { return 1 }
+        return 1 - smooth((u - Self.rollBack.lowerBound) / 0.45)
+    }
+
+    /// The wriggle on his back: a rock from side to side (radians).
+    private var wriggle: Double {
+        guard case .roll(let start, _) = activity else { return 0 }
+        let u = time - start - Self.rollOver.upperBound
+        guard u > 0, time - start < Self.rollBack.lowerBound else { return 0 }
+        let fade = min(1, u / 0.3, (Self.rollBack.lowerBound - (time - start)) / 0.3)
+        return 0.2 * sin(u * 2 * .pi * 1.3) * fade
     }
 
     private func smooth(_ u: Double) -> Double {
@@ -388,6 +397,14 @@ public struct Companion {
         case .play(_, .stalk, _): return 0.55
         case .play(_, .trap, _): return 0.25
         case .push: return 0.12
+        case .roll(let start, _):
+            let u = time - start
+            if u < Self.rollDown.upperBound { return smooth(u / 0.5) }
+            if u < Self.rollUp.lowerBound { return 1 }
+            return 1 - smooth((u - Self.rollUp.lowerBound) / 0.4)
+        case .gesture(.circle, let start, let until):
+            // Lies down at the end of turning round.
+            return smooth((time - (until - 0.45)) / 0.45) * 0.9 * (time > start ? 1 : 0)
         default: return 0
         }
     }
@@ -417,6 +434,7 @@ public struct Companion {
         case .buried: return 0.55
         case .gesture(.sniff, _, _): return 0.06
         case .gesture(.pickUp, _, _), .gesture(.putDown, _, _): return 0.12
+        case .roll: return wriggle
         default: return 0
         }
     }
@@ -498,6 +516,14 @@ public struct Companion {
             }
         case .push:
             e.wag = 0.25
+        case .roll(let start, _):
+            // Happy on his back: mouth open, eyes screwed up, tail going.
+            let u = time - start
+            if u > Self.rollOver.lowerBound + 0.3 && u < Self.rollBack.upperBound {
+                e.mouthOpen = sin(u * 5) > -0.4
+                e.eyesClosed = true
+                e.wag = 0.5
+            }
         case .sleep:
             if time < pettedUntil { e.wag = 0.3 }
         default: break
@@ -587,7 +613,7 @@ public struct Companion {
     /// Lies down for a nap of a minute or two.
     public mutating func napNow() {
         napLength = Double.random(in: 60...180, using: &rng)
-        plan = [.gesture(.circle, 1.36), .sleep]
+        plan = [.gesture(.circle, 1.9), .sleep]
         if canBeAsked { activity = .stand(until: time) }
     }
 
@@ -855,9 +881,8 @@ public struct Companion {
         case .gesture(let g, let start, let until):
             speed = 0
             if g == .circle {
-                // Round and round: a turn every third of a second.
-                let turns = Int((time - start) / 0.34)
-                if turns != Int((time - dt - start) / 0.34) { facing = -facing }
+                // Round once, in two turns (each drawn as a turn in depth), then down.
+                for at in [0.25, 0.9] where time - start >= at && time - dt - start < at { facing = -facing }
             }
             if g == .pickUp && time >= until, carrying == nil {
                 carrying = input.world.season == .spring ? .petal : .leaf
@@ -1026,24 +1051,32 @@ public struct Companion {
 
     private mutating func actRoll(_ input: Input, start: Double, from: Double, dt: Double) {
         guard let (s, room) = ground(input) else { return }
-        let u = time - start
-        if u > 0.3 && u < 1.3 {
-            let x = min(max(from + facing * size * 0.9 * smooth(u - 0.3), room.lowerBound), room.upperBound)
-            position.x = x
-            offset = x - s.minX
-            // Snow flies off him as he goes over.
-            let snow = input.world.cover?(s.id, position.x).snow ?? 0
-            if snow > 2, Int((u - 0.3) / 0.22) != Int((u - dt - 0.3) / 0.22) {
-                events.append(.burst(at: position + SIMD2(0, size * 0.2), kind: .snow, direction: facing, strength: 0.3))
-            }
+        let u = time - start, before = u - dt
+        let snow = input.world.cover?(s.id, position.x).snow ?? 0
+        func burst(_ strength: Double, _ direction: Double) {
+            guard snow > 2 else { return }
+            events.append(.burst(at: position + SIMD2(0, size * 0.15), kind: .snow, direction: direction, strength: strength))
         }
-        if u >= 2.45 {
-            let snow = input.world.cover?(s.id, position.x).snow ?? 0
+        // Going over carries him half a length along.
+        if Self.rollOver.contains(u) || Self.rollBack.contains(u) {
+            let back = u >= Self.rollBack.lowerBound
+            let k = back ? (u - Self.rollBack.lowerBound) / 0.45 : (u - Self.rollOver.lowerBound) / 0.45
+            let x = from + facing * size * (back ? 0.35 + 0.2 * smooth(k) : 0.35 * smooth(k))
+            position.x = min(max(x, room.lowerBound), room.upperBound)
+            offset = position.x - s.minX
+        }
+        // Snow flies as he goes over and back, and in puffs while he wriggles.
+        for at in [0.72, 3.22] where u >= at && before < at { burst(0.55, facing) }
+        if u > Self.rollOver.upperBound && u < Self.rollBack.lowerBound,
+           Int((u - 1) / 0.38) != Int((before - 1) / 0.38) {
+            burst(0.22, sin(u * 2 * .pi * 1.3) > 0 ? 1 : -1)
+        }
+        if u >= Self.rollUp.upperBound {
             if snow > 1 {
-                events.append(.flatten(surface: s.id, from: min(from, position.x) - size * 0.3,
-                                       to: max(from, position.x) + size * 0.3))
+                events.append(.flatten(surface: s.id, from: min(from, position.x) - size * 0.4,
+                                       to: max(from, position.x) + size * 0.4))
             }
-            activity = .stand(until: time + 0.2)
+            activity = .stand(until: time + 0.1)
             plan = [.gesture(.shake, 0.9)]
             if snow > 1 { events.append(.burst(at: position + SIMD2(0, size * 0.45), kind: .snow, direction: 0, strength: 0.6)) }
         }
@@ -1402,16 +1435,16 @@ public struct Companion {
             let spot = min(max(fire.x + side * size * 1.25, span.lowerBound + margin), span.upperBound - margin)
             if abs(spot - position.x) > size * 0.3 {
                 activity = .walk(toX: spot, pace: .walk)
-                plan = [.gesture(.circle, 1.36), .sleep]
+                plan = [.gesture(.circle, 1.9), .sleep]
                 return
             }
             facing = -side
         } else if !s.isWindow, Double.random(in: 0..<1, using: &rng) < 0.4, !leapTargets(input, from: s).isEmpty {
-            plan = [.gesture(.circle, 1.36), .sleep]
+            plan = [.gesture(.circle, 1.9), .sleep]
             leapSomewhere(input, from: s, preferDock: true)
             return
         }
-        gesture(.circle, 1.36)
+        gesture(.circle, 1.9)
         plan = [.sleep]
     }
 

@@ -93,7 +93,8 @@ Built, all in the same rig and atlas (no new art):
 - **Petting.** Stroke the pointer back and forth over him (three turns within a second and a half):
   he stops, closes his eyes, tips his head up and wags. Asleep, he just wags a little.
 - **Everyday gestures**: sniffing as he ambles, a play-bow stretch, a yawn, a full shake, looking
-  round, turning round twice before lying down; three paces (amble, walk, trot).
+  round, turning round twice before lying down (then crouching down into the curl); three paces
+  (amble, walk, trot).
 - **Routines**: waking is a yawn, a stretch and sometimes a shake. Back after two minutes or more
   away, he greets you: up, a stretch, a trot to where the pointer is, a wag. Thunder makes him jump
   and look about. When the rain stops he shakes himself dry (water drops fly).
@@ -137,8 +138,11 @@ was a YouTube clip, which this environment cannot open; the play follows the usu
 - **Making a snowball** (`.push`): on deep enough snow with room ahead, he sniffs, noses a small
   ball into being and pushes it along the edge with his nose, head low, so it collects snow and
   grows, until it is 18 to 28 pt across; then he wags at it, and often plays with it.
-- **Rolling in the snow** (`.roll`): lies down, rolls right over on his back (a full turn about his
-  middle), rocks, flattens the snow where he lay and gets up with a shake and a burst of snow.
+- **Rolling in the snow** (`.roll`): crouches down, goes over onto his back (`Companion.belly`,
+  0 ... 1), wriggles there for two seconds with his legs paddling in the air, mouth open and eyes
+  screwed up, goes back over, gets up, shakes, and the snow where he lay is pressed down. Snow flies
+  as he goes over and back and in puffs while he wriggles. He is the puppet all the way through, not
+  the sleeping picture spun round.
 - **The Fox page** (`PetPage.swift`, in the main window under Toys): his picture, on or off, what
   he is doing now (`Companion.doing`, read once a second into `FoxStatus`), buttons to throw him a
   snowball, roll over, nap or wake, and find him (back to the bottom of the main screen), the "How
@@ -146,9 +150,9 @@ was a YouTube clip, which this environment cannot open; the play follows the usu
   `Companion.liveliness`), and what he does with the pointer and through the year.
 
 Where it lives: `Companion.swift` (activities, `World.balls`, events `makeBall`, `bat`, `shove`,
-`flatten`, `rollAngle`, the page's commands), `SnowballSystem` (`isLoose`, `bat`, `shove`),
+`flatten`, `belly`, the page's commands), `SnowballSystem` (`isLoose`, `bat`, `shove`),
 `ToySystem` (`looseSnowballs`, `addSnowball(at:radius:)`, `batSnowball`, `shoveSnowball`),
-`CompanionSystem` (wiring, the roll drawn about his middle). Tests: `CompanionTests` (29, with a real
+`CompanionSystem` (wiring). Tests: `CompanionTests` (29, with a real
 `SnowballSystem` under him). Checklist: `docs/TESTING.md`, 12r.
 
 ## Coats and tails (18 Dec 2026, after 1.5.0)
@@ -165,6 +169,29 @@ Lagoon 8, Frost 9 (`FoxSkin`, `AppSettings.foxSkin`).
   low behind him, each bending on the same springs but swaying a little more or less than the next;
   sitting, the extra tails stand in a fan behind his back; asleep, they lie in a fan over it.
 - Only the chosen coat's atlas is loaded.
+
+## Turning and rolling in depth (18 Dec 2026, after 1.5.1)
+
+The owner's recordings of 1.5.1: turning round, he squashed flat to a sliver and opened out the other
+way, like paper; before a nap he did that four times in a second; rolling, the sleeping picture spun
+round like a wheel, standing on its tail at the half-way point. Now:
+
+- **Turning** (`FoxPose.turn`, 0 ... 1, `FoxRig.turnRound`): a turn about a vertical line through his
+  middle, taking 0.42 s (`CompanionSystem.turnTime`). Each part's place moves with the cosine of the
+  angle, as points on a turning body do, but each part keeps most of its width, because it is round:
+  legs and the bushy tail are as wide from the front as from the side, the body and the head keep
+  their thickness (floors: legs 0.85, tail 0.72, head 0.62, body 0.5). The head leads, the body and
+  legs follow and the tail comes last, so at the half-way point he is seen from the front, head
+  already turned, tail still swinging round behind. He dips a little as he turns. When he is thrown
+  or held he still turns at once.
+- **On his back** (`FoxPose.belly`, `FoxRig.overOnBack`): a turn about his spine. The legs go first
+  and swing up past the body; the body keeps most of its height (it is round), then is lowered until
+  his back is in the snow; his head and tail are lifted to lie on the snow, not through it. The legs
+  paddle in small circles (`FoxPose.pedal`, 2.4 a second) and he rocks from side to side.
+- **Before a nap** he turns round twice (at 0.25 s and 0.9 s) instead of four times, then crouches.
+- Each quad says which part it is (`FoxQuad.part`); a negative width means the picture is drawn
+  mirrored. Tests: `FoxSkinTests` (turning never goes flat and ends mirrored; on his back his back is
+  in the snow and his legs are up), `CompanionTests.testRollsOverInTheSnow`.
 
 ## The first plan (before the cartoon art)
 
