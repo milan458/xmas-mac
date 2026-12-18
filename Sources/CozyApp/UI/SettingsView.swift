@@ -432,6 +432,8 @@ struct ToySettings: View {
                 }
             }
             Section("Toys") {
+                captioned("Fox companion", "A little fox lives on your desktop: he walks the bottom of the screen and the tops of windows, rides a window you move, naps while you work and jumps down when his window closes. Click him and he laughs.",
+                          isOn: $settings.foxCompanion)
                 captioned("The fox", "Comes now and then for a snowman's scarf. Hit it with a snowball to make it drop it.",
                           isOn: $settings.foxEnabled)
                 captioned("Icicles while you're away", "They grow along the menu bar and window tops when the Mac is left alone, and snow settles faster. They melt when you're back.",

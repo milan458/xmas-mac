@@ -125,6 +125,7 @@ final class OverlayManager {
     private let effects = EffectsSystem()
     private let extras: ExtrasSystem
     private let play: PlaySystem
+    private let companion: CompanionSystem
     private var minuteTimer: Timer?
     private var soundTimer: Timer?
     private var thunderTimer: Timer?
@@ -150,6 +151,7 @@ final class OverlayManager {
         self.toys = ToySystem(settled: settled, device: pipeline.device)
         self.extras = ExtrasSystem(settled: settled)
         self.play = PlaySystem(settled: settled, toys: toys)
+        self.companion = CompanionSystem(settled: settled)
     }
 
     deinit {
@@ -170,13 +172,18 @@ final class OverlayManager {
             self?.toys.update(snapshot: snapshot)
             self?.extras.update(snapshot: snapshot)
             self?.play.update(snapshot: snapshot)
+            self?.companion.update(snapshot: snapshot)
         }
         settled.start()
         rebuildOverlays()
         AppActions.shared.handler = { [weak self] action in self?.perform(action) }
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
         toys.onBlowLeaves = { [weak self] nozzle, direction in self?.extras.blowLeaves(nozzle: nozzle, direction: direction) }
-        play.onRunningChange = { [weak self] in self?.refreshRunning() }
+        play.onRunningChange = { [weak self] in
+            self?.refreshRunning()
+            // One fox at a time: the companion steps out while the scarf fox visits.
+            if let self { self.companion.stepAside = self.play.foxVisiting }
+        }
         toys.onCatchPointer = { [weak self] catches in self?.overlays.forEach { $0.setCatchesPointer(catches) } }
         toys.onSnowmanBuilt = { [weak self] head, radius in self?.play.celebrateSnowman(head: head, radius: radius) }
         HotKeys.shared.onShortcut = { [weak self] shortcut in self?.handle(shortcut) }
@@ -428,12 +435,13 @@ final class OverlayManager {
         overlays.forEach { $0.tearDown() }
         overlays = NSScreen.screens.compactMap {
             ScreenOverlay(screen: $0, pipeline: pipeline, settled: settled, toys: toys, effects: effects, extras: extras,
-                          play: play)
+                          play: play, companion: companion)
         }
         settled.updateScreens()
         toys.updateScreens()
         extras.updateScreens()
         play.updateScreens()
+        companion.updateScreens()
         applyConfig()
     }
 
@@ -489,6 +497,8 @@ final class OverlayManager {
         play.scarf = settings.snowmanScarf
         play.hat = settings.snowmanHat
         play.holding = settings.snowmanHolding
+        companion.behindWindows = current.behindWindows
+        companion.enabled = settings.foxCompanion && current.enabled
 
         // Window positions are only needed while it snows.
         if current.enabled != trackerRunning {

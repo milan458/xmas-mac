@@ -1,8 +1,11 @@
 [
   {
-    "version": "1.3.2",
-    "title": "SkyDrift 1.3.2",
+    "version": "1.4.0",
+    "title": "SkyDrift 1.4",
     "items": [
+      "A fox companion lives on your desktop, all year. He walks the bottom of the screen, the Dock and the tops of windows, rides a window you move, and jumps down when it closes or you fling it.",
+      "He keeps off the window you're working in, curls up for a nap while you type, and wanders about when you step away. Wave the pointer quickly in front of him and he pounces; click him and he laughs.",
+      "Turn him off in Settings > Toys, or on the Toys page.",
       "Close a window and the snow on it falls to whatever is below, instead of vanishing with it.",
       "Rain splashes where it hits the tops of windows, the Dock and the bottom of the screen, and drips off the corners of windows.",
       "A snowman near the campfire slowly melts away, head first."

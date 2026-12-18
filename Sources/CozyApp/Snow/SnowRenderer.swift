@@ -31,6 +31,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
     var extras: ExtrasSystem?
     /// The winter toys you play with (fox, throwing, icicles, rink...), drawn after the extras.
     var play: PlaySystem?
+    /// The fox companion, drawn last of the toys.
+    var companion: CompanionSystem?
     var screenFrame: CGRect = .zero
 
     private let pipeline: SnowPipeline
@@ -140,6 +142,8 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             extras?.appendSprites(into: sprites, screen: screenFrame, now: now, textures: pipeline.textures)
             play?.step(now: now)
             play?.appendSprites(into: sprites, screen: screenFrame, now: now, textures: pipeline.textures)
+            companion?.step(now: now)
+            companion?.appendSprites(into: sprites, screen: screenFrame, now: now, textures: pipeline.textures)
             drawSprites(encoder: encoder, time: now)
             drawChunks(encoder: encoder)
         }

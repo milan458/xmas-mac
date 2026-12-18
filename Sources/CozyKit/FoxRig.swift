@@ -1,0 +1,330 @@
+import Foundation
+
+/// Which of the three drawn heads the fox wears.
+public enum FoxHead: Sendable, Equatable {
+    case open, closed, laugh
+}
+
+/// A whole drawn pose, shown instead of the jointed puppet.
+public enum FoxWholePose: Sendable, Equatable {
+    case sit, sleep
+}
+
+/// Everything the rig needs to draw one frame of the fox.
+public struct FoxPose: Sendable, Equatable {
+    /// 0 standing still ... 1 a full walking stride.
+    public var walkAmount: Float = 0
+    /// Where in the walk cycle the fox is, 0..<1.
+    public var phase: Float = 0
+    /// 0 upright ... 1 crouched to jump or just landed.
+    public var crouch: Float = 0
+    /// 0 on the ground ... 1 legs reaching out in a jump.
+    public var air: Float = 0
+    /// The body's turn about the hip (radians, clockwise on screen: nose down).
+    public var tilt: Float = 0
+    /// -1...1, a slow breath.
+    public var breathe: Float = 0
+    /// The head's turn about the neck (radians, clockwise on screen: looking down).
+    public var look: Float = 0
+    public var head: FoxHead = .open
+    /// The tail's joints, from the base up (radians, clockwise on screen: leaning back).
+    public var tail: [Float] = Array(repeating: 0, count: FoxRig.tailJoints)
+    /// A whole drawn pose instead of the puppet.
+    public var whole: FoxWholePose?
+    /// 0...1, the quick squash while switching between the puppet and a whole pose.
+    public var squash: Float = 0
+
+    public init() {}
+}
+
+/// One textured quad of the fox, in fox space: pixels of the drawing, y down, origin on the ground
+/// under the fox's middle. The caller scales, mirrors and flips it onto the screen.
+public struct FoxQuad: Sendable, Equatable {
+    /// Source rectangle in `fox_atlas.png`: x, y, width, height (pixels, y down).
+    public var atlas: SIMD4<Float>
+    public var center: SIMD2<Float>
+    public var size: SIMD2<Float>
+    /// Clockwise on screen (fox space is y down).
+    public var rotation: Float
+}
+
+/// The cartoon fox's puppet: legs and tail bend along their centre lines (drawn as thin slices, each
+/// turned by the angle at its height), legs reach their paws with two-bone IK, and the head turns about
+/// the neck. Sitting and sleeping are whole drawn pictures. Mirrors docs/prototypes/fox-cartoon.html.
+public enum FoxRig {
+    public static let tailJoints = 6
+    /// Stride length, share of the cycle a paw is on the ground, and how high a paw lifts (fox pixels).
+    public static let stride: Float = 46
+    public static let stance: Float = 0.6
+    public static let lift: Float = 13
+    /// Rows of the picture in each slice of a bending leg or tail.
+    public static let sliceRows: Float = 2
+
+    /// Height of the standing fox from the tips of its ears to the ground (fox pixels).
+    public static let standingHeight: Float = FoxRigData.origin.y - 16
+
+    // MARK: Geometry
+
+    static func F(_ p: SIMD2<Float>) -> SIMD2<Float> { p - FoxRigData.origin }
+
+    static func rotate(_ v: SIMD2<Float>, _ a: Float) -> SIMD2<Float> {
+        let c = cos(a), s = sin(a)
+        return SIMD2(v.x * c - v.y * s, v.x * s + v.y * c)
+    }
+
+    static func angle(_ v: SIMD2<Float>) -> Float { atan2(v.y, v.x) }
+
+    static func length(_ v: SIMD2<Float>) -> Float { (v.x * v.x + v.y * v.y).squareRoot() }
+
+    static func smooth(_ a: Float, _ b: Float, _ x: Float) -> Float {
+        let t = min(max((x - a) / (b - a), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// A leg ready for solving: its joints on the standing fox and its bone lengths.
+    struct LegRig {
+        let data: FoxRigData.Leg
+        let at: SIMD2<Float>
+        let top: SIMD2<Float>, knee: SIMD2<Float>, ankle: SIMD2<Float>
+        let a: Float, b: Float
+        /// Rest angles of the two bones.
+        let u0: Float, l0: Float
+        /// Which way the joint bends, as drawn.
+        let bend: Float
+
+        init(_ d: FoxRigData.Leg) {
+            let origin = FoxRig.F(d.piece.at)
+            func point(_ row: Float) -> SIMD2<Float> {
+                origin + SIMD2(d.centre[Int(row.rounded())], row)
+            }
+            let t = point(d.topRow), k = point(d.kneeRow), f = point(d.ankleRow)
+            let cross = (f.x - t.x) * (k.y - t.y) - (f.y - t.y) * (k.x - t.x)
+            data = d
+            at = origin
+            top = t; knee = k; ankle = f
+            a = FoxRig.length(k - t); b = FoxRig.length(f - k)
+            u0 = FoxRig.angle(k - t); l0 = FoxRig.angle(f - k)
+            bend = cross == 0 ? (d.front ? -1 : 1) : (cross > 0 ? 1 : -1)
+        }
+    }
+
+    static let legs = FoxRigData.legs.map(LegRig.init)
+
+    /// The body's pose: a turn about the hip and an offset.
+    struct Body {
+        var rotation: Float
+        var offset: SIMD2<Float>
+        func point(_ p: SIMD2<Float>) -> SIMD2<Float> {
+            let hip = FoxRig.F(FoxRigData.hip)
+            return hip + FoxRig.rotate(p - hip, rotation) + offset
+        }
+    }
+
+    static func body(_ p: FoxPose) -> Body {
+        let bob = p.walkAmount * 2.4 * abs(sin(p.phase * .pi * 2))
+        return Body(rotation: p.tilt + 0.04 * p.crouch, offset: SIMD2(0, 14 * p.crouch - bob + 0.32 * p.breathe))
+    }
+
+    /// Where a leg's paw goes this frame (relative to where it stands at rest), and the paw's angle.
+    static func gait(_ leg: LegRig, _ p: FoxPose) -> (offset: SIMD2<Float>, paw: Float) {
+        let amount = p.walkAmount
+        guard amount > 0.001 else { return (.zero, 0) }
+        let phi = (p.phase + leg.data.gait).truncatingRemainder(dividingBy: 1)
+        let st = stride * amount
+        let front = leg.data.front
+        if phi < stance {
+            let u = phi / stance
+            let paw: Float = u > 0.8 ? (front ? -0.25 : 0.35) * amount * (u - 0.8) / 0.2 : 0
+            return (SIMD2(st / 2 - u * st, 0), paw)
+        }
+        let u = (phi - stance) / (1 - stance)
+        let e = u * u * (3 - 2 * u)
+        let up = sin(Float.pi * u)
+        return (SIMD2(-st / 2 + e * st, -(lift + (front ? 4 : 0)) * amount * up),
+                (front ? -0.9 : 0.7) * amount * sin(Float.pi * pow(u, 0.75)))
+    }
+
+    struct SolvedLeg {
+        var top: SIMD2<Float>, knee: SIMD2<Float>, foot: SIMD2<Float>
+        var upper: Float, lower: Float, paw: Float
+    }
+
+    static func ik(_ j: SIMD2<Float>, _ t: SIMD2<Float>, _ a: Float, _ b: Float, bend: Float) -> (knee: SIMD2<Float>, foot: SIMD2<Float>) {
+        let d = t - j
+        let dist = min(max(length(d), 0.01), a + b - 0.3)
+        let dir = angle(d)
+        let k = acos(min(max((a * a + dist * dist - b * b) / (2 * a * dist), -1), 1))
+        let knee = j + SIMD2(cos(dir + bend * k), sin(dir + bend * k)) * a
+        return (knee, j + SIMD2(cos(dir), sin(dir)) * dist)
+    }
+
+    static func solve(_ leg: LegRig, _ p: FoxPose, _ body: Body) -> SolvedLeg {
+        let top = body.point(leg.top)
+        let g = gait(leg, p)
+        var target = leg.ankle + g.offset
+        var paw = g.paw
+        if p.air > 0 {
+            let reach: SIMD2<Float> = leg.data.front ? SIMD2(34, -18) : SIMD2(-34, -10)
+            let air = top + (leg.ankle - leg.top) + reach
+            target += (air - target) * p.air
+            paw += ((leg.data.front ? 0.5 : 0.9) - paw) * p.air
+        }
+        target.y = min(target.y, leg.ankle.y)
+        let s = ik(top, target, leg.a, leg.b, bend: leg.bend)
+        return SolvedLeg(top: top, knee: s.knee, foot: s.foot,
+                         upper: angle(s.knee - top) - leg.u0, lower: angle(s.foot - s.knee) - leg.l0, paw: paw)
+    }
+
+    // MARK: Slices
+
+    /// Slices of a picture bent along its centre line. `angleAt(row)` gives each row's turn; the slices
+    /// are laid end to end from `anchorRow`, which sits at `anchor`.
+    static func bend(piece: FoxRigData.Piece, centre: [Float], anchorRow: Float, anchor: SIMD2<Float>,
+                     angleAt: (Float) -> Float, into out: inout [FoxQuad]) {
+        let h = sliceRows, rows = piece.atlas.w, width = piece.atlas.z
+        func cc(_ y: Float) -> Float { centre[min(max(Int(y.rounded()), 0), centre.count - 1)] }
+        let kMin = Int((-anchorRow / h).rounded(.down)) - 1
+        let kMax = Int(((rows - anchorRow) / h).rounded(.up))
+        var pos = [Int: SIMD2<Float>]()
+        pos[0] = anchor
+        if kMax > 0 {
+            for k in 0..<kMax {
+                let y = anchorRow + Float(k) * h
+                pos[k + 1] = pos[k]! + rotate(SIMD2(cc(y + h) - cc(y), h), angleAt(y))
+            }
+        }
+        var k = 0
+        while k > kMin {
+            let y = anchorRow + Float(k) * h
+            pos[k - 1] = pos[k]! - rotate(SIMD2(cc(y) - cc(y - h), h), angleAt(y - h))
+            k -= 1
+        }
+        var fillers: [FoxQuad] = []
+        var slices: [FoxQuad] = []
+        for k in kMin...kMax {
+            let y = anchorRow + Float(k) * h
+            guard y + h >= 0, y < rows, let p = pos[k] else { continue }
+            let rot = angleAt(y)
+            let turn = abs(angleAt(y + h) - rot)
+            // Slices that keep the same angle meet exactly; where they turn, they share a row.
+            let sy = max(0, y), sh = min(rows, y + h + (turn < 0.0005 ? 0 : 1)) - sy
+            guard sh > 0 else { continue }
+            // The slice spans x from -cc(y) to width - cc(y), and y from sy - y to sy - y + sh, around p.
+            let local = SIMD2(width / 2 - cc(y), sy - y + sh / 2)
+            slices.append(FoxQuad(atlas: SIMD4(piece.atlas.x, piece.atlas.y + sy, width, sh),
+                                  center: p + rotate(local, rot), size: SIMD2(width, sh), rotation: rot))
+            // Where the next slice turns away, a wedge opens on the outer edge. Its first row, stretched
+            // down at this slice's angle and drawn behind the slices, fills it with the right colours.
+            let reach = min(12, (turn * width / 2).rounded(.up))
+            let row = y + h
+            if turn >= 0.0005, row >= 0, row < rows, reach >= 1 {
+                let c = SIMD2(width / 2 - cc(y), h - 0.25 + (reach + 0.25) / 2)
+                fillers.append(FoxQuad(atlas: SIMD4(piece.atlas.x, piece.atlas.y + row + 0.4, width, 0.2),
+                                       center: p + rotate(c, rot), size: SIMD2(width, reach + 0.25), rotation: rot))
+            }
+        }
+        out += fillers
+        out += slices
+    }
+
+    static func whole(_ piece: FoxRigData.Piece, at: SIMD2<Float>, rotation: Float = 0,
+                      pivot: SIMD2<Float>? = nil) -> FoxQuad {
+        let size = SIMD2(piece.atlas.z, piece.atlas.w)
+        var center = at + size / 2
+        if let pivot { center = pivot + rotate(center - pivot, rotation) }
+        return FoxQuad(atlas: piece.atlas, center: center, size: size, rotation: rotation)
+    }
+
+    static func headPiece(_ h: FoxHead) -> FoxRigData.Piece {
+        switch h {
+        case .open: return FoxRigData.headOpen
+        case .closed: return FoxRigData.headClosed
+        case .laugh: return FoxRigData.headLaugh
+        }
+    }
+
+    // MARK: Frame
+
+    /// The quads for one frame, back to front.
+    public static func quads(_ p: FoxPose) -> [FoxQuad] {
+        var out: [FoxQuad] = []
+        out.reserveCapacity(420)
+        switch p.whole {
+        case .sit?:
+            let at = F(SIMD2(FoxRigData.headOpen.at.x - FoxRigData.sitHead.x, FoxRigData.origin.y - FoxRigData.sitBottom))
+            out.append(breathing(whole(FoxRigData.sit, at: at), amount: 0.008 * p.breathe))
+            let headAt = at + FoxRigData.sitHead
+            let pivot = headAt + (FoxRigData.neck - FoxRigData.headOpen.at)
+            out.append(whole(headPiece(p.head), at: headAt, rotation: p.look, pivot: pivot))
+        case .sleep?:
+            let x = FoxRigData.origin.x - (FoxRigData.sleepLeft + FoxRigData.sleepRight) / 2
+            let at = F(SIMD2(x, FoxRigData.origin.y - FoxRigData.sleepBottom))
+            out.append(breathing(whole(FoxRigData.sleep, at: at), amount: 0.018 * p.breathe))
+        case nil:
+            puppet(p, into: &out)
+        }
+        if p.squash > 0 {
+            let s = SIMD2<Float>(1 + 0.06 * p.squash, 1 - 0.12 * p.squash)
+            for i in out.indices {
+                out[i].center *= s
+                out[i].size *= s
+            }
+        }
+        return out
+    }
+
+    /// A picture that breathes: it grows taller by `amount` from the ground up.
+    static func breathing(_ q: FoxQuad, amount: Float) -> FoxQuad {
+        var q = q
+        let bottom = q.center.y + q.size.y / 2
+        q.size.y *= 1 + amount
+        q.center.y = bottom - q.size.y / 2
+        return q
+    }
+
+    static func puppet(_ p: FoxPose, into out: inout [FoxQuad]) {
+        let body = body(p)
+        let solved = legs.map { solve($0, p, body) }
+
+        // Tail, from its base on the body up to the tip.
+        let base = FoxRigData.tailBaseRow
+        let tailAt = F(FoxRigData.tail.at)
+        let anchor = body.point(tailAt + SIMD2(FoxRigData.tailCentre[Int(base)], base))
+        let joints = p.tail
+        bend(piece: FoxRigData.tail, centre: FoxRigData.tailCentre, anchorRow: base, anchor: anchor, angleAt: { y in
+            guard y < base else { return body.rotation }
+            let f = (base - y) / base * Float(tailJoints - 1)
+            var a = body.rotation
+            for i in 0..<min(tailJoints, joints.count) { a += joints[i] * min(max(f - Float(i) + 1, 0), 1) }
+            return a
+        }, into: &out)
+
+        func leg(_ i: Int) {
+            let rig = legs[i], s = solved[i]
+            let k = rig.data.kneeRow, a = rig.data.ankleRow
+            bend(piece: rig.data.piece, centre: rig.data.centre, anchorRow: rig.data.topRow, anchor: s.top, angleAt: { y in
+                if y < k - 9 { return s.upper }
+                if y < k + 9 { return s.upper + (s.lower - s.upper) * smooth(k - 9, k + 9, y) }
+                if y < a - 5 { return s.lower }
+                return s.lower + (s.paw - s.lower) * smooth(a - 5, a + 6, y)
+            }, into: &out)
+        }
+        for i in legs.indices where legs[i].data.far { leg(i) }
+
+        let bodyAt = F(FoxRigData.body.at)
+        let size = SIMD2(FoxRigData.body.atlas.z, FoxRigData.body.atlas.w)
+        out.append(FoxQuad(atlas: FoxRigData.body.atlas, center: body.point(bodyAt + size / 2), size: size,
+                           rotation: body.rotation))
+
+        for i in legs.indices where !legs[i].data.far { leg(i) }
+
+        let neck = F(FoxRigData.neck)
+        let neckNow = body.point(neck)
+        let nod = p.walkAmount * 0.025 * sin(p.phase * .pi * 4)
+        let headAt = F(FoxRigData.headOpen.at) + (neckNow - neck)
+        out.append(whole(headPiece(p.head), at: headAt, rotation: body.rotation + p.look + nod, pivot: neckNow))
+    }
+
+    /// The ground under a leg's paw at rest, for tests: where a planted paw stays.
+    static func restAnkle(_ i: Int) -> SIMD2<Float> { legs[i].ankle }
+}

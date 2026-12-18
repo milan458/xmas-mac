@@ -43,8 +43,38 @@ permission.
 
 ## Settings
 
-One switch, "Fox companion", in the panel and Settings, off by default for people who already have
-the app and on for new downloads (owner to choose). A "How lively" choice: Sleepy, Normal, Playful.
+One switch, "Fox companion", in Settings > Toys and on the Toys page. It is on by default (18 Dec 2026,
+my choice while the owner had left it open: the owner can flip the default in `AppSettings`). "How
+lively" is not built yet; `Companion.liveliness` is there for it.
+
+## What is built (18 Dec 2026, for 1.4)
+
+The look changed from the design above: the owner rejected the painted puppet and asked for a cartoon
+character, drew the parts and poses in Gemini (`docs/prototypes/fox-cartoon-src/parts_sheet.png`,
+`poses_sheet.png`), and approved the cartoon puppet in `docs/prototypes/fox-cartoon.html`.
+
+- Art: `Resources/Toys/fox_atlas.png` (eleven pieces) and `fox_companion.png` (the Toys tile), made by
+  `docs/prototypes/fox-cartoon-src/make_app_assets.py`, which also writes `CozyKit/FoxRigData.swift`.
+- `CozyKit/FoxRig.swift`: the puppet from the prototype. Legs and tail bend along their centre lines
+  as 2-row slices; legs reach their paws with two-bone IK; sitting and sleeping are whole drawings with
+  a squash to swap. One change from the prototype: where slices turn apart (a bent knee) the row at the
+  join is stretched behind them to fill the wedge, so no gaps show on the outside of a bend.
+- `CozyKit/FoxPuppet.swift`: walk cycle tied to distance (planted paws never slide), tail springs,
+  blinking, laughing, the switch between puppet and whole drawings.
+- `CozyKit/Companion.swift`: the mind. Walks, sits, stands, leaps between edges, falls (caught by the
+  highest edge on the way down), rides windows, leaves the front window after 1.5 s, naps after about
+  two minutes of steady typing, wakes after 20 s away, follows the pointer with his head, turns round
+  when it stays behind him, pounces on a quick flick in front of him.
+- `CozyApp/Toys/CompanionSystem.swift`: window tops from the window snapshot (so he uses them even when
+  snow does not pile on windows), the ground and Dock from the snow's edges, clicks from a global
+  mouse-down monitor (no permission), about 400 quads a frame from one texture in one draw call.
+- He steps out while the scarf fox visits, so there is only ever one fox.
+- Tests: `Tests/CozyKitTests/CompanionTests.swift`. Checklist: `docs/TESTING.md`, 12p.
+
+Not built yet: the seasonal moods, ear twitches and scratching, sounds, "How lively", and making the
+scarf run one of his winter moods (it still uses the old fox pictures).
+
+## The first plan (before the cartoon art)
 
 ## Art needed
 

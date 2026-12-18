@@ -413,6 +413,29 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
       in the drift are swept away. A snowman or present on a window top stays.
 - [ ] Weather Rain (or Seasons outside winter) with Santa on: he doesn't come by himself; Call Santa still works.
 
+## 12p. The fox companion (1.4)
+
+- [ ] First launch of 1.4: within a second the fox fades in, sitting near the right of the bottom of the
+      main screen. Settings > Toys and the Toys page both have "Fox companion", on.
+- [ ] Leave him: every few seconds he walks a little, sits, stands, looks about; now and then he leaps
+      onto a window top that has room, or down from one. His paws do not slide while he walks.
+- [ ] Drag the window he is on slowly: he rides along. Fling it: he is thrown off and lands below.
+- [ ] Close (⌘W) or minimise the window he is on: he drops and lands on the window below or the ground.
+- [ ] Click a window to bring it to the front while he is on it: within about two seconds he hops off it.
+- [ ] A window moved over the spot he stands on: he drops.
+- [ ] Type steadily for two minutes or so: he settles down and goes to sleep (not on the front window).
+      Stop touching the Mac for 20 seconds: he wakes.
+- [ ] Move the pointer slowly near him: his head follows it. Keep it behind him: he turns round.
+      Flick it fast just in front of him: he crouches and pounces at it.
+- [ ] Click him: he laughs. Click him asleep: he wakes and sits.
+- [ ] Clicks on him still reach the window under him (he never takes the click).
+- [ ] Snow on the ground: he stands on top of the drift, not inside it.
+- [ ] Send the fox (the scarf run): the companion fades out while the scarf fox visits and comes back after.
+- [ ] Behind windows mode: he stays on the ground and the Dock.
+- [ ] Turn "Fox companion" off: he goes at once. On again: he fades in, sitting on the ground.
+- [ ] Two displays: he can be on either; nothing doubles where the screens meet.
+- [ ] Activity Monitor: SkyDrift's CPU with the fox walking is within a point or so of the fox turned off.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash
@@ -421,7 +444,7 @@ SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=… scripts/release
 
 - [ ] The DMG opens on another Mac with no Gatekeeper warning.
 
-## 12o. Closing windows, rain splashes and the campfire (1.3.2)
+## 12o. Closing windows, rain splashes and the campfire (1.4)
 
 - [ ] Let snow settle on a window, then close it (⌘W): the snow drops off where the top edge was and
       lands on the window below or the drift. It does not just vanish.

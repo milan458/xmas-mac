@@ -62,6 +62,8 @@ struct ToyGallery: View {
                            "Hold Shift and move over snow.", isOn: $settings.snowblowerEnabled)
                     toggle("Pointer in the snow", picture: nil, symbol: "hand.draw",
                            "A quick pointer parts the falling snow; a resting one melts the drift.", isOn: $settings.cursorPlay)
+                    toggle("Fox companion", picture: "fox_companion", symbol: "pawprint",
+                           "Lives on your desktop and window tops. Click him.", isOn: $settings.foxCompanion)
                     toggle("The fox visits", picture: "fox_smug", symbol: "hare",
                            "Now and then, for a snowman's scarf.", isOn: $settings.foxEnabled)
                     toggle("Icicles while you're away", picture: "icicles_1", symbol: "drop",
