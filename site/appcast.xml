@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.4.1</title>
+      <pubDate>Fri, 18 Dec 2026 08:43:16 GMT</pubDate>
+      <sparkle:version>22</sparkle:version>
+      <sparkle:shortVersionString>1.4.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.4.1</h2><ul><li>Pick the fox up and throw him: he dangles by the scruff while you hold him, flies when you let go and shakes himself off when he lands.</li><li>Stroke him with the pointer and he closes his eyes and wags. Come back after a while away and he trots over to say hello.</li><li>He has a mood for every season: paw prints and dives into the snow, naps by the campfire, chasing butterflies and falling leaves, diving into leaf piles and carrying a leaf up to a window.</li><li>He stretches, yawns, sniffs about, shakes off the rain and jumps at thunder.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.4.1.dmg" length="48227421" type="application/octet-stream" sparkle:edSignature="dTBeEDdY6k9Z+R/yVaFtIwC3mGzvvvYc56yHcG5cZmMPE5nnAsXLSX0ZMWQ1M8TUiIiabxf38AbS0dKX4UuRAg=="/>
+    </item>
+    <item>
       <title>Version 1.4.0</title>
       <pubDate>Fri, 18 Dec 2026 05:04:54 GMT</pubDate>
       <sparkle:version>21</sparkle:version>
