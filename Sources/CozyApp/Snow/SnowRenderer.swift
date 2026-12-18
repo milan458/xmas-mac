@@ -285,12 +285,20 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
             sprites.add(SpriteInstance(center: SIMD2(x - size.x * 0.31, y + size.y * 0.96 + bounce), size: SIMD2(repeating: 46),
                                        mode: .glow, color: SIMD4(1, 0.62, 0.1, 0.9 * flash)))
         }
-        guard !toys.drawables.isEmpty else { return }
+        guard !toys.drawables.isEmpty else {
+            appendOrnaments(toys: toys, screen: screen, now: now)
+            return
+        }
         let library = pipeline.textures
         var textures = ToySprites.Textures()
         for toy in toys.drawables {
             switch toy.kind {
-            case .tree: textures.tree = library.texture(named: "tree")
+            case .tree:
+                textures.tree = library.texture(named: "tree")
+                if toy.felled != 0 {
+                    textures.felled = library.texture(named: "tree2_felled")
+                    textures.stump = library.texture(named: "tree2_stump")
+                }
             case .gift: textures.gift = library.texture(named: "gift")
             case .campfire:
                 textures.logs = library.texture(named: "campfire_logs")
@@ -309,6 +317,43 @@ final class SnowRenderer: NSObject, MTKViewDelegate {
                 }
             }
             ToySprites.append(toy, base: base, time: now, bulbs: toys.bulbs, textures: textures, into: sprites)
+        }
+        appendOrnaments(toys: toys, screen: screen, now: now)
+    }
+
+    /// The ornaments: on the tree they move with it (and its sway); anywhere else they hang where
+    /// they were put. The one under the pointer glows.
+    private func appendOrnaments(toys: ToySystem, screen: CGRect, now: CFTimeInterval) {
+        guard !toys.ornaments.isEmpty else { return }
+        let library = pipeline.textures
+        let origin = SIMD2(Float(screen.minX), Float(screen.minY))
+        var tree: (base: SIMD2<Float>, size: SIMD2<Float>, tilt: Float, alpha: Float)?
+        if let t = toys.drawables.first(where: { $0.kind == .tree }), t.felled == 0 {
+            var base = SIMD2(Float(t.base.x), Float(t.base.y)) - origin
+            if t.velocity != .zero {
+                let age = now - t.timestamp
+                if age < SnowRenderer.maxExtrapolation { base += t.velocity * Float(age + SnowRenderer.displayLead) }
+            }
+            tree = (base, SIMD2(Float(t.size.x), Float(t.size.y)), Float(t.tilt) + ToySprites.treeSway(time: now, tilt: t.tilt),
+                    Float(t.alpha))
+        }
+        for o in toys.ornaments.ornaments {
+            guard let texture = library.texture(named: o.kind.file) else { continue }
+            let hook: SIMD2<Float>, alpha: Float, tilt: Float
+            if o.onTree {
+                guard let tree else { continue }
+                hook = ToySprites.treePoint(SIMD2(Float(o.hook.x), Float(o.hook.y)), base: tree.base, size: tree.size, tilt: tree.tilt)
+                alpha = tree.alpha
+                tilt = tree.tilt
+            } else {
+                hook = SIMD2(Float(o.hook.x), Float(o.hook.y)) - origin
+                alpha = 1
+                tilt = 0
+            }
+            guard hook.x > -80, hook.x < Float(screen.width) + 80, hook.y > -80, hook.y < Float(screen.height) + 80 else { continue }
+            ToySprites.appendOrnament(o, hook: hook, scale: Float(toys.ornamentScale(o)), standTilt: tilt, alpha: alpha,
+                                      glow: o.id == toys.hoveredOrnament || o.id == toys.heldOrnament,
+                                      texture: texture, into: sprites)
         }
     }
 

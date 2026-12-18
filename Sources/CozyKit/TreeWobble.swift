@@ -47,6 +47,12 @@ public struct TreeWobble: Sendable, Equatable {
         state = .standing
     }
 
+    /// A knock that rocks it while it stands (an axe, a tug), in radians a second.
+    public mutating func nudge(_ spin: Double) {
+        guard state == .standing else { return }
+        self.spin += spin
+    }
+
     /// The window under it was shaken; `velocity` is how it was moving at the end of the shake. A
     /// standing tree falls over, away from the way the window went; one already down is thrown off.
     public mutating func shaken(velocity: SIMD2<Double>, base: SIMD2<Double>, now: Double) {

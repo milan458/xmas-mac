@@ -164,28 +164,30 @@ from the owner's eight coloured sheets (`docs/prototypes/fox-cartoon-src/skins`,
 
 `ProceduralArt.bulb` and `ProceduralArt.plough` stay as fallbacks if a picture is missing.
 
-## Planned: ninth batch, the tree raid (not made yet, waiting on the owner)
+## Ninth batch: the tree raid (made 18 Dec 2026, 848 credits)
 
 For the owner's request of 18 Dec 2026: a better tree to decorate, ornaments that can go on the tree or anywhere
 on the screen, a yeti who breaks snowmen and chops the tree, and a tree thief whom two snowmen drive off. The
-thief cannot be the Grinch (Dr. Seuss's character): it is an original character instead (the raccoon bandit
-below, unless the owner picks another). Four sheets, Seedream 5.5, 2K 16:9, about 164 credits each (656 in all,
-plus 15 for each background removal), or the owner runs the same prompts in Gemini, as for the fox.
+thief cannot be the Grinch (Dr. Seuss's character): it is an original raccoon bandit. The owner picked Yeti C
+and Thief A from the direction sheets below ("yeti c, thief A").
 
-Every sheet: "one sheet, the same character drawn identically in every pose, side on facing right, evenly
-spaced with clear empty space between poses, plain white background, soft light from the upper left, no
-ground, no shadows, no text, no labels."
+Four Seedream 5.5 sheets, 2K 16:9, transparent background: the yeti and the raccoon at 212 credits each (with
+the picked direction as the reference picture), the tree and the ornaments at 212 each as well (848 in all).
+They were cut apart by their transparent gaps (`docs/prototypes/raid-src/cut.py`) and scaled for the app by
+`docs/prototypes/raid-src/make_app_assets.py`, which also writes `Resources/Toys/raid_sprites.json` (each
+picture's size and the point it stands or hangs from). Contact sheet: `docs/prototypes/raid-directions/raid_pieces.jpg`.
 
-| Sheet | Files | Prompt |
-|---|---|---|
-| Tree in parts | `tree2_{tier1,tier2,tier3,trunk,stand}.png`, `tree2_felled.png`, `tree2_stump.png` | a small full Nordmann fir with NO decorations and NO lights, drawn as separate pieces side by side: the top tier with its tip, the middle tier, the bottom tier, the bare trunk, a dark wooden cross stand; then the same whole tree lying on its side, felled, and the cut stump left on the stand with a pale fresh cut and a few chips. Fresh snow on the upper surfaces of the branches |
-| Ornaments | `orn_{bauble_red,bauble_gold,bauble_blue,star,bell,candycane,pinecone,gingerbread,bird,icicle,snowflake,heart}.png` | twelve separate Christmas tree ornaments, each hanging from a short loop of thread: red glass bauble, gold glass bauble, blue glass bauble with a white stripe, five-point brass star (for the top), small brass bell, striped candy cane, pine cone with a red ribbon, iced gingerbread star, felt robin, clear glass icicle, white wooden snowflake, red felt heart |
-| Yeti | `yeti_{walk1,walk2,windup,throw,axe_up,axe_down}.png` | an original friendly-grumpy yeti, stocky and shaggy, frost-white fur with pale blue tips, slate-grey face and hands, two small tusks, bushy brows, carrying a long-handled woodcutter's axe with a red head: two walking steps, winding up to throw a snowball (snowball in his raised hand), the throw, the axe raised over his shoulder, the axe swung down level |
-| Tree thief | `thief_{tiptoe1,tiptoe2,grab,carry,hit,flee}.png` | an original raccoon bandit, plump, grey with a black eye mask and a ringed tail, a too-small green woolly hat and an empty burlap sack: two tiptoe steps sneaking, reaching up and grabbing a tree trunk with both paws, hurrying off with a small fir tree over his shoulder, flinching with a snowball bursting on his head, running away with no tree, sack flapping |
+| Sheet | Files in `Sources/CozyApp/Resources/Toys` |
+|---|---|
+| Yeti (C: small, round, cream, blue scarf, hatchet) | `yeti_{walk1,walk2,windup,throw,axe_up,chop,smug,startled}.png` (the chop pose came with a stump drawn in, erased) |
+| Raccoon bandit (A: green woolly hat) | `thief_{tiptoe1,tiptoe2,tug,carry1,carry2,hit,flee1,flee2}.png` (the carry poses have a sack; the app draws the real tree over his shoulder) |
+| Cartoon tree | `tree.png` (replaces the old tree, 498x720, undecorated), `tree2_felled.png`, `tree2_stump.png` |
+| Ornaments | `orn_{bauble_red,bauble_gold,bauble_blue,bauble_green,star,bell,candycane,pinecone,gingerbread,robin,icicle,snowflake,heart,present}.png` |
 
-In the app: the tree's tiers sway a little each (wind and the window's motion), the ornaments hang from the
-tree's branches or from any edge (window tops, the Dock, the menu bar) and swing; the felled tree and stump
-come in when the yeti's third swing lands. The yeti's poof as he vanishes and the snowballs are drawn in code.
+In the app: the whole tree sways a little (it is one picture, not tiers); the ornaments hang straight down from
+their loops, on the tree or wherever they are dropped, and swing when the tree is knocked; the star stands on the
+tip. The old tree's bulb glows (`tree_bulbs.json`) are gone with it. The yeti's puff, the wood chips and the
+snowballs are drawn in code.
 
 ### Direction sheets for the yeti and the thief (982 credits, owner: "its alright to use credits", 18 Dec 2026)
 
@@ -194,4 +196,4 @@ Six Seedream 5.5 sheets (2K 16:9, 164 credits each), one design each, four poses
 Yeti A: grumpy, frost-white, red axe, fox-style cartoon. Yeti B: lanky, horned, grey-blue, 3D storybook.
 Yeti C: small, round, cheeky, cream with a blue scarf, cartoon. Thief A: raccoon bandit, cartoon. Thief B:
 bramble goblin in a hooded cloak, 3D storybook. Thief C: magpie burglar in a striped jumper, cartoon.
-The owner picks one of each; the full pose sheets for the app come from the pick.
+The owner picked Yeti C and Thief A; the ninth batch above came from them.

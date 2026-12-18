@@ -37,8 +37,20 @@ struct ToyGallery: View {
                     action(.previewIcicles, "Grow icicles", picture: "icicles_2", symbol: "drop",
                            "Fully grown for half a minute, then they drip and melt.")
                 }
+                section("The tree", "Dress it, or let someone come for it.") {
+                    action(.decorateTree, "Decorate the tree", picture: "orn_star", symbol: "star",
+                           "Every ornament on the tree, the star on top. Drag them off and about.")
+                    action(.ornamentBox, "Box of ornaments", picture: "orn_bauble_red", symbol: "shippingbox",
+                           "One of each along the bottom: hang them on the tree or anywhere.")
+                    action(.clearOrnaments, "Put them away", picture: nil, symbol: "archivebox",
+                           "Takes every ornament off the tree and the desktop.")
+                    action(.yeti, "Yeti", picture: "yeti_smug", symbol: "figure.walk",
+                           "Hates snowmen and trees: two snowballs a snowman, three swings of the axe.")
+                    action(.treeThief, "Tree thief", picture: "thief_carry1", symbol: "hand.raised",
+                           "A raccoon makes off with the tree. Two snowmen pop up to see him off.")
+                }
                 section("On your desktop", "Stay until you turn them off.") {
-                    toggle("Christmas tree", picture: "tree", symbol: "tree", "A decorated tree on your desktop.", isOn: $settings.showTree)
+                    toggle("Christmas tree", picture: "tree", symbol: "tree", "Sways a little. Shake its window and it topples.", isOn: $settings.showTree)
                     toggle("Gift", picture: "gift", symbol: "gift", "A present on your desktop, to open.", isOn: $settings.showGift)
                     toggle("Campfire", picture: "campfire_logs", symbol: "flame", "A log fire that crackles (with Sound on).",
                            isOn: $settings.showCampfire)

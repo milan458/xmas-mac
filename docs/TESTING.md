@@ -512,10 +512,33 @@ Settings > Toys > Tree, on a window with room above it:
 - [ ] Drag the window about and stop it sharply: the tree rocks the other way and settles upright. It never
       falls from an ordinary drag.
 - [ ] Hold the window and shake it from side to side: the tree topples over, away from the way the window last
-      moved, and lies on the window top, riding along with it. Its bulbs go over with it.
+      moved, and lies on the window top, riding along with it. Its ornaments go over with it.
 - [ ] Shake again while it is down: it is thrown off, spinning, and lands on the window or the drift below.
 - [ ] About six seconds after it fell, it fades out and stands up again in its place.
 - [ ] A window moving on its own (Spaces sliding, Mission Control) does not knock it over.
+
+## 12t. The new tree, ornaments, the yeti and the raccoon (after 1.5.5)
+
+Toys page > The tree:
+- [ ] Turn the tree on: the new cartoon tree, undecorated, swaying very slightly. On a window it rides along.
+- [ ] Decorate the tree: every ornament hangs on it and the star stands on the tip. They swing when the tree is
+      knocked and lean with it when it topples.
+- [ ] Drag an ornament off the tree and drop it on the desktop, a window top or the Dock: it stays there, hanging.
+      Drop it back on the tree's branches and it hangs there again; the star snaps to the tip when dropped near it.
+- [ ] Box of ornaments: one of each not already out appears in a row along the bottom of the main screen.
+- [ ] Put them away: every ornament goes. Quit and reopen: the ornaments are where you left them.
+- [ ] Passing the pointer over an ornament does nothing; only a click picks it up. Clicks elsewhere go to the
+      windows underneath.
+- [ ] Yeti, with two snowmen out: he walks in (or pops up on the tree's window), throws at the nearer snowman,
+      misses over its head, then hits it and it breaks into snow. The same for the next. Then he chops the tree:
+      chips fly, the tree rocks, and on the third swing it falls the way he faces, leaving the stump; its
+      ornaments drop to the ground. He looks pleased for a moment and vanishes in a puff. About eight seconds
+      later the tree fades back in standing.
+- [ ] Yeti with no snowmen: he goes straight for the tree. Press Yeti again while he is there: he goes at once.
+- [ ] Tree thief: the raccoon tiptoes in, tugs at the tree (it rocks) and makes off with it over his shoulder.
+      Two snowmen pop up, one ahead and one behind, and take turns throwing at him. After two hits he drops it
+      (it fades back in its place) and runs off the screen. Your own Control-flick snowballs count as hits too.
+- [ ] On a window, the raccoon carries the tree to the window's end and drops down with it.
 
 ## 13. Release (step 13), only once you have a Developer ID
 

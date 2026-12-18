@@ -429,6 +429,13 @@ struct ToySettings: View {
                 HStack {
                     Button("Send the fox") { AppActions.shared.perform(.sendFox) }
                     Button("Call Santa") { AppActions.shared.perform(.callSanta) }
+                    Button("Yeti") { AppActions.shared.perform(.yeti) }
+                    Button("Tree thief") { AppActions.shared.perform(.treeThief) }
+                }
+                HStack {
+                    Button("Decorate the tree") { AppActions.shared.perform(.decorateTree) }
+                    Button("Box of ornaments") { AppActions.shared.perform(.ornamentBox) }
+                    Button("Put ornaments away") { AppActions.shared.perform(.clearOrnaments) }
                 }
             }
             Section("Toys") {

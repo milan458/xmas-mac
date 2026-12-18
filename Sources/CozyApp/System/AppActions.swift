@@ -31,6 +31,14 @@ enum AppAction {
     case foxNap
     case foxWake
     case foxFind
+    /// The tree's visitors: the yeti (breaks the snowmen, chops the tree down) and the raccoon (makes
+    /// off with the tree until two snowmen see him off).
+    case yeti
+    case treeThief
+    /// Ornaments: put one of each out to drag about, hang them all on the tree, or put them away.
+    case ornamentBox
+    case decorateTree
+    case clearOrnaments
 }
 
 /// The panel calls `perform`; the overlay manager handles it and reports which actions are

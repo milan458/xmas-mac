@@ -365,6 +365,19 @@ final class OverlayManager {
             case .foxWake: companion.wake()
             default: companion.findAgain()
             }
+        case .yeti, .treeThief, .ornamentBox, .decorateTree:
+            // They all want the tree out.
+            if !settings.showTree {
+                settings.showTree = true
+                applyConfig()
+            }
+            switch action {
+            case .yeti: play.sendYeti()
+            case .treeThief: play.sendTreeThief()
+            case .ornamentBox: toys.openOrnamentBox()
+            default: toys.decorateTree()
+            }
+        case .clearOrnaments: toys.clearOrnaments()
         }
         refreshRunning()
     }
@@ -407,6 +420,8 @@ final class OverlayManager {
         if play.isFighting { running.insert(.snowballFight) }
         if play.santaOnRope { running.insert(.callSanta) }
         if play.foxVisiting { running.insert(.sendFox) }
+        if play.yetiVisiting { running.insert(.yeti) }
+        if play.thiefVisiting { running.insert(.treeThief) }
         switch effects.effect {
         case .bury?:
             if effects.cancelledAt == nil { running.insert(.bury) }

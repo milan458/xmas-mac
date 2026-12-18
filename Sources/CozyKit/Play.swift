@@ -14,6 +14,8 @@ public struct Projectile: Equatable {
         case pointer
         /// Thrown by the snowman whose bottom ball has this id.
         case snowman(Int)
+        /// Thrown by a visitor (the yeti).
+        case visitor
     }
 
     public var position: SIMD2<Double>

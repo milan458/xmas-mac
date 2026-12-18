@@ -1,0 +1,332 @@
+{
+ "yeti_walk1": {
+  "size": [
+   305,
+   330
+  ],
+  "anchor": [
+   0.5393,
+   0.0
+  ]
+ },
+ "yeti_walk2": {
+  "size": [
+   266,
+   327
+  ],
+  "anchor": [
+   0.5019,
+   0.0
+  ]
+ },
+ "yeti_windup": {
+  "size": [
+   285,
+   331
+  ],
+  "anchor": [
+   0.6,
+   0.0
+  ]
+ },
+ "yeti_throw": {
+  "size": [
+   398,
+   322
+  ],
+  "anchor": [
+   0.3719,
+   0.0
+  ]
+ },
+ "yeti_axe_up": {
+  "size": [
+   239,
+   391
+  ],
+  "anchor": [
+   0.5146,
+   0.0
+  ]
+ },
+ "yeti_chop": {
+  "size": [
+   416,
+   316
+  ],
+  "anchor": [
+   0.3762,
+   0.0
+  ]
+ },
+ "yeti_smug": {
+  "size": [
+   313,
+   344
+  ],
+  "anchor": [
+   0.5096,
+   0.0
+  ]
+ },
+ "yeti_startled": {
+  "size": [
+   368,
+   353
+  ],
+  "anchor": [
+   0.5095,
+   0.0
+  ]
+ },
+ "thief_tiptoe1": {
+  "size": [
+   306,
+   300
+  ],
+  "anchor": [
+   0.5,
+   0.0
+  ]
+ },
+ "thief_tiptoe2": {
+  "size": [
+   294,
+   295
+  ],
+  "anchor": [
+   0.5255,
+   0.0
+  ]
+ },
+ "thief_tug": {
+  "size": [
+   270,
+   280
+  ],
+  "anchor": [
+   0.5463,
+   0.0
+  ]
+ },
+ "thief_carry1": {
+  "size": [
+   329,
+   277
+  ],
+  "anchor": [
+   0.5015,
+   0.0
+  ]
+ },
+ "thief_carry2": {
+  "size": [
+   331,
+   288
+  ],
+  "anchor": [
+   0.506,
+   0.0
+  ]
+ },
+ "thief_hit": {
+  "size": [
+   258,
+   318
+  ],
+  "anchor": [
+   0.4593,
+   0.0
+  ]
+ },
+ "thief_flee1": {
+  "size": [
+   337,
+   280
+  ],
+  "anchor": [
+   0.503,
+   0.0
+  ]
+ },
+ "thief_flee2": {
+  "size": [
+   338,
+   265
+  ],
+  "anchor": [
+   0.466,
+   0.0
+  ]
+ },
+ "tree2_felled": {
+  "size": [
+   1068,
+   510
+  ],
+  "anchor": [
+   0.4738,
+   0.0
+  ]
+ },
+ "tree2_stump": {
+  "size": [
+   511,
+   288
+  ],
+  "anchor": [
+   0.319,
+   0.0
+  ]
+ },
+ "orn_bauble_red": {
+  "size": [
+   69,
+   128
+  ],
+  "anchor": [
+   0.4855,
+   1.0
+  ]
+ },
+ "orn_bauble_gold": {
+  "size": [
+   68,
+   128
+  ],
+  "anchor": [
+   0.4853,
+   1.0
+  ]
+ },
+ "orn_bauble_blue": {
+  "size": [
+   68,
+   127
+  ],
+  "anchor": [
+   0.4926,
+   1.0
+  ]
+ },
+ "orn_bauble_green": {
+  "size": [
+   67,
+   125
+  ],
+  "anchor": [
+   0.4925,
+   1.0
+  ]
+ },
+ "orn_star": {
+  "size": [
+   86,
+   123
+  ],
+  "anchor": [
+   0.5,
+   0.0
+  ]
+ },
+ "orn_bell": {
+  "size": [
+   64,
+   131
+  ],
+  "anchor": [
+   0.5,
+   1.0
+  ]
+ },
+ "orn_candycane": {
+  "size": [
+   52,
+   135
+  ],
+  "anchor": [
+   0.5288,
+   1.0
+  ]
+ },
+ "orn_pinecone": {
+  "size": [
+   74,
+   106
+  ],
+  "anchor": [
+   0.5,
+   1.0
+  ]
+ },
+ "orn_gingerbread": {
+  "size": [
+   78,
+   101
+  ],
+  "anchor": [
+   0.5064,
+   1.0
+  ]
+ },
+ "orn_robin": {
+  "size": [
+   81,
+   100
+  ],
+  "anchor": [
+   0.4012,
+   1.0
+  ]
+ },
+ "orn_icicle": {
+  "size": [
+   40,
+   118
+  ],
+  "anchor": [
+   0.465,
+   1.0
+  ]
+ },
+ "orn_snowflake": {
+  "size": [
+   82,
+   115
+  ],
+  "anchor": [
+   0.5,
+   1.0
+  ]
+ },
+ "orn_heart": {
+  "size": [
+   89,
+   104
+  ],
+  "anchor": [
+   0.5124,
+   1.0
+  ]
+ },
+ "orn_present": {
+  "size": [
+   72,
+   100
+  ],
+  "anchor": [
+   0.5194,
+   1.0
+  ]
+ },
+ "tree": {
+  "size": [
+   498,
+   720
+  ],
+  "anchor": [
+   0.502,
+   0.0
+  ]
+ }
+}

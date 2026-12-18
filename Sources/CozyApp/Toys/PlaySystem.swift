@@ -108,6 +108,37 @@ final class PlaySystem {
     /// Whose turn it is and how many hits each snowman has taken.
     private var fight: SnowballFight?
 
+    // The yeti and the raccoon (docs/COMPANION.md has the tree visits).
+    private enum VisitKind { case yeti, thief }
+    /// Asked for while the tree was still coming out: starts when it stands, or soon anyway.
+    private var pendingVisit: VisitKind?
+    private var pendingUntil: CFTimeInterval = 0
+    /// Where a visitor's feet are, and how far he has walked (for the step pictures).
+    private struct Body {
+        var x: Double
+        var y: Double
+        var fall = 0.0
+        var stride = 0.0
+        var pose: String?
+        var poseUntil: CFTimeInterval = 0
+    }
+    private var yeti: YetiRaid?
+    private var yetiBody = Body(x: 0, y: 0)
+    /// Snowmen the yeti's next ball will break when it lands.
+    private var yetiBreaks: Set<Int> = []
+    private var thief: ThiefRaid?
+    private var thiefBody = Body(x: 0, y: 0)
+    private var thiefTreeX = 0.0
+    private var thiefTreeHeight = 170.0
+    private var thiefSince: CFTimeInterval = 0
+    /// The two snowmen who came to see him off (bottom ball ids), and when the next throws.
+    private var helpers: [Int] = []
+    private var nextHelperThrow: CFTimeInterval = 0
+    private var helperTurn = 0
+    /// Points tall per picture pixel.
+    static let yetiScale = 100.0 / 330
+    static let thiefScale = 66.0 / 300
+
     // Away: icicles.
     private var icicleGrowth = 0.0
     private var idleSeconds = 0.0
@@ -149,6 +180,8 @@ final class PlaySystem {
     }
 
     var isFighting: Bool { fightUntil != nil }
+    var yetiVisiting: Bool { yeti != nil || pendingVisit == .yeti }
+    var thiefVisiting: Bool { thief != nil || pendingVisit == .thief }
     var santaOnRope: Bool { ropeVisit != nil }
     var foxVisiting: Bool { fox != nil }
 
@@ -286,6 +319,7 @@ final class PlaySystem {
         stepDrive(dt: dt, now: now)
         stepGingerbread(dt: dt)
         stepFight(now: now)
+        stepVisits(dt: dt, now: now)
         stepRink(dt: dt)
         stepRope(dt: dt, now: now)
         if !bits.isEmpty {
@@ -352,6 +386,16 @@ final class PlaySystem {
                     continue
                 }
             }
+            // The raccoon: the snowmen's balls and yours.
+            if p.owner != .visitor, var run = thief, let rect = thiefRect(),
+               Throwing.hits(p, minX: rect.minX, minY: rect.minY, width: rect.width, height: rect.height) {
+                burst(at: p.position, count: 18)
+                thiefBody.pose = "thief_hit"
+                thiefBody.poseUntil = now + 0.5
+                if run.hit() == [.droppedTree] { toys.returnTree() }
+                thief = run
+                continue
+            }
             // The gingerbread man ducks: a hit makes him jump, not stop.
             // Snowmen: a thrown ball bursts on any snowman but the one that threw it.
             var hitSnowman: Stack?
@@ -368,7 +412,12 @@ final class PlaySystem {
             }
             if let stack = hitSnowman {
                 burst(at: p.position, count: 14)
-                snowmanHit(stack)
+                if p.owner == .visitor {
+                    // The yeti's second ball breaks it.
+                    if yetiBreaks.remove(stack.bottom.id) != nil { toys.breakSnowman(stack.bottom.id) }
+                } else {
+                    snowmanHit(stack)
+                }
                 continue
             }
             // Window tops, the Dock and the drift.
@@ -645,6 +694,246 @@ final class PlaySystem {
         }
     }
 
+    // MARK: The yeti and the raccoon
+
+    /// The yeti comes: he breaks each snowman (missing once first) and fells the tree, then vanishes.
+    func sendYeti() {
+        // Pressed again while he's here: he goes at once.
+        if yeti != nil {
+            burst(at: SIMD2(yetiBody.x, yetiBody.y + 50), count: 40, speed: 80...300)
+            yeti = nil
+            yetiBreaks = []
+            onRunningChange?()
+            return
+        }
+        guard pendingVisit == nil else { return }
+        pendingVisit = .yeti
+        pendingUntil = CACurrentMediaTime() + 2.5
+        onRunningChange?()
+    }
+
+    /// The raccoon comes for the tree; two snowmen chase him off.
+    func sendTreeThief() {
+        if let raid = thief {
+            if raid.hasTree { toys.returnTree() }
+            burst(at: SIMD2(thiefBody.x, thiefBody.y + 30), count: 30, speed: 80...260)
+            thief = nil
+            onRunningChange?()
+            return
+        }
+        guard pendingVisit == nil else { return }
+        pendingVisit = .thief
+        pendingUntil = CACurrentMediaTime() + 2.5
+        onRunningChange?()
+    }
+
+    /// Where a visitor sets off from: the edge of the screen nearer the tree on the ground, or the far end
+    /// of the tree's window, where he pops up.
+    private func entrance(for spot: (base: SIMD2<Double>, height: Double, host: CGWindowID?)?) -> (x: Double, y: Double, popsUp: Bool)? {
+        if let spot, let id = spot.host, let window = snapshot.windows.first(where: { $0.id == id }) {
+            let frame = window.frame
+            let left = spot.base.x - Double(frame.minX), right = Double(frame.maxX) - spot.base.x
+            return (left > right ? Double(frame.minX) + 40 : Double(frame.maxX) - 40, spot.base.y, true)
+        }
+        guard let screen = (spot.flatMap { s in screens.first { Double($0.frame.minX) <= s.base.x && s.base.x < Double($0.frame.maxX) } }
+                            ?? screens.first)?.frame else { return nil }
+        let target = spot?.base.x ?? Double(screen.midX)
+        let x = target < Double(screen.midX) ? Double(screen.minX) - 60 : Double(screen.maxX) + 60
+        return (x, groundTop(at: min(max(x, Double(screen.minX) + 1), Double(screen.maxX) - 1)), false)
+    }
+
+    private func stepVisits(dt: Double, now: CFTimeInterval) {
+        if let kind = pendingVisit, toys.treeSpot != nil || now > pendingUntil {
+            pendingVisit = nil
+            let spot = toys.treeSpot
+            if let start = entrance(for: spot) {
+                switch kind {
+                case .yeti:
+                    yeti = YetiRaid(x: start.x)
+                    yetiBody = Body(x: start.x, y: start.y)
+                    yetiBreaks = []
+                    if start.popsUp { burst(at: SIMD2(start.x, start.y + 40), count: 30, speed: 80...260) }
+                case .thief:
+                    if let spot, let screen = screens.first(where: { Double($0.frame.minX) <= spot.base.x && spot.base.x < Double($0.frame.maxX) })?.frame {
+                        thief = ThiefRaid(x: start.x, screenMinX: Double(screen.minX), screenMaxX: Double(screen.maxX))
+                        thiefBody = Body(x: start.x, y: start.y)
+                        thiefTreeX = spot.base.x
+                        thiefTreeHeight = spot.height
+                        thiefSince = now
+                        helpers = []
+                        if start.popsUp { burst(at: SIMD2(start.x, start.y + 30), count: 24, speed: 80...240) }
+                    }
+                }
+            }
+            onRunningChange?()
+        }
+        stepYeti(dt: dt, now: now)
+        stepThief(dt: dt, now: now)
+    }
+
+    /// Keeps a visitor's feet on whatever is under him; off the end of a window he drops.
+    private func settle(_ body: inout Body, dt: Double) {
+        let top = toys.floorTop(x: body.x, below: body.y + 30)
+        if top < body.y - 1 {
+            body.fall -= 1600 * dt
+            body.y = max(top, body.y + body.fall * dt)
+        } else {
+            body.y = top
+            body.fall = 0
+        }
+    }
+
+    private func stepYeti(dt: Double, now: CFTimeInterval) {
+        guard var raid = yeti else { return }
+        let snowmen = standingSnowmen().filter { !yetiBreaks.contains($0.bottom.id) }
+        var treeX: Double?
+        if let spot = toys.treeSpot, abs(spot.base.y - yetiBody.y) < 30 { treeX = spot.base.x }
+        let before = raid.x
+        let events = raid.step(dt: dt, now: now, snowmen: snowmen.map { (id: $0.bottom.id, x: $0.bottom.position.x) }, treeX: treeX)
+        yetiBody.x = raid.x
+        yetiBody.stride += abs(raid.x - before)
+        settle(&yetiBody, dt: dt)
+        let facing = raid.facing
+        for event in events {
+            switch event {
+            case .throwAt(let id, let hits):
+                guard let stack = snowmen.first(where: { $0.bottom.id == id }) else { break }
+                let hand = SIMD2(yetiBody.x + facing * 26, yetiBody.y + 84)
+                // The first sails over its head; the second goes home.
+                let target = hits ? stack.middle.position
+                    : stack.head.position + SIMD2(facing * stack.head.radius * 2, stack.head.radius * 2.5 + 34)
+                let d = target - hand
+                let time = min(1.3, max(0.55, 0.5 + (d.x * d.x + d.y * d.y).squareRoot() / 1300))
+                projectiles.append(Projectile(position: hand, velocity: Throwing.aim(from: hand, to: target, time: time),
+                                              radius: 7, owner: .visitor))
+                if hits { yetiBreaks.insert(id) }
+                yetiBody.pose = "yeti_throw"
+                yetiBody.poseUntil = now + 0.35
+            case .chop(_, let fells):
+                yetiBody.pose = "yeti_chop"
+                yetiBody.poseUntil = now + 0.3
+                if let spot = toys.treeSpot {
+                    let cut = SIMD2(spot.base.x - facing * 8, spot.base.y + spot.height * 0.08)
+                    burst(at: cut, count: 10, colour: SIMD4(0.62, 0.42, 0.22, 1), speed: 60...200)
+                    burst(at: cut + SIMD2(0, spot.height * 0.5), count: 8, speed: 40...140)
+                    toys.knockTree(facing * 1.6)
+                }
+                if fells { toys.fellTree(direction: facing) }
+            case .vanish:
+                let middle = SIMD2(yetiBody.x, yetiBody.y + 50)
+                burst(at: middle, count: 44, speed: 80...300)
+                burst(at: middle, count: 14, colour: SIMD4(0.75, 0.88, 1, 1), speed: 60...220, glow: true)
+            }
+        }
+        yeti = raid.isGone ? nil : raid
+        if raid.isGone {
+            yetiBreaks = []
+            onRunningChange?()
+        }
+    }
+
+    private func stepThief(dt: Double, now: CFTimeInterval) {
+        guard var raid = thief else { return }
+        let before = raid.x
+        let events = raid.step(dt: dt, now: now, treeX: thiefTreeX)
+        thiefBody.x = raid.x
+        thiefBody.stride += abs(raid.x - before)
+        settle(&thiefBody, dt: dt)
+        for event in events {
+            switch event {
+            case .grabbed:
+                // Two snowmen pop up, one ahead of him and one by the tree's place.
+                let screen = screens.first { Double($0.frame.minX) <= raid.x && raid.x < Double($0.frame.maxX) }?.frame
+                    ?? screens.first?.frame ?? .zero
+                let ahead = min(max(raid.x + raid.facing * 260, Double(screen.minX) + 60), Double(screen.maxX) - 60)
+                let behind = min(max(thiefTreeX - raid.facing * 150, Double(screen.minX) + 60), Double(screen.maxX) - 60)
+                helpers = [ahead, behind].map { x in
+                    burst(at: SIMD2(x, thiefBody.y + 60), count: 16, colour: SIMD4(1, 0.9, 0.55, 1), speed: 60...200, glow: true)
+                    return toys.buildSnowman(atX: x, above: thiefBody.y + 20, size: 0.75)
+                }
+                nextHelperThrow = now + 1.4
+            case .droppedTree:
+                toys.returnTree()
+            case .gone:
+                break
+            }
+        }
+        if raid.hasTree {
+            // Over his shoulder, leaning back the way he came.
+            let tilt = -raid.facing * 1.1
+            let height = thiefTreeHeight
+            let width = height * ToySystem.treeAspect
+            let paws = SIMD2(thiefBody.x + raid.facing * 6, thiefBody.y + PlaySystem.thiefScale * 300 * 0.74)
+            let offset = ToySprites.treePoint(SIMD2(0.5, 0.03), base: .zero, size: SIMD2(Float(width), Float(height)), tilt: Float(tilt))
+            toys.carryTree(base: paws - SIMD2(Double(offset.x), Double(offset.y)), tilt: tilt)
+            // The snowmen pelt him, taking turns.
+            let standing = standingSnowmen().filter { helpers.contains($0.bottom.id) }
+            if now >= nextHelperThrow, !standing.isEmpty {
+                let stack = standing[helperTurn % standing.count]
+                helperTurn += 1
+                nextHelperThrow = now + 1.0
+                let side: Double = raid.x > stack.bottom.position.x ? 1 : -1
+                let hand = stack.middle.position + SIMD2(side * stack.middle.radius * 2, stack.middle.radius)
+                let target0 = SIMD2(raid.x, thiefBody.y + 40)
+                let d = target0 - hand
+                let time = min(1.2, max(0.5, 0.45 + (d.x * d.x + d.y * d.y).squareRoot() / 1300))
+                let target = target0 + SIMD2(raid.facing * ThiefRaid.carrySpeed * time, 0)
+                projectiles.append(Projectile(position: hand, velocity: Throwing.aim(from: hand, to: target, time: time),
+                                              radius: 6, owner: .snowman(stack.bottom.id)))
+            }
+            // If nothing gets him, he gives up the tree anyway.
+            if now - thiefSince > 30 {
+                for _ in 0..<ThiefRaid.hitsToDrop where raid.hit() == [.droppedTree] { toys.returnTree() }
+            }
+        } else if case .grabbing = raid.phase {
+            toys.knockTree(sin(now * 18) * 6 * dt)
+        }
+        thief = raid.phase == .gone ? nil : raid
+        if raid.phase == .gone { onRunningChange?() }
+    }
+
+    /// The raccoon's body, for snowballs to hit.
+    private func thiefRect() -> CGRect? {
+        guard thief != nil else { return nil }
+        let h = PlaySystem.thiefScale * 300
+        return CGRect(x: thiefBody.x - h * 0.4, y: thiefBody.y, width: h * 0.8, height: h)
+    }
+
+    private func yetiPicture(_ raid: YetiRaid, now: CFTimeInterval) -> String {
+        if now < yetiBody.poseUntil, let pose = yetiBody.pose { return pose }
+        switch raid.phase {
+        case .walking: return Int(yetiBody.stride / 24) % 2 == 0 ? "yeti_walk1" : "yeti_walk2"
+        case .throwing: return "yeti_windup"
+        case .chopping: return "yeti_axe_up"
+        case .lingering(let until): return until - now < 0.45 ? "yeti_startled" : "yeti_smug"
+        case .gone: return "yeti_smug"
+        }
+    }
+
+    private func thiefPicture(_ raid: ThiefRaid, now: CFTimeInterval) -> String {
+        if now < thiefBody.poseUntil, let pose = thiefBody.pose { return pose }
+        switch raid.phase {
+        case .sneaking: return Int(thiefBody.stride / 18) % 2 == 0 ? "thief_tiptoe1" : "thief_tiptoe2"
+        case .grabbing: return "thief_tug"
+        case .carrying: return Int(thiefBody.stride / 16) % 2 == 0 ? "thief_carry1" : "thief_carry2"
+        case .fleeing, .gone: return Int(thiefBody.stride / 30) % 2 == 0 ? "thief_flee1" : "thief_flee2"
+        }
+    }
+
+    /// One visitor's picture standing at `feet`, facing right in the art, flipped for left.
+    private func appendVisitor(_ name: String, feet: SIMD2<Float>, facing: Double, scale: Double, bob: Float,
+                               textures: TextureLibrary, into sprites: SpriteBatch) {
+        guard let texture = textures.texture(named: name) else { return }
+        let pic = RaidArt.picture(name)
+        let size = SIMD2(Float(pic.size.x * scale), Float(pic.size.y * scale))
+        let dx = Float(0.5 - pic.anchor.x) * size.x * Float(facing)
+        sprites.add(SpriteInstance(center: SIMD2(feet.x, feet.y + 2), size: SIMD2(size.x * 0.6, 8), mode: .shadow,
+                                   color: SIMD4(0, 0, 0, 0.35)))
+        var sprite = SpriteInstance(center: SIMD2(feet.x + dx, feet.y + size.y / 2 + bob), size: size, mode: .texture)
+        if facing < 0 { sprite.flipX() }
+        sprites.add(sprite, texture: texture)
+    }
+
     // MARK: Away
 
     private func stepAway(now: CFTimeInterval) {
@@ -812,6 +1101,17 @@ final class PlaySystem {
                 if run.direction < 0 { sprite.flipX() }
                 sprites.add(sprite, texture: texture)
             }
+        }
+
+        if let raid = yeti {
+            let moving = raid.phase == .walking
+            let bob: Float = moving ? Float(abs(sin(yetiBody.stride / 24 * .pi))) * 3 : 0
+            appendVisitor(yetiPicture(raid, now: now), feet: local(SIMD2(yetiBody.x, yetiBody.y)), facing: raid.facing,
+                          scale: PlaySystem.yetiScale, bob: bob, textures: textures, into: sprites)
+        }
+        if let raid = thief {
+            appendVisitor(thiefPicture(raid, now: now), feet: local(SIMD2(thiefBody.x, thiefBody.y)), facing: raid.facing,
+                          scale: PlaySystem.thiefScale, bob: 0, textures: textures, into: sprites)
         }
 
         if let d = drive, let texture = textures.texture(named: "plough") ?? ProceduralArt.plough(textures) {

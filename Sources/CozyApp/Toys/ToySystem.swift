@@ -20,6 +20,10 @@ struct ToyDrawable {
     var timestamp: CFTimeInterval
     /// How far the tree leans (radians, positive to the right): rocked by its window, or knocked over.
     var tilt: Double = 0
+    /// Felled by the yeti: the way it fell (1 to the right, -1 to the left), or 0 while it stands.
+    var felled: Double = 0
+    /// Being carried off by the raccoon (no shadow under it).
+    var carried = false
 }
 
 /// String lights along one window's top edge, in global Cocoa coordinates.
@@ -45,7 +49,7 @@ final class ToySystem {
     }
 
     // Picture proportions (width / height), from the bundled files.
-    static let treeAspect = 598.0 / 720.0
+    static let treeAspect = 498.0 / 720.0
     static let giftAspect = 264.0 / 256.0
     static let campfireAspect = 640.0 / 426.0
     static let flameAspect = 360.0 / 498.0
@@ -111,7 +115,7 @@ final class ToySystem {
 
     var isActive: Bool {
         showTree || showGift || showCampfire || showLights || showSanta || !snowballs.isEmpty || plough != nil
-            || sleigh != nil || !presents.isEmpty
+            || sleigh != nil || !presents.isEmpty || !ornaments.isEmpty
     }
 
     /// Santa's sleigh crossing the top of the main screen, left to right.
@@ -208,6 +212,30 @@ final class ToySystem {
     private var treeImpulse = SIMD2<Double>.zero
     /// It has lain long enough: fading out, to be set up again.
     private var treeFading = false
+
+    /// What a visitor is doing to the tree: the raccoon carrying it off, or the yeti having felled it.
+    enum TreeVisit {
+        case carried(base: SIMD2<Double>, tilt: Double)
+        case felled(direction: Double, since: CFTimeInterval)
+    }
+    private(set) var treeVisit: TreeVisit?
+    /// Fading out after a visit, to come back standing in its place.
+    private var treeRestoring = false
+    private static let felledSeconds = 8.0
+
+    /// The ornaments put out from the box, on the tree or anywhere; saved between launches.
+    private(set) var ornaments: OrnamentBox = {
+        if let data = UserDefaults.standard.data(forKey: ToySystem.ornamentsKey), let box = OrnamentBox(encoded: data) {
+            return box
+        }
+        return OrnamentBox()
+    }()
+    private static let ornamentsKey = "ornaments.v1"
+    /// The ornament under the pointer, the one being carried, and where the pointer took hold of it.
+    private(set) var hoveredOrnament: Int?
+    private(set) var heldOrnament: Int?
+    private var ornamentGrip = SIMD2<Double>.zero
+    private var lastTreeSpin = 0.0
     private var lastMelt: CFTimeInterval = 0
     private var flame: FlameVideo?
     private var flameTried = false
@@ -260,7 +288,21 @@ final class ToySystem {
 
     /// Rocks, topples or throws the tree, and sets it up again once it has lain a while.
     private func stepTree(dt: Double, now: CFTimeInterval) {
-        guard showTree, let tree = placements[.tree] else { return }
+        guard showTree, let tree = placements[.tree] else {
+            treeVisit = nil
+            treeRestoring = false
+            return
+        }
+        if let visit = treeVisit {
+            treeImpulse = .zero
+            if case .felled(_, let since) = visit, now - since > ToySystem.felledSeconds { treeRestoring = true }
+            if treeRestoring, (alphas[.tree] ?? 0) <= 0 {
+                treeVisit = nil
+                treeRestoring = false
+                treeWobble.reset()
+            }
+            return
+        }
         if tree.onGround {
             if !treeWobble.isStanding { treeWobble.reset() }
             treeImpulse = .zero
@@ -317,6 +359,7 @@ final class ToySystem {
         stepSleigh(dt: min(dt, 0.1), now: now)
         stepPresents(dt: min(dt, 1.0 / 30), now: now)
         stepTree(dt: min(dt, 0.1), now: now)
+        stepOrnaments(dt: min(dt, 0.1))
 
         var output: [ToyDrawable] = []
         for kind in ToyKind.allCases {
@@ -327,7 +370,8 @@ final class ToySystem {
                 case .flying, .landed: target = 1
                 default: break
                 }
-                if treeFading { target = 0 }
+                if treeFading || treeRestoring { target = 0 }
+                if case .carried? = treeVisit { target = treeRestoring ? 0 : 1 }
             }
             var alpha = alphas[kind] ?? 0
             let step = min(dt, 0.1) / ToySystem.fadeDuration
@@ -339,7 +383,7 @@ final class ToySystem {
                 // Stand in the drift, not on its crust.
                 placement.base.y = groundBaseline(atX: placement.base.x) + height * (kind == .campfire ? 0.35 : 0.7)
             }
-            var tilt = 0.0
+            var tilt = 0.0, felled = 0.0, carried = false
             if kind == .tree {
                 tilt = treeWobble.angle
                 switch treeWobble.state {
@@ -348,9 +392,22 @@ final class ToySystem {
                     placement.velocity = .zero
                 default: break
                 }
+                switch treeVisit {
+                case .carried(let base, let lean)?:
+                    placement.base = base
+                    placement.velocity = .zero
+                    tilt = lean
+                    carried = true
+                case .felled(let direction, _)?:
+                    felled = direction
+                    tilt = 0
+                case nil:
+                    break
+                }
             }
             output.append(ToyDrawable(kind: kind, base: placement.base, size: placement.size, alpha: alpha,
-                                      velocity: placement.velocity, timestamp: snapshot.timestamp, tilt: tilt))
+                                      velocity: placement.velocity, timestamp: snapshot.timestamp, tilt: tilt,
+                                      felled: felled, carried: carried))
         }
         drawables = output
     }
@@ -429,6 +486,13 @@ final class ToySystem {
     /// A press on a snowball (the overlay only takes presses while the pointer is over one).
     /// Returns true if it picked one up.
     func grabSnowball(at point: SIMD2<Double>) -> Bool {
+        if let id = ornament(at: point), let hook = ornamentHook(id) {
+            heldOrnament = id
+            hoveredOrnament = nil
+            ornamentGrip = hook - point
+            setCatchesPointer(true)
+            return true
+        }
         guard snowballs.grab(at: point) else { return false }
         hoveredBall = nil
         setCatchesPointer(true)
@@ -437,6 +501,15 @@ final class ToySystem {
 
     /// The button came up: put the ball down, on the one under it if there is one, or throw it.
     func releaseSnowball() {
+        if let id = heldOrnament {
+            heldOrnament = nil
+            if let hook = ornaments.ornament(id)?.hook {
+                ornaments.drop(id, global: hook, treePoint: treeFraction(of: hook))
+                saveOrnaments()
+            }
+            setCatchesPointer(false)
+            return
+        }
         guard snowballs.heldID != nil else { return }
         snowballs.release()
         dropTarget = nil
@@ -449,6 +522,7 @@ final class ToySystem {
     }
 
     private func setCatchesPointer(_ catches: Bool) {
+        let catches = catches || hoveredOrnament != nil || heldOrnament != nil
         guard catches != catchesPointer else { return }
         catchesPointer = catches
         onCatchPointer?(catches)
@@ -717,6 +791,174 @@ final class ToySystem {
 
     func moundWidth(_ area: Double) -> Double { min(170, 26 + area.squareRoot() * 1.3) }
     func moundHeight(_ area: Double) -> Double { min(90, 6 + area.squareRoot() * 0.75) }
+
+    // MARK: The tree's visitors
+
+    /// The standing tree, for a visitor: its base (global), height and the window it is on.
+    var treeSpot: (base: SIMD2<Double>, height: Double, host: CGWindowID?)? {
+        guard showTree, let tree = placements[.tree], tree.visible || tree.onGround, treeWobble.isStanding,
+              treeVisit == nil, !treeFading, !treeRestoring, (alphas[.tree] ?? 0) > 0.9 else { return nil }
+        var base = tree.base
+        if tree.onGround {
+            base.y = groundBaseline(atX: base.x) + (settled.groundHeight(atGlobalX: base.x) ?? 0) * 0.7
+        }
+        return (base, tree.size.y, tree.onGround ? nil : hostWindow)
+    }
+
+    /// The raccoon has the tree: it goes where he takes it, leaning `tilt`.
+    func carryTree(base: SIMD2<Double>, tilt: Double) {
+        guard showTree else { return }
+        treeVisit = .carried(base: base, tilt: tilt)
+    }
+
+    /// He dropped it: it fades and comes back standing in its place.
+    func returnTree() {
+        guard treeVisit != nil else { return }
+        treeRestoring = true
+    }
+
+    /// The yeti's third swing: the tree comes down, falling `direction` (1 right, -1 left), and is set up
+    /// again a few seconds later.
+    func fellTree(direction: Double) {
+        guard showTree else { return }
+        treeVisit = .felled(direction: direction < 0 ? -1 : 1, since: CACurrentMediaTime())
+        // What hung on it falls off where it was and stays on the ground for hanging again.
+        dropTreeOrnaments()
+    }
+
+    /// An axe or a tug rocks the standing tree.
+    func knockTree(_ spin: Double) { treeWobble.nudge(spin) }
+
+    /// The top of whatever is under `x` at or below `y` (a window top or the drift), for a visitor's feet.
+    func floorTop(x: Double, below y: Double) -> Double {
+        landingSurface(x: x, from: y).y
+    }
+
+    /// A snowman dropped onto whatever is below (x, y): bottom, middle and head. Returns the bottom's id.
+    @discardableResult
+    func buildSnowman(atX x: Double, above y: Double, size: Double = 0.8) -> Int {
+        var bottom = 0
+        for (i, (radius, lift)) in [(34.0, 60.0), (25.0, 170.0), (17.0, 270.0)].enumerated() {
+            let id = snowballs.add(at: SIMD2(x + Double.random(in: -2...2, using: &rng), y + lift * size), radius: radius * size,
+                                   seed: Float.random(in: 0..<1, using: &rng))
+            if i == 0 { bottom = id }
+        }
+        return bottom
+    }
+
+    // MARK: Ornaments
+
+    /// Opens the box of ornaments: one of each not already out, in a row along the bottom of the main
+    /// screen, to hang on the tree or anywhere.
+    func openOrnamentBox() {
+        guard let screen = screens.first else { return }
+        let spacing = 46.0
+        let count = Double(Ornament.Kind.allCases.count)
+        let start = SIMD2(Double(screen.midX) - spacing * (count - 1) / 2, Double(screen.minY) + 70)
+        if ornaments.openBox(start: start, spacing: spacing) > 0 { saveOrnaments() }
+    }
+
+    /// Hangs one of each on the tree, and turns the tree on if it is off.
+    func decorateTree() {
+        ornaments.decorateTree(using: &rng)
+        saveOrnaments()
+    }
+
+    func clearOrnaments() {
+        ornaments.removeAll()
+        heldOrnament = nil
+        hoveredOrnament = nil
+        saveOrnaments()
+        setCatchesPointer(snowballs.heldID != nil || hoveredBall != nil)
+    }
+
+    private func saveOrnaments() {
+        UserDefaults.standard.set(ornaments.encoded, forKey: ToySystem.ornamentsKey)
+    }
+
+    /// Points per picture pixel for an ornament: bigger on a bigger tree.
+    func ornamentScale(_ ornament: Ornament) -> Double {
+        guard ornament.onTree, let tree = placements[.tree] else { return RaidArt.ornamentScale }
+        return RaidArt.ornamentScale * tree.size.y / ToySystem.treeHeightOnWindow
+    }
+
+    /// The tree as drawn now, without its sway: base, size and lean, or nil if it is not out standing
+    /// or lying (felled, it shows no ornaments).
+    var treePose: (base: SIMD2<Double>, size: SIMD2<Double>, tilt: Double)? {
+        guard let tree = drawables.first(where: { $0.kind == .tree }), tree.felled == 0 else { return nil }
+        return (tree.base, tree.size, tree.tilt)
+    }
+
+    /// Where an ornament's hook is now (global).
+    func ornamentHook(_ id: Int) -> SIMD2<Double>? {
+        guard let o = ornaments.ornament(id) else { return nil }
+        guard o.onTree else { return o.hook }
+        guard let pose = treePose else { return nil }
+        let p = ToySprites.treePoint(SIMD2(Float(o.hook.x), Float(o.hook.y)),
+                                     base: SIMD2(Float(pose.base.x), Float(pose.base.y)),
+                                     size: SIMD2(Float(pose.size.x), Float(pose.size.y)), tilt: Float(pose.tilt))
+        return SIMD2(Double(p.x), Double(p.y))
+    }
+
+    /// A global point as a point of the standing tree's picture, if the tree is out and upright.
+    private func treeFraction(of point: SIMD2<Double>) -> SIMD2<Double>? {
+        guard let pose = treePose, abs(pose.tilt) < 0.4, treeVisit == nil else { return nil }
+        // Undo the lean about the base's edge (the same transform as ToySprites.treePoint).
+        let tilt = pose.tilt
+        let pivot = SIMD2(pose.base.x + max(-1, min(1, tilt / 0.3)) * pose.size.x * 0.45, pose.base.y)
+        let d = point - pivot
+        let c = cos(tilt), s = sin(tilt)
+        let p = pivot + SIMD2(d.x * c - d.y * s, d.x * s + d.y * c)
+        return SIMD2((p.x - pose.base.x) / pose.size.x + 0.5, (p.y - pose.base.y) / pose.size.y)
+    }
+
+    /// The ornament under a point, front-most first.
+    private func ornament(at point: SIMD2<Double>) -> Int? {
+        for o in ornaments.ornaments.reversed() {
+            guard let hook = ornamentHook(o.id) else { continue }
+            let pic = RaidArt.picture(o.kind.file)
+            let scale = ornamentScale(o)
+            let size = pic.size * scale
+            let origin = hook - pic.anchor * size
+            // The body, not the thread above it.
+            let rect = CGRect(x: origin.x - 4, y: origin.y - 4, width: size.x + 8, height: size.y * (o.isTopper ? 1 : 0.72) + 8)
+            if rect.contains(CGPoint(x: point.x, y: point.y)) { return o.id }
+        }
+        return nil
+    }
+
+    /// Ornaments on a felled tree fall to the ground under where they hung.
+    private func dropTreeOrnaments() {
+        for o in ornaments.ornaments where o.onTree {
+            guard let hook = ornamentHook(o.id) else { continue }
+            let y = landingSurface(x: hook.x, from: hook.y).y
+            let pic = RaidArt.picture(o.kind.file)
+            ornaments.drop(o.id, global: SIMD2(hook.x, y + pic.size.y * pic.anchor.y * RaidArt.ornamentScale - 2), treePoint: nil)
+        }
+        saveOrnaments()
+    }
+
+    private func stepOrnaments(dt: Double) {
+        guard !ornaments.isEmpty else {
+            hoveredOrnament = nil
+            return
+        }
+        let mouse = NSEvent.mouseLocation
+        let pointer = SIMD2(Double(mouse.x), Double(mouse.y))
+        if let id = heldOrnament {
+            if NSEvent.pressedMouseButtons & 1 == 0 {
+                releaseSnowball()
+            } else {
+                ornaments.carry(id, to: pointer + ornamentGrip, velocity: pointerVelocity)
+            }
+        } else if snowballs.heldID == nil {
+            hoveredOrnament = NSEvent.pressedMouseButtons == 0 ? ornament(at: pointer) : nil
+        }
+        let spin = treeWobble.spin
+        ornaments.step(dt: dt, treePush: -(spin - lastTreeSpin) * 0.9)
+        lastTreeSpin = spin
+        setCatchesPointer(snowballs.heldID != nil || hoveredBall != nil)
+    }
 
     // MARK: Layout
 

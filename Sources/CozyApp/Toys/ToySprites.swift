@@ -6,6 +6,8 @@ import Metal
 enum ToySprites {
     struct Textures {
         var tree: MTLTexture?
+        var felled: MTLTexture?
+        var stump: MTLTexture?
         var gift: MTLTexture?
         var logs: MTLTexture?
         var flame: MTLTexture?
@@ -18,30 +20,19 @@ enum ToySprites {
         switch toy.kind {
         case .tree:
             guard let tree = textures.tree else { return }
-            // It leans about the edge of its base on the side it leans to, so lying down it rests on
-            // its widest branches.
-            let tilt = Float(toy.tilt)
-            let pivot = SIMD2(base.x + max(-1, min(1, tilt / 0.3)) * w * 0.45, base.y)
-            let c = cos(-tilt), s = sin(-tilt)
-            func place(_ p: SIMD2<Float>) -> SIMD2<Float> {
-                let d = p - pivot
-                return pivot + SIMD2(d.x * c - d.y * s, d.x * s + d.y * c)
+            if toy.felled != 0 {
+                appendFelledTree(base: base, height: h, direction: Float(toy.felled), alpha: a, textures: textures, into: batch)
+                return
             }
-            let middle = place(SIMD2(base.x, base.y + h / 2))
+            let tilt = Float(toy.tilt) + treeSway(time: time, tilt: toy.tilt)
+            let middle = treePoint(SIMD2(0.5, 0.5), base: base, size: SIMD2(w, h), tilt: tilt)
             let lying = abs(sin(tilt))
-            shadow(at: SIMD2(middle.x, base.y), width: w * 0.62 + h * 0.5 * lying, height: max(8, h * 0.06),
-                   alpha: 0.5 * a, into: batch)
+            if !toy.carried {
+                shadow(at: SIMD2(middle.x, base.y), width: w * 0.62 + h * 0.5 * lying, height: max(8, h * 0.06),
+                       alpha: 0.5 * a, into: batch)
+            }
             batch.add(SpriteInstance(center: middle, size: SIMD2(w, h), mode: .texture,
                                      color: SIMD4(1, 1, 1, a), rotation: -tilt), texture: tree)
-            let scale = h / 170
-            for bulb in bulbs {
-                let level = Twinkle.level(time: time, seed: bulb.seed)
-                let centre = place(SIMD2(base.x - w / 2 + bulb.position.x * w, base.y + bulb.position.y * h))
-                batch.add(SpriteInstance(center: centre, size: SIMD2(repeating: 20 * scale), mode: .glow,
-                                         color: SIMD4(1, 0.8, 0.5, level * a)))
-                batch.add(SpriteInstance(center: centre, size: SIMD2(repeating: 3.2 * scale), mode: .disc,
-                                         color: SIMD4(1, 0.95, 0.82, (0.35 + 0.65 * level) * a)))
-            }
 
         case .gift:
             guard let gift = textures.gift else { return }
@@ -178,6 +169,65 @@ enum ToySprites {
             batch.add(SpriteInstance(center: centre + SIMD2(r * 0.06, r * 0.5 + h * 0.5), size: SIMD2(w, h),
                                      mode: .texture, rotation: -0.14), texture: hat)
         }
+    }
+
+    /// Where a point of the tree picture (fractions, x from the left, y up from the bottom) is drawn,
+    /// for a tree standing at `base` (bottom centre) and leaning by `tilt` (radians, positive to the
+    /// right). It leans about the edge of its base on the side it leans to, so lying down it rests
+    /// on its widest branches. The tree, its ornaments and whoever carries it share this.
+    static func treePoint(_ f: SIMD2<Float>, base: SIMD2<Float>, size: SIMD2<Float>, tilt: Float) -> SIMD2<Float> {
+        let pivot = SIMD2(base.x + max(-1, min(1, tilt / 0.3)) * size.x * 0.45, base.y)
+        let p = SIMD2(base.x + (f.x - 0.5) * size.x, base.y + f.y * size.y)
+        let c = cos(-tilt), s = sin(-tilt)
+        let d = p - pivot
+        return pivot + SIMD2(d.x * c - d.y * s, d.x * s + d.y * c)
+    }
+
+    /// The standing tree sways a little, as if in a breeze; knocked over, it lies still.
+    static func treeSway(time: Double, tilt: Double) -> Float {
+        guard abs(tilt) < 0.4 else { return 0 }
+        return Float(0.014 * sin(time * 1.15) + 0.006 * sin(time * 2.7 + 1.3))
+    }
+
+    /// Felled by the yeti: the stump stays in the stand and the tree lies beside it, top away from him.
+    private static func appendFelledTree(base: SIMD2<Float>, height h: Float, direction: Float, alpha a: Float,
+                                         textures: Textures, into batch: SpriteBatch) {
+        let scale = h / 720
+        if let felled = textures.felled {
+            let pic = RaidArt.picture("tree2_felled")
+            let size = SIMD2(Float(pic.size.x) * scale, Float(pic.size.y) * scale)
+            // The cut end lies by the stump; the picture's top points right.
+            let x = base.x + direction * size.x * 0.48
+            shadow(at: SIMD2(x, base.y), width: size.x * 0.9, height: max(8, size.y * 0.12), alpha: 0.4 * a, into: batch)
+            var sprite = SpriteInstance(center: SIMD2(x, base.y + size.y / 2 - 2), size: size, mode: .texture,
+                                        color: SIMD4(1, 1, 1, a))
+            if direction < 0 { sprite.flipX() }
+            batch.add(sprite, texture: felled)
+        }
+        if let stump = textures.stump {
+            let pic = RaidArt.picture("tree2_stump")
+            let size = SIMD2(Float(pic.size.x) * scale, Float(pic.size.y) * scale)
+            let x = base.x + (0.5 - Float(pic.anchor.x)) * size.x
+            batch.add(SpriteInstance(center: SIMD2(x, base.y + size.y / 2), size: size, mode: .texture,
+                                     color: SIMD4(1, 1, 1, a)), texture: stump)
+        }
+    }
+
+    /// One ornament hanging from `hook` (screen-local), swung by `swing`; the star stands on its hook,
+    /// turned with the tree by `standTilt`. `scale` is points per picture pixel.
+    static func appendOrnament(_ ornament: Ornament, hook: SIMD2<Float>, scale: Float, standTilt: Float, alpha: Float,
+                               glow: Bool, texture: MTLTexture, into batch: SpriteBatch) {
+        let pic = RaidArt.picture(ornament.kind.file)
+        let size = SIMD2(Float(pic.size.x) * scale, Float(pic.size.y) * scale)
+        let offset = SIMD2(Float(0.5 - pic.anchor.x) * size.x, Float(0.5 - pic.anchor.y) * size.y)
+        let angle = ornament.isTopper ? -standTilt : Float(ornament.swing)
+        let c = cos(angle), s = sin(angle)
+        let centre = hook + SIMD2(offset.x * c - offset.y * s, offset.x * s + offset.y * c)
+        if glow {
+            batch.add(SpriteInstance(center: centre, size: size * 1.8, mode: .glow, color: SIMD4(1, 0.92, 0.65, 0.55 * alpha)))
+        }
+        batch.add(SpriteInstance(center: centre, size: size, mode: .texture, color: SIMD4(1, 1, 1, alpha), rotation: angle),
+                  texture: texture)
     }
 
     private static func shadow(at base: SIMD2<Float>, width: Float, height: Float, alpha: Float, into batch: SpriteBatch) {
