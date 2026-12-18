@@ -15,6 +15,8 @@ final class AppSettings: ObservableObject {
         static let showInScreenRecordings = "showInScreenRecordings"
         static let showTree = "showTree"
         static let treeSize = "treeSize"
+        static let yetiSpeed = "yetiSpeed"
+        static let thiefSpeed = "thiefSpeed"
         static let showGift = "showGift"
         static let showSanta = "showSanta"
         static let showCampfire = "showCampfire"
@@ -98,6 +100,14 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(treeSize, forKey: Key.treeSize) }
     }
     static let treeSizes: ClosedRange<Double> = 0.6...2
+    /// How fast the yeti and the raccoon move against their usual pace (the toolbar's sliders).
+    @Published var yetiSpeed: Double {
+        didSet { defaults.set(yetiSpeed, forKey: Key.yetiSpeed) }
+    }
+    @Published var thiefSpeed: Double {
+        didSet { defaults.set(thiefSpeed, forKey: Key.thiefSpeed) }
+    }
+    static let visitorSpeeds: ClosedRange<Double> = 0.5...3
 
     /// Santa flies across now and then and drops a present on a window.
     @Published var showSanta: Bool {
@@ -364,6 +374,9 @@ final class AppSettings: ObservableObject {
             Key.showInScreenRecordings: true,
             Key.showTree: false,
             Key.treeSize: 1.0,
+            Key.yetiSpeed: 1.0,
+            // The owner found him slow at 1 (19 Dec 2026).
+            Key.thiefSpeed: 1.8,
             Key.showGift: false,
             Key.showSanta: false,
             Key.showCampfire: false,
@@ -405,6 +418,8 @@ final class AppSettings: ObservableObject {
         pileOnWindows = defaults.bool(forKey: Key.pileOnWindows)
         showInScreenRecordings = defaults.bool(forKey: Key.showInScreenRecordings)
         showTree = defaults.bool(forKey: Key.showTree)
+        yetiSpeed = min(max(defaults.double(forKey: Key.yetiSpeed), AppSettings.visitorSpeeds.lowerBound), AppSettings.visitorSpeeds.upperBound)
+        thiefSpeed = min(max(defaults.double(forKey: Key.thiefSpeed), AppSettings.visitorSpeeds.lowerBound), AppSettings.visitorSpeeds.upperBound)
         treeSize = min(max(defaults.double(forKey: Key.treeSize), AppSettings.treeSizes.lowerBound), AppSettings.treeSizes.upperBound)
         showGift = defaults.bool(forKey: Key.showGift)
         showSanta = defaults.bool(forKey: Key.showSanta)

@@ -502,6 +502,8 @@ final class OverlayManager {
         WeatherService.shared.active = settings.snowEnabled && settings.weather == .live
         toys.showTree = current.showTree
         toys.treeScale = current.treeSize
+        play.yetiSpeed = settings.yetiSpeed
+        play.thiefSpeed = settings.thiefSpeed
         toys.showGift = current.showGift
         // Santa drops by only while it snows (owner, 17 Dec 2026); Call Santa still brings him any time.
         let snowing = current.enabled && current.precipitation == .snow

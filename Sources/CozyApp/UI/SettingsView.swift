@@ -432,6 +432,16 @@ struct ToySettings: View {
                     Button("Yeti") { AppActions.shared.perform(.yeti) }
                     Button("Tree thief") { AppActions.shared.perform(.treeThief) }
                 }
+                LabeledContent("Yeti's speed") {
+                    Slider(value: $settings.yetiSpeed, in: AppSettings.visitorSpeeds) {
+                        EmptyView()
+                    } minimumValueLabel: { Image(systemName: "tortoise") } maximumValueLabel: { Image(systemName: "hare") }
+                }
+                LabeledContent("Raccoon's speed") {
+                    Slider(value: $settings.thiefSpeed, in: AppSettings.visitorSpeeds) {
+                        EmptyView()
+                    } minimumValueLabel: { Image(systemName: "tortoise") } maximumValueLabel: { Image(systemName: "hare") }
+                }
                 HStack {
                     Button("Decorate the tree") { AppActions.shared.perform(.decorateTree) }
                     Button("Decorations toolbar") { AppActions.shared.perform(.decorations) }

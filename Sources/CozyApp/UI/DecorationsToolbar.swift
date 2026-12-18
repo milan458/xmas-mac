@@ -82,9 +82,11 @@ extension Ornament.Kind {
     }
 }
 
-/// The toolbar's content: the ornaments in two rows, then the tree's switch and size.
+/// The toolbar's content: the ornaments in two rows, the tree's switch and size, then the tree's
+/// visitors with their speeds.
 private struct DecorationsView: View {
     @ObservedObject var settings: AppSettings
+    @ObservedObject private var actions = AppActions.shared
     private let columns = Array(repeating: GridItem(.fixed(46), spacing: 6), count: 7)
 
     var body: some View {
@@ -122,9 +124,43 @@ private struct DecorationsView: View {
                     .help("Takes every ornament off the tree and the desktop.")
             }
             .controlSize(.small)
+            Divider()
+            visitor(.yeti, "Yeti", picture: "yeti_smug", speed: $settings.yetiSpeed,
+                    help: "Breaks the snowmen, chops the tree down and runs off with the ornaments and presents.")
+            visitor(.treeThief, "Raccoon", picture: "thief_smug", speed: $settings.thiefSpeed,
+                    help: "Makes off with the tree until two snowmen see him off.")
         }
         .padding(14)
         .frame(width: 392)
+    }
+}
+
+extension DecorationsView {
+    /// A visitor: his button (lit while he is here) and how fast he goes.
+    fileprivate func visitor(_ action: AppAction, _ title: String, picture: String, speed: Binding<Double>,
+                             help: String) -> some View {
+        let here = actions.running.contains(action)
+        return HStack(spacing: 10) {
+            Group {
+                if let image = ToyPicture.image(picture) {
+                    Image(nsImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+                }
+            }
+            .frame(width: 28, height: 28)
+            Button(here ? "Send away" : title) { AppActions.shared.perform(action) }
+                .controlSize(.small)
+                .frame(width: 86, alignment: .leading)
+                .help(help)
+            Image(systemName: "tortoise")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Slider(value: speed, in: AppSettings.visitorSpeeds)
+                .controlSize(.small)
+                .help("How fast the \(title.lowercased()) moves.")
+            Image(systemName: "hare")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 

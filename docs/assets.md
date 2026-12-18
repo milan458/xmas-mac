@@ -189,6 +189,22 @@ their loops, on the tree or wherever they are dropped, and swing when the tree i
 tip. The old tree's bulb glows (`tree_bulbs.json`) are gone with it. The yeti's puff, the wood chips and the
 snowballs are drawn in code.
 
+## Tenth batch: the yeti's loot sack and the raccoon hauling the tree (made 19 Dec 2026, 424 credits)
+
+The owner: "You can download as many pictures as you want ... Let's get all the photos that you need in one go."
+Two Seedream 5.5 sheets (2K 16:9, transparent, 212 credits each), each with the picked direction as the reference.
+Cut by `docs/prototypes/raid-src/cut.py` and added by `docs/prototypes/raid-src/add_batch10.py` at the ninth
+batch's scale per character. Contact sheet: `docs/prototypes/raid-directions/batch10_pieces.jpg`.
+
+| Sheet | Files in `Sources/CozyApp/Resources/Toys` |
+|---|---|
+| Yeti with his sack | `yeti_{stoop,stash,sack_walk1,sack_walk2,sack_run1,sack_run2,sack_gloat,laugh}.png` |
+| Raccoon, paws empty | `thief_{haul1,haul2,haul3,haul_hit,startled,smug,run1,run2}.png`; the hauling poses carry a `grip` (his raised fists) in `raid_sprites.json`, where the app puts the real tree's trunk |
+
+`thief_carry1.png` and `thief_carry2.png` (the ninth batch's carry poses, with a big sack over his shoulder that
+fought with the tree) are gone. The yeti no longer has the ornaments drawn as a heap on his back: they go in the
+sack in the pictures.
+
 ### Direction sheets for the yeti and the thief (982 credits, owner: "its alright to use credits", 18 Dec 2026)
 
 Six Seedream 5.5 sheets (2K 16:9, 164 credits each), one design each, four poses. Previews in

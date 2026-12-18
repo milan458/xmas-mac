@@ -78,4 +78,18 @@ final class TreeRaidTests: XCTestCase {
         XCTAssertTrue(gone, "ran off the screen")
         XCTAssertEqual(thief.hit(), [], "no more hits once he is running")
     }
+
+    func testTheSpeedSliderMakesThemQuicker() {
+        var slow = ThiefRaid(x: 0, screenMinX: 0, screenMaxX: 1400)
+        var quick = slow
+        quick.speed = 2
+        _ = slow.step(dt: 0.5, now: 0.5, treeX: 900)
+        _ = quick.step(dt: 0.5, now: 0.5, treeX: 900)
+        XCTAssertEqual(quick.x, slow.x * 2, accuracy: 0.001)
+        XCTAssertEqual(quick.currentSpeed, ThiefRaid.sneakSpeed * 2)
+        var yeti = YetiRaid(x: 0)
+        yeti.speed = 1.5
+        _ = yeti.step(dt: 1, now: 1, snowmen: [], treeX: 1000)
+        XCTAssertEqual(yeti.x, YetiRaid.walkSpeed * 1.5, accuracy: 0.001)
+    }
 }

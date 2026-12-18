@@ -46,7 +46,7 @@ struct ToyGallery: View {
                            "Takes every ornament off the tree and the desktop.")
                     action(.yeti, "Yeti", picture: "yeti_smug", symbol: "figure.walk",
                            "Hates snowmen and trees: breaks the snowmen, chops the tree, runs off with the ornaments and gifts.")
-                    action(.treeThief, "Tree thief", picture: "thief_carry1", symbol: "hand.raised",
+                    action(.treeThief, "Tree thief", picture: "thief_smug", symbol: "hand.raised",
                            "A raccoon makes off with the tree. Two snowmen pop up to see him off.")
                 }
                 section("On your desktop", "Stay until you turn them off.") {

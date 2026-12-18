@@ -9,6 +9,8 @@ enum RaidArt {
     struct Picture {
         var size: SIMD2<Double>
         var anchor: SIMD2<Double>
+        /// The raccoon's raised fists in his hauling poses (same fractions), where the tree's trunk goes.
+        var grip: SIMD2<Double>? = nil
     }
 
     static let pictures: [String: Picture] = {
@@ -18,7 +20,9 @@ enum RaidArt {
         var out: [String: Picture] = [:]
         for (name, entry) in entries {
             guard let size = entry["size"], size.count == 2, let anchor = entry["anchor"], anchor.count == 2 else { continue }
-            out[name] = Picture(size: SIMD2(size[0], size[1]), anchor: SIMD2(anchor[0], anchor[1]))
+            var picture = Picture(size: SIMD2(size[0], size[1]), anchor: SIMD2(anchor[0], anchor[1]))
+            if let grip = entry["grip"], grip.count == 2 { picture.grip = SIMD2(grip[0], grip[1]) }
+            out[name] = picture
         }
         return out
     }()

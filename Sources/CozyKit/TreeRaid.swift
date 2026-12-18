@@ -27,6 +27,8 @@ public struct YetiRaid: Sendable, Equatable {
         /// After the tree: going from one thing to the next, stooping for each, then running off.
         case looting
         case pickingUp(until: Double)
+        /// A last smug look back before he runs off with the sack.
+        case gloating(until: Double)
         case running
         case gone
     }
@@ -35,7 +37,10 @@ public struct YetiRaid: Sendable, Equatable {
     public static let runSpeed = 230.0
     /// How near he gets to a thing to pick it up, and how long he stoops for it.
     public static let pickReach = 14.0
-    public static let pickSeconds = 0.35
+    public static let pickSeconds = 0.7
+    public static let gloatSeconds = 0.6
+    /// After the ball that breaks a snowman, he stands and watches (and laughs) this long.
+    public static let watchSeconds = 1.6
     /// He throws from about this far off, and swings at the tree from beside it.
     public static let throwRange = 240.0
     public static let chopReach = 58.0
@@ -52,8 +57,11 @@ public struct YetiRaid: Sendable, Equatable {
     /// Snowmen he has thrown at once already (and missed).
     private var missed: Set<Int> = []
     private var nextAction = 0.0
+    private var restUntil = 0.0
     /// How many things he has picked up.
     public private(set) var carried = 0
+    /// How fast he walks and runs against the usual (the speed slider).
+    public var speed = 1.0
     private let minX: Double
     private let maxX: Double
 
@@ -84,7 +92,7 @@ public struct YetiRaid: Sendable, Equatable {
                 }
                 // Off the nearer side of the screen.
                 facing = x - minX < maxX - x ? -1 : 1
-                phase = .running
+                phase = .gloating(until: now + YetiRaid.gloatSeconds)
                 return []
             }
             if abs(next.x - x) <= YetiRaid.pickReach || walk(to: next.x, dt: dt) {
@@ -96,8 +104,11 @@ public struct YetiRaid: Sendable, Equatable {
         case .pickingUp(let until):
             if now >= until { phase = .looting }
             return []
+        case .gloating(let until):
+            if now >= until { phase = .running }
+            return []
         case .running:
-            x += facing * YetiRaid.runSpeed * dt
+            x += facing * YetiRaid.runSpeed * speed * dt
             if x < minX - 90 || x > maxX + 90 {
                 phase = .gone
                 return [.escaped]
@@ -129,9 +140,14 @@ public struct YetiRaid: Sendable, Equatable {
             nextAction = now + YetiRaid.throwEvery
             let hits = missed.contains(target)
             missed.insert(target)
-            if hits { phase = .walking }
+            if hits {
+                // He stays to watch it break, and laughs.
+                phase = .walking
+                restUntil = now + YetiRaid.watchSeconds
+            }
             return [.throwAt(snowman: target, hits: hits)]
         case .walking:
+            guard now >= restUntil else { return [] }
             if let man = snowmen.min(by: { abs($0.x - x) < abs($1.x - x) }) {
                 // Up to throwing range of the nearest snowman, from the side he is on.
                 let side: Double = x <= man.x ? -1 : 1
@@ -165,7 +181,7 @@ public struct YetiRaid: Sendable, Equatable {
         let gap = target - x
         if abs(gap) < 2 { return true }
         facing = gap > 0 ? 1 : -1
-        x += facing * min(abs(gap), YetiRaid.walkSpeed * dt)
+        x += facing * min(abs(gap), YetiRaid.walkSpeed * speed * dt)
         return abs(target - x) < 2
     }
 }
@@ -214,6 +230,17 @@ public struct ThiefRaid: Sendable, Equatable {
 
     /// He has the tree (it moves with him).
     public var hasTree: Bool { phase == .carrying }
+    /// How fast he goes against the usual (the speed slider).
+    public var speed = 1.0
+    /// Points a second he is moving now.
+    public var currentSpeed: Double {
+        switch phase {
+        case .sneaking: return ThiefRaid.sneakSpeed * speed
+        case .carrying: return ThiefRaid.carrySpeed * speed
+        case .fleeing: return ThiefRaid.fleeSpeed * speed
+        default: return 0
+        }
+    }
 
     /// A snowball got him.
     public mutating func hit() -> [Event] {
@@ -237,11 +264,11 @@ public struct ThiefRaid: Sendable, Equatable {
             let target = treeX - facing * ThiefRaid.reach
             let gap = target - x
             facing = treeX >= x ? 1 : -1
-            if abs(gap) <= ThiefRaid.sneakSpeed * dt {
+            if abs(gap) <= ThiefRaid.sneakSpeed * speed * dt {
                 x = target
                 phase = .grabbing(until: now + ThiefRaid.grabSeconds)
             } else {
-                x += (gap > 0 ? 1 : -1) * ThiefRaid.sneakSpeed * dt
+                x += (gap > 0 ? 1 : -1) * ThiefRaid.sneakSpeed * speed * dt
             }
             return []
         case .grabbing(let until):
@@ -250,10 +277,10 @@ public struct ThiefRaid: Sendable, Equatable {
             facing = -facing
             return [.grabbed]
         case .carrying:
-            x += facing * ThiefRaid.carrySpeed * dt
+            x += facing * ThiefRaid.carrySpeed * speed * dt
             return []
         case .fleeing:
-            x += facing * ThiefRaid.fleeSpeed * dt
+            x += facing * ThiefRaid.fleeSpeed * speed * dt
             if x < minX - 120 || x > maxX + 120 {
                 phase = .gone
                 return [.gone]

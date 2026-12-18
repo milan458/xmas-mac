@@ -557,6 +557,13 @@ Toys page > The tree:
       each, and they pile up on his back. Then he runs off the nearer side of the screen with them. They are
       gone; the gift comes back with the tree.
 - [ ] Yeti with an undecorated tree and no gift: he vanishes in a puff as before.
+- [ ] The toolbar's Yeti and Raccoon buttons start them (they read "Send away" while they are here). Their speed
+      sliders change how fast they walk and run, at once, also mid-visit. The raccoon starts quicker than in 1.5.6.
+- [ ] The yeti laughs after each snowman breaks, laughs again when the tree is down, stoops for each thing and
+      stuffs it in his sack, glances back smugly, then runs off with the sack bouncing.
+- [ ] The raccoon looks pleased at the tree, tugs, then hauls it with both fists raised: the tree's trunk sits in
+      his fists, leaning back over his shoulder, on every step. He jumps when the snowmen pop up, flinches under
+      the tree when hit, and sprints off when he drops it.
 
 ## 13. Release (step 13), only once you have a Developer ID
 
