@@ -403,18 +403,25 @@ public struct Companion {
         }
     }
 
-    /// The roll in the snow, in seconds from its start: lies down, goes over onto his back, wriggles
-    /// there with his legs paddling, comes back over, gets up and shakes.
-    static let rollDown = 0.0...0.5, rollOver = 0.5...0.95, rollBack = 3.0...3.45, rollUp = 3.45...3.85
+    /// The roll in the snow, in seconds from its start: down low, flops onto his side, over onto his
+    /// back, plays there with his legs paddling, back onto his side, up, and a shake.
+    static let rollDown = 0.0...0.45, rollOver = 0.45...1.6, rollBack = 3.4...4.1, rollUp = 4.1...4.4
 
-    /// 0 on his feet ... 1 on his back.
+    /// How far over he is through the roll, by time: (seconds, belly). Straight lines between; the rig
+    /// changes drawing inside a squash at each of `FoxRig.rollSwaps`, so the pace through those is quick.
+    static let rollKeys: [(Double, Double)] = [
+        (0, 0), (0.45, 0.5), (0.6, 0.72), (0.9, 1), (1.1, 1.05), (1.25, 1.4), (1.42, 1.65), (1.6, 2),
+        (3.4, 2), (3.55, 1.6), (3.75, 1.1), (3.95, 1), (4.1, 0.65), (4.25, 0.3), (4.4, 0),
+    ]
+
+    /// 0 on his feet, 1 on his side, 2 on his back (`FoxPose.belly`).
     public var belly: Double {
         guard case .roll(let start, _) = activity else { return 0 }
         let u = time - start
-        if u < Self.rollOver.lowerBound { return 0 }
-        if u < Self.rollOver.upperBound { return smooth((u - Self.rollOver.lowerBound) / 0.45) }
-        if u < Self.rollBack.lowerBound { return 1 }
-        return 1 - smooth((u - Self.rollBack.lowerBound) / 0.45)
+        let keys = Self.rollKeys
+        guard u > 0, let next = keys.firstIndex(where: { $0.0 > u }) else { return 0 }
+        let (t0, b0) = keys[next - 1], (t1, b1) = keys[next]
+        return b0 + (b1 - b0) * (u - t0) / (t1 - t0)
     }
 
     /// The wriggle on his back: a rock from side to side (radians).
@@ -423,7 +430,7 @@ public struct Companion {
         let u = time - start - Self.rollOver.upperBound
         guard u > 0, time - start < Self.rollBack.lowerBound else { return 0 }
         let fade = min(1, u / 0.3, (Self.rollBack.lowerBound - (time - start)) / 0.3)
-        return 0.2 * sin(u * 2 * .pi * 1.3) * fade
+        return 0.16 * sin(u * 2 * .pi * 1.1) * fade
     }
 
     private func smooth(_ u: Double) -> Double {
@@ -449,9 +456,9 @@ public struct Companion {
         case .heist(_, .sneak): return 0.5
         case .roll(let start, _):
             let u = time - start
-            if u < Self.rollDown.upperBound { return smooth(u / 0.5) }
+            if u < Self.rollDown.upperBound { return smooth(u / Self.rollDown.upperBound) }
             if u < Self.rollUp.lowerBound { return 1 }
-            return 1 - smooth((u - Self.rollUp.lowerBound) / 0.4)
+            return 1 - smooth((u - Self.rollUp.lowerBound) / 0.3)
         case .gesture(.circle, let start, let until):
             // Lies down at the end of turning round.
             return smooth((time - (until - 0.45)) / 0.45) * 0.9 * (time > start ? 1 : 0)
@@ -1163,13 +1170,13 @@ public struct Companion {
         // Going over carries him half a length along.
         if Self.rollOver.contains(u) || Self.rollBack.contains(u) {
             let back = u >= Self.rollBack.lowerBound
-            let k = back ? (u - Self.rollBack.lowerBound) / 0.45 : (u - Self.rollOver.lowerBound) / 0.45
+            let k = back ? (u - Self.rollBack.lowerBound) / 0.7 : (u - Self.rollOver.lowerBound) / 1.15
             let x = from + facing * size * (back ? 0.35 + 0.2 * smooth(k) : 0.35 * smooth(k))
             position.x = min(max(x, room.lowerBound), room.upperBound)
             offset = position.x - s.minX
         }
         // Snow flies as he goes over and back, and in puffs while he wriggles.
-        for at in [0.72, 3.22] where u >= at && before < at { burst(0.55, facing) }
+        for at in [0.6, 1.6, 3.55] where u >= at && before < at { burst(0.5, facing) }
         if u > Self.rollOver.upperBound && u < Self.rollBack.lowerBound,
            Int((u - 1) / 0.38) != Int((before - 1) / 0.38) {
             burst(0.22, sin(u * 2 * .pi * 1.3) > 0 ? 1 : -1)

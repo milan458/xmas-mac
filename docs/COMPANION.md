@@ -184,10 +184,7 @@ round like a wheel, standing on its tail at the half-way point. Now:
   legs follow and the tail comes last, so at the half-way point he is seen from the front, head
   already turned, tail still swinging round behind. He dips a little as he turns. When he is thrown
   or held he still turns at once.
-- **On his back** (`FoxPose.belly`, `FoxRig.overOnBack`): a turn about his spine. The legs go first
-  and swing up past the body; the body keeps most of its height (it is round), then is lowered until
-  his back is in the snow; his head and tail are lifted to lie on the snow, not through it. The legs
-  paddle in small circles (`FoxPose.pedal`, 2.4 a second) and he rocks from side to side.
+- **On his back**: replaced after 1.5.3 by drawn stages, below.
 - **Before a nap** he turns round twice (at 0.25 s and 0.9 s) instead of four times, then crouches.
 - Each quad says which part it is (`FoxQuad.part`); a negative width means the picture is drawn
   mirrored. Tests: `FoxSkinTests` (turning never goes flat and ends mirrored; on his back his back is
@@ -208,6 +205,34 @@ round like a wheel, standing on its tail at the half-way point. Now:
   (`Companion.hit(at:)`), picking him up, or rolling, playing or sleeping makes him let go of it at once.
   Events `tookScarf` and `gaveScarfBack`; should he never let go, the scarf comes back after five
   minutes anyway. With him turned off, the old scarf fox comes as before.
+
+## A real roll, from the on-his-back sheet (18 Dec 2026, after 1.5.3)
+
+The owner, on 1.5.2's roll: "This is not rolling", pointing at how a cat rolls over, asks for a belly rub
+and plays on its back with all four legs. Turning the side-on puppet about its spine can never show the
+belly, so the owner drew a second sheet with Gemini (`fox-cartoon-src/back_sheet.png`, prompt in
+`on-his-back-prompt.md`): lying on his side, half over, belly up with his legs in the air, the parts of
+the belly-up fox, and the fox seen from the front. `cut_back.py` cuts it, `rig_back.py` scales the pieces
+and lays out the belly-up puppet, and `make_app_assets.py` packs them into the atlas (now 1024 x 1024)
+and writes `FoxRigData` (`side`, `over`, `front`, `backBody`, `backHead*`, `backLeg*`, `backTail` and
+their joints); `skins/recolour.py` makes the eight coats from it as before.
+
+- **The roll** (`FoxPose.belly` 0 ... 2, `FoxRig.roll`): crouched low (the puppet), on his side (1, a
+  picture), half over (a picture), then belly up (2), a puppet of its own: the body with his front paws
+  folded on his chest, both hind legs up and paddling (`FoxPose.pedal`), the head upside down and
+  laughing with his ears on the snow, the tail out behind along the ground. He rocks on the round of
+  his back (`tilt`). Each change of drawing (`FoxRig.rollSwaps`: 0.5, 1.25, 1.75) happens inside a quick
+  squash and stretch (`rollSquash`), so the eye reads one round body turning over, not a cut.
+- **Timeline** (`Companion.rollKeys`): down low by 0.45 s, on his side by 0.9, a moment there, over onto
+  his back by 1.6, playing there until 3.4, back onto his side by 3.95, up by 4.4, then a shake. Snow
+  bursts as he flops, lands on his back and rolls back; small puffs while he wriggles.
+- **Turning**: half-way round (`FoxRig.frontHalf`, 0.13 of the turn either side of the middle) he is the
+  front picture, looking at you, instead of a squeezed side view.
+- Tests: `FoxSkinTests.testOnHisBackHisBackIsInTheSnowAndHisLegsAreUp`,
+  `testRollsOverThroughHisSideAndHalfOverWithASquashAtEachChange`,
+  `testTurningRoundEndsMirroredAndNeverGoesFlat`, `CompanionTests.testRollsOverInTheSnow`.
+- Still to do from the sheet: lying on his back hugging a snowball and kicking it with his hind paws
+  (`back_hug`, `back_up`, the four `back_leg_*` pieces).
 
 ## The first plan (before the cartoon art)
 

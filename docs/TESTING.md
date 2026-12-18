@@ -468,9 +468,11 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
       window top or screen he goes round it and bats it back. After half a minute or so he leaves it.
 - [ ] Roll a snowball yourself onto his edge: he sometimes comes to play with it on his own. He leaves
       snowmen and the ball you are carrying alone.
-- [ ] Roll in the snow (button, or by himself on a drift): he crouches, goes over onto his back with his
-      legs up and paddling, wriggles there laughing for two seconds, comes back over, gets up and
-      shakes; the snow where he rolled is pressed down. He never spins round like a wheel.
+- [ ] Roll in the snow (button, or by himself on a drift; after 1.5.3): he crouches low, flops onto his
+      side, goes over and lies belly up, hind legs up and paddling, head upside down laughing on the
+      snow, rocking, for about two seconds; then back onto his side, up, and a shake. Each change of
+      drawing is hidden in a quick squash: no visible cut, no flat flip. The snow where he rolled is
+      pressed down. Check it in two or three coats (frost, plum, nine tails).
 - [ ] Set down on a window (after 1.5.2): pick him up and let go over the top of the front window. He
       stays up there, sitting and walking about, instead of hopping down after a second or two.
 - [ ] The snowman's scarf (after 1.5.2): build a snowman with a scarf and press the fox shortcut. He
@@ -479,7 +481,8 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
       snowball at him (Control + flick): he drops it and it is back on the snowman. Left alone, he gives
       it back after a minute or two. Turn him off: the old scarf fox comes instead.
 - [ ] Turning round (after 1.5.1): when he changes direction he turns through the front in about half a
-      second, head first and tail last; he never goes paper-thin. Before a nap he turns twice, then
+      second, head first and tail last; half-way he faces you (the front drawing); he never goes
+      paper-thin. Before a nap he turns twice, then
       crouches and curls up.
 - [ ] Winter with a deep drift and room: now and then he sniffs, then pushes a little ball along with
       his nose and it grows as it goes; he stops when it is a good size and wags at it.

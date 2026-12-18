@@ -1,0 +1,116 @@
+{
+ "back_body": {
+  "size": [
+   289,
+   143
+  ],
+  "bottom": 138
+ },
+ "back_head_open": {
+  "size": [
+   138,
+   170
+  ],
+  "bottom": 166
+ },
+ "back_head_laugh": {
+  "size": [
+   139,
+   170
+  ],
+  "bottom": 165
+ },
+ "back_leg_3": {
+  "size": [
+   71,
+   135
+  ],
+  "bottom": 130
+ },
+ "back_leg_4": {
+  "size": [
+   68,
+   132
+  ],
+  "bottom": 127
+ },
+ "back_tail": {
+  "size": [
+   202,
+   100
+  ],
+  "bottom": 95
+ },
+ "back_side": {
+  "size": [
+   459,
+   197
+  ],
+  "bottom": 190,
+  "middle": 0.6
+ },
+ "back_over": {
+  "size": [
+   370,
+   238
+  ],
+  "bottom": 232,
+  "middle": 0.56
+ },
+ "front_stand": {
+  "size": [
+   238,
+   298
+  ],
+  "bottom": 294,
+  "middle": 0.4
+ },
+ "puppet": {
+  "body_middle": 144,
+  "tail": {
+   "pivot": [
+    6,
+    48
+   ],
+   "at": [
+    24,
+    92
+   ],
+   "deg": 6,
+   "mirrored": true
+  },
+  "far": {
+   "pivot": [
+    34,
+    12
+   ],
+   "at": [
+    104,
+    28
+   ],
+   "deg": 200
+  },
+  "near": {
+   "pivot": [
+    36,
+    12
+   ],
+   "at": [
+    52,
+    40
+   ],
+   "deg": 150
+  },
+  "head": {
+   "pivot": [
+    66,
+    12
+   ],
+   "at": [
+    262,
+    62
+   ],
+   "deg": -85
+  }
+ }
+}

@@ -9,6 +9,16 @@ public enum FoxRigData {
         /// Top-left corner on the standing fox (fox space).
         public let at: SIMD2<Float>
     }
+    /// A whole drawn picture: the row it rests on, and where its middle is (a share of its width).
+    public struct Picture: Sendable {
+        public let piece: Piece
+        public let bottom: Float, middle: Float
+    }
+    /// A piece of the fox on his back: the point of the piece it turns about, where that lands on the
+    /// body piece (the body's pixels), and its turn (radians, clockwise).
+    public struct Joint: Sendable {
+        public let pivot: SIMD2<Float>, at: SIMD2<Float>, turn: Float
+    }
     public struct Leg: Sendable {
         public let piece: Piece
         /// Rows of the piece: the shoulder or hip, the wrist or hock, and the top of the paw.
@@ -20,19 +30,19 @@ public enum FoxRigData {
         public let centre: [Float]
     }
 
-    public static let atlasSize = SIMD2<Float>(1024, 512)
+    public static let atlasSize = SIMD2<Float>(1024, 1024)
     /// The point on the ground under the fox's middle, in fox space.
     public static let origin = SIMD2<Float>(165, 302)
     public static let neck = SIMD2<Float>(245, 152)
     public static let hip = SIMD2<Float>(120, 205)
 
-    public static let body = Piece(atlas: SIMD4(298, 332, 197, 139), at: SIMD2(88, 106))
-    public static let tail = Piece(atlas: SIMD4(522, 6, 111, 190), at: SIMD2(1, 5))
-    public static let headOpen = Piece(atlas: SIMD4(639, 6, 142, 160), at: SIMD2(185, 16))
-    public static let headClosed = Piece(atlas: SIMD4(6, 332, 143, 159), at: SIMD2(185, 16))
-    public static let headLaugh = Piece(atlas: SIMD4(787, 6, 139, 160), at: SIMD2(185, 16))
+    public static let body = Piece(atlas: SIMD4(301, 719, 197, 139), at: SIMD2(88, 106))
+    public static let tail = Piece(atlas: SIMD4(745, 332, 111, 190), at: SIMD2(1, 5))
+    public static let headOpen = Piece(atlas: SIMD4(151, 543, 142, 160), at: SIMD2(185, 16))
+    public static let headClosed = Piece(atlas: SIMD4(444, 543, 143, 159), at: SIMD2(185, 16))
+    public static let headLaugh = Piece(atlas: SIMD4(299, 543, 139, 160), at: SIMD2(185, 16))
     public static let sit = Piece(atlas: SIMD4(6, 6, 236, 320), at: SIMD2(0, 0))
-    public static let sleep = Piece(atlas: SIMD4(248, 6, 268, 205), at: SIMD2(0, 0))
+    public static let sleep = Piece(atlas: SIMD4(6, 332, 268, 205), at: SIMD2(0, 0))
 
     /// The tail bends from this row of its piece (where it joins the body) up to its tip.
     public static let tailBaseRow: Float = 182
@@ -45,17 +55,36 @@ public enum FoxRigData {
     public static let sleepBottom: Float = 200
     public static let sleepLeft: Float = 71, sleepRight: Float = 231
 
+    /// On his side, half over onto his back, and seen from the front (the on-his-back sheet).
+    public static let side = Picture(piece: Piece(atlas: SIMD4(280, 332, 459, 197), at: SIMD2(0, 0)), bottom: 190, middle: 0.6)
+    public static let over = Picture(piece: Piece(atlas: SIMD4(492, 6, 370, 238), at: SIMD2(0, 0)), bottom: 232, middle: 0.56)
+    public static let front = Picture(piece: Piece(atlas: SIMD4(248, 6, 238, 298), at: SIMD2(0, 0)), bottom: 294, middle: 0.4)
+    /// The puppet on his back: belly up, the head upside down at the neck, the hind legs up, the tail out
+    /// behind (drawn mirrored).
+    public static let backBody = Piece(atlas: SIMD4(6, 719, 289, 143), at: SIMD2(0, 0))
+    public static let backBodyBottom: Float = 138
+    public static let backBodyMiddle: Float = 144
+    public static let backHeadOpen = Piece(atlas: SIMD4(862, 332, 138, 170), at: SIMD2(0, 0))
+    public static let backHeadLaugh = Piece(atlas: SIMD4(6, 543, 139, 170), at: SIMD2(0, 0))
+    public static let backLegNear = Piece(atlas: SIMD4(504, 719, 71, 135), at: SIMD2(0, 0))
+    public static let backLegFar = Piece(atlas: SIMD4(709, 719, 68, 132), at: SIMD2(0, 0))
+    public static let backTail = Piece(atlas: SIMD4(783, 719, 202, 100), at: SIMD2(0, 0))
+    public static let backHead = Joint(pivot: SIMD2(66, 12), at: SIMD2(262, 62), turn: -1.4835)
+    public static let backNear = Joint(pivot: SIMD2(36, 12), at: SIMD2(52, 40), turn: 2.618)
+    public static let backFar = Joint(pivot: SIMD2(34, 12), at: SIMD2(104, 28), turn: 3.4907)
+    public static let backTailJoint = Joint(pivot: SIMD2(6, 48), at: SIMD2(24, 92), turn: 0.1047)
+
     public static let legs: [Leg] = [
-        Leg(piece: Piece(atlas: SIMD4(501, 332, 68, 134), at: SIMD2(112, 161)),
+        Leg(piece: Piece(atlas: SIMD4(581, 719, 68, 134), at: SIMD2(112, 161)),
             topRow: 15, kneeRow: 84, ankleRow: 112, front: false, far: true, gait: 0.5,
             centre: [34.99, 34.85, 34.71, 34.54, 34.35, 34.16, 33.95, 33.74, 33.52, 33.31, 33.09, 32.89, 32.69, 32.51, 32.34, 32.18, 32.04, 31.92, 31.81, 31.72, 31.64, 31.58, 31.54, 31.51, 31.5, 31.51, 31.52, 31.55, 31.59, 31.64, 31.71, 31.78, 31.86, 31.95, 32.06, 32.17, 32.29, 32.43, 32.57, 32.73, 32.9, 33.08, 33.28, 33.49, 33.71, 33.95, 34.2, 34.47, 34.75, 35.04, 35.34, 35.65, 35.96, 36.27, 36.58, 36.88, 37.16, 37.43, 37.68, 37.89, 38.08, 38.24, 38.36, 38.44, 38.49, 38.51, 38.48, 38.42, 38.31, 38.17, 37.99, 37.77, 37.5, 37.2, 36.86, 36.48, 36.06, 35.61, 35.13, 34.62, 34.1, 33.56, 33.02, 32.49, 31.97, 31.47, 31.01, 30.59, 30.23, 29.92, 29.68, 29.51, 29.42, 29.4, 29.46, 29.59, 29.79, 30.06, 30.39, 30.77, 31.21, 31.7, 32.24, 32.82, 33.44, 34.1, 34.8, 35.54, 36.32, 37.14, 37.99, 38.86, 39.75, 40.66, 41.55, 42.44, 43.3, 44.13, 44.91, 45.64, 46.31, 46.92, 47.47, 47.96, 48.39, 48.77, 49.09, 49.37, 49.6, 49.79, 49.95, 50.08, 50.19, 50.27]),
-        Leg(piece: Piece(atlas: SIMD4(575, 332, 48, 133), at: SIMD2(214, 163)),
+        Leg(piece: Piece(atlas: SIMD4(655, 719, 48, 133), at: SIMD2(214, 163)),
             topRow: 14, kneeRow: 78, ankleRow: 110, front: true, far: true, gait: 0.75,
             centre: [29.35, 29.3, 29.24, 29.16, 29.07, 28.97, 28.86, 28.73, 28.59, 28.45, 28.3, 28.15, 28.01, 27.86, 27.72, 27.58, 27.44, 27.31, 27.19, 27.06, 26.93, 26.8, 26.66, 26.53, 26.38, 26.24, 26.09, 25.93, 25.78, 25.63, 25.48, 25.33, 25.18, 25.04, 24.9, 24.77, 24.63, 24.49, 24.35, 24.2, 24.03, 23.86, 23.67, 23.46, 23.23, 22.98, 22.71, 22.44, 22.15, 21.85, 21.55, 21.26, 20.98, 20.71, 20.46, 20.23, 20.03, 19.86, 19.71, 19.59, 19.5, 19.44, 19.4, 19.38, 19.38, 19.4, 19.44, 19.48, 19.53, 19.59, 19.65, 19.71, 19.77, 19.83, 19.89, 19.95, 20, 20.06, 20.11, 20.16, 20.2, 20.25, 20.29, 20.33, 20.37, 20.41, 20.44, 20.48, 20.51, 20.54, 20.57, 20.6, 20.63, 20.66, 20.7, 20.73, 20.78, 20.82, 20.88, 20.94, 21.02, 21.11, 21.21, 21.35, 21.51, 21.71, 21.94, 22.22, 22.54, 22.91, 23.32, 23.77, 24.25, 24.76, 25.28, 25.81, 26.34, 26.85, 27.34, 27.79, 28.21, 28.59, 28.92, 29.22, 29.47, 29.68, 29.86, 30.01, 30.13, 30.22, 30.29, 30.35, 30.39]),
-        Leg(piece: Piece(atlas: SIMD4(215, 332, 77, 144), at: SIMD2(76, 161)),
+        Leg(piece: Piece(atlas: SIMD4(653, 543, 77, 144), at: SIMD2(76, 161)),
             topRow: 16, kneeRow: 92, ankleRow: 122, front: false, far: false, gait: 0.0,
             centre: [44.1, 44.11, 44.13, 44.14, 44.14, 44.15, 44.14, 44.13, 44.12, 44.1, 44.08, 44.05, 44.02, 43.99, 43.96, 43.92, 43.89, 43.86, 43.82, 43.79, 43.76, 43.72, 43.69, 43.65, 43.6, 43.56, 43.5, 43.45, 43.39, 43.32, 43.26, 43.18, 43.11, 43.03, 42.95, 42.87, 42.78, 42.7, 42.61, 42.53, 42.44, 42.36, 42.29, 42.21, 42.14, 42.07, 42, 41.93, 41.87, 41.8, 41.73, 41.66, 41.58, 41.5, 41.42, 41.33, 41.23, 41.12, 40.99, 40.86, 40.71, 40.54, 40.35, 40.14, 39.91, 39.64, 39.35, 39.02, 38.66, 38.26, 37.81, 37.33, 36.79, 36.22, 35.59, 34.92, 34.2, 33.43, 32.62, 31.76, 30.87, 29.94, 28.97, 27.99, 26.99, 25.98, 24.98, 23.99, 23.02, 22.07, 21.17, 20.32, 19.52, 18.77, 18.09, 17.48, 16.94, 16.46, 16.04, 15.68, 15.38, 15.14, 14.94, 14.78, 14.67, 14.58, 14.52, 14.49, 14.49, 14.5, 14.53, 14.58, 14.65, 14.74, 14.85, 14.99, 15.15, 15.35, 15.58, 15.84, 16.13, 16.46, 16.82, 17.21, 17.62, 18.04, 18.47, 18.9, 19.32, 19.73, 20.12, 20.49, 20.82, 21.13, 21.41, 21.67, 21.89, 22.08, 22.25, 22.39, 22.52, 22.62, 22.7, 22.77]),
-        Leg(piece: Piece(atlas: SIMD4(155, 332, 54, 144), at: SIMD2(190, 163)),
+        Leg(piece: Piece(atlas: SIMD4(593, 543, 54, 144), at: SIMD2(190, 163)),
             topRow: 14, kneeRow: 84, ankleRow: 120, front: true, far: false, gait: 0.25,
             centre: [26.94, 26.93, 26.92, 26.92, 26.91, 26.9, 26.89, 26.89, 26.88, 26.88, 26.88, 26.89, 26.9, 26.91, 26.92, 26.94, 26.97, 26.99, 27.03, 27.07, 27.11, 27.15, 27.21, 27.26, 27.32, 27.38, 27.45, 27.52, 27.59, 27.66, 27.73, 27.8, 27.87, 27.93, 27.99, 28.04, 28.08, 28.11, 28.13, 28.13, 28.11, 28.08, 28.03, 27.96, 27.86, 27.74, 27.6, 27.43, 27.24, 27.02, 26.79, 26.53, 26.25, 25.95, 25.64, 25.32, 24.98, 24.65, 24.31, 23.98, 23.66, 23.35, 23.06, 22.79, 22.55, 22.34, 22.16, 22.01, 21.9, 21.81, 21.76, 21.73, 21.72, 21.74, 21.77, 21.81, 21.87, 21.93, 22, 22.07, 22.14, 22.21, 22.28, 22.35, 22.42, 22.49, 22.56, 22.63, 22.7, 22.78, 22.85, 22.93, 23.01, 23.09, 23.18, 23.26, 23.35, 23.43, 23.52, 23.6, 23.69, 23.77, 23.85, 23.93, 24.01, 24.09, 24.16, 24.24, 24.32, 24.4, 24.49, 24.6, 24.71, 24.85, 25.01, 25.2, 25.43, 25.7, 26.01, 26.36, 26.75, 27.18, 27.65, 28.14, 28.65, 29.17, 29.68, 30.18, 30.67, 31.12, 31.54, 31.92, 32.26, 32.56, 32.82, 33.05, 33.24, 33.4, 33.53, 33.64, 33.72, 33.79, 33.84, 33.89]),
     ]

@@ -702,7 +702,7 @@ final class CompanionTests: XCTestCase {
             // He rolls as the puppet, not as a spinning picture.
             if yard.fox.wantsWhole != nil, yard.fox.belly > 0 { drawn = true }
         }
-        XCTAssertEqual(over, 1, accuracy: 0.01)
+        XCTAssertEqual(over, 2, accuracy: 0.01)
         XCTAssertGreaterThan(rocked, 0.1)
         XCTAssertFalse(drawn)
         XCTAssertTrue(yard.events.contains { if case .flatten = $0 { return true }; return false })
@@ -740,6 +740,12 @@ final class FoxSkinTests: XCTestCase {
             var p = FoxPose()
             p.turn = u
             let q = FoxRig.quads(p)
+            if abs(u - 0.5) < FoxRig.frontHalf {
+                // Halfway round he faces you: the front picture, never a squeezed side view.
+                XCTAssertEqual(q.count, 1, "at \(u)")
+                XCTAssertGreaterThan(abs(q[0].size.x), FoxRigData.front.piece.atlas.z * 0.79, "at \(u)")
+                continue
+            }
             // The body keeps some width all the way round.
             let body = q.first { $0.part == .body }!
             XCTAssertGreaterThan(abs(body.size.x), FoxRigData.body.atlas.z * 0.45, "at \(u)")
@@ -755,16 +761,44 @@ final class FoxSkinTests: XCTestCase {
 
     func testOnHisBackHisBackIsInTheSnowAndHisLegsAreUp() {
         var p = FoxPose()
-        p.belly = 1
+        p.belly = 2
         let q = FoxRig.quads(p)
         let body = q.first { $0.part == .body }!
-        XCTAssertEqual(body.center.y + abs(body.size.y) / 2, 2, accuracy: 0.5)
-        // His head and tail rest on the snow, not under it.
-        for part in [FoxPart.head, .tail] {
-            XCTAssertLessThanOrEqual(q.filter { $0.part == part }.map(FoxRig.bottom).max()!, 3.01)
+        XCTAssertEqual(body.atlas, FoxRigData.backBody.atlas)
+        XCTAssertEqual(body.center.y + body.size.y / 2,
+                       (FoxRigData.backBody.atlas.w - FoxRigData.backBodyBottom) * FoxRig.backScale, accuracy: 0.5)
+        // His hind legs are up above his belly, paddling; the head and tail are not under the snow.
+        for part in [FoxPart.nearLeg, .farLeg] {
+            let leg = q.first { $0.part == part }!
+            XCTAssertLessThan(leg.center.y, body.center.y - body.size.y / 2 + 20, "\(part)")
         }
-        let feet = q.filter { $0.part == .nearLeg || $0.part == .farLeg }.map(\.center.y).min()!
-        XCTAssertLessThan(feet, body.center.y - abs(body.size.y) / 2)
+        for part in [FoxPart.head, .tail] {
+            XCTAssertLessThanOrEqual(q.filter { $0.part == part }.map(FoxRig.bottom).max()!, 8, "\(part)")
+        }
+        p.pedal = 1.5
+        let kicked = FoxRig.quads(p)
+        XCTAssertNotEqual(kicked.first { $0.part == .nearLeg }!.rotation, q.first { $0.part == .nearLeg }!.rotation)
+    }
+
+    func testRollsOverThroughHisSideAndHalfOverWithASquashAtEachChange() {
+        func drawn(_ b: Float) -> [FoxQuad] {
+            var p = FoxPose()
+            p.belly = b
+            return FoxRig.quads(p)
+        }
+        XCTAssertEqual(drawn(1).map(\.atlas), [FoxRigData.side.piece.atlas])
+        XCTAssertEqual(drawn(1.5).map(\.atlas), [FoxRigData.over.piece.atlas])
+        XCTAssertTrue(drawn(0.3).contains { $0.atlas == FoxRigData.body.atlas })
+        // Resting on his side, his side picture lies on the ground at its full height.
+        let side = drawn(1)[0]
+        XCTAssertEqual(FoxRig.bottom(side), FoxRigData.side.piece.atlas.w - FoxRigData.side.bottom, accuracy: 0.5)
+        XCTAssertEqual(side.size.y, FoxRigData.side.piece.atlas.w, accuracy: 0.01)
+        for swap in FoxRig.rollSwaps {
+            XCTAssertEqual(FoxRig.rollSquash(swap), 1, accuracy: 0.001)
+            XCTAssertLessThan(drawn(swap + 0.001).map { abs($0.size.y) }.max()!, 
+                              drawn(swap + 0.2).map { abs($0.size.y) }.max()!)
+        }
+        for rest: Float in [0, 1, 2] { XCTAssertEqual(FoxRig.rollSquash(rest), 0) }
     }
 
     func testExtraTailsAreDrawnStandingSittingAndAsleep() {

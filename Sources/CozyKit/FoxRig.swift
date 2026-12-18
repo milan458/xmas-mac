@@ -51,7 +51,8 @@ public struct FoxPose: Sendable, Equatable {
     /// 0...1, turning round to face the other way: each part turns about his middle in its own time,
     /// the head first, then the body and legs, the tails last. At 1 he is drawn facing the other way.
     public var turn: Float = 0
-    /// 0 on his feet ... 1 on his back: turned over about his spine, back in the snow, legs in the air.
+    /// Over onto his back, in drawn stages: 0 on his feet, 1 flopped on his side, 2 belly up with his
+    /// legs in the air. Between them he passes through crouched low and half over (see `FoxRig.roll`).
     public var belly: Float = 0
     /// Where the legs are in their paddling, on his back (radians).
     public var pedal: Float = 0
@@ -328,7 +329,7 @@ public enum FoxRig {
             picture.part = .picture
             out.append(picture)
         case nil:
-            puppet(p, into: &out)
+            if p.belly > 0 { roll(p, into: &out) } else { puppet(p, into: &out) }
         }
         if p.squash > 0 {
             let s = SIMD2<Float>(1 + 0.06 * p.squash, 1 - 0.12 * p.squash)
@@ -337,8 +338,14 @@ public enum FoxRig {
                 out[i].size *= s
             }
         }
-        if p.belly > 0, p.whole == nil { overOnBack(&out, p.belly) }
-        if p.turn > 0 { turnRound(&out, min(p.turn, 1)) }
+        if p.turn > 0 {
+            let u = min(p.turn, 1)
+            if p.whole == nil, p.belly == 0, abs(u - 0.5) < frontHalf {
+                out = [facingYou(u)]
+            } else {
+                turnRound(&out, u)
+            }
+        }
         return out
     }
 
@@ -397,42 +404,109 @@ public enum FoxRig {
         q.center.y + abs(q.size.x / 2 * sin(q.rotation)) + abs(q.size.y / 2 * cos(q.rotation))
     }
 
-    /// Over onto his back, about his spine (a level line through the middle of his body): the body is
-    /// round, so it keeps most of its height as it turns; the legs swing up past it, then his back is
-    /// pressed into the snow.
-    static func overOnBack(_ out: inout [FoxQuad], _ u: Float) {
-        let bodies = out.filter { $0.part == .body }
-        guard let body = bodies.first else { return }
-        let spine = body.center.y
-        let lead: [FoxPart: Float] = [.nearLeg: 0, .farLeg: 0.04, .body: 0.12, .head: 0.16, .tail: 0.26]
-        let depth: [FoxPart: Float] = [.body: 0.72, .head: 0.5, .nearLeg: 0.12, .farLeg: 0.12, .tail: 0.35]
-        for i in out.indices {
-            let q = out[i]
-            let k = foreshorten(stagger(q.part, u, lead: lead, spread: 0.26), depth: depth[q.part] ?? 0.4)
-            var n = q
-            n.center.y = spine + (q.center.y - spine) * k
-            n.size.y = q.size.y * abs(k)
-            n.rotation = atan2(sin(q.rotation) * abs(k), cos(q.rotation))
-            if k < 0 {
-                // Upside down: mirrored top to bottom, which is mirrored side to side and turned half round.
-                n.rotation = Float.pi - n.rotation
-                n = mirrored(n)
+    /// Halfway round he is drawn from the front, looking at you, for this much of the turn either side of
+    /// the middle: a squeezed side view there reads as a paper cut-out.
+    static let frontHalf: Float = 0.13
+
+    /// The front picture in the middle of a turn: a little narrow as it comes in and goes, full width
+    /// when he faces you square on.
+    static func facingYou(_ u: Float) -> FoxQuad {
+        let k = cos(Float.pi / 2 * min(abs(u - 0.5) / frontHalf, 1))
+        var q = picture(FoxRigData.front)
+        q.center.x *= 0.8 + 0.2 * k
+        q.size.x *= 0.8 + 0.2 * k
+        q.center.y += 6 * sin(Float.pi * u)
+        return q
+    }
+
+    /// A whole drawn picture standing on the ground, its middle over the origin.
+    static func picture(_ pic: FoxRigData.Picture) -> FoxQuad {
+        var q = whole(pic.piece, at: SIMD2(-pic.middle * pic.piece.atlas.z, -pic.bottom))
+        q.part = .picture
+        return q
+    }
+
+    // MARK: Rolling over
+
+    /// Where the roll changes drawing (`FoxPose.belly`): the crouched puppet to lying on his side, his
+    /// side to half over, half over to the puppet on his back.
+    public static let rollSwaps: [Float] = [0.5, 1.25, 1.75]
+    static let rollSquashWidth: Float = 0.15
+
+    /// 0...1, how squashed he is on the way over: most at each change of drawing, so the change hides
+    /// inside a quick squash and stretch and the eye reads one round body turning about its spine.
+    public static func rollSquash(_ belly: Float) -> Float {
+        rollSwaps.map { 1 - smooth(0, rollSquashWidth, abs(belly - $0)) }.max() ?? 0
+    }
+
+    /// Over onto his back and back again, as drawings: crouched low (the puppet), flopped on his side,
+    /// half over, then belly up as a puppet of its own whose hind legs paddle. `tilt` rocks him on the
+    /// round of his back.
+    static func roll(_ p: FoxPose, into out: inout [FoxQuad]) {
+        let b = min(max(p.belly, 0), 2)
+        let first = out.count
+        if b < rollSwaps[0] {
+            puppet(p, into: &out)
+        } else if b < rollSwaps[1] {
+            out.append(picture(FoxRigData.side))
+        } else if b < rollSwaps[2] {
+            out.append(picture(FoxRigData.over))
+        } else {
+            backPuppet(p, into: &out)
+        }
+        let s = rollSquash(b)
+        if s > 0 {
+            let k = SIMD2<Float>(1 + 0.12 * s, 1 - 0.38 * s)
+            for i in first..<out.count {
+                out[i].center *= k
+                out[i].size *= k
             }
-            out[i] = n
         }
-        // Lower him so his back rests in the snow once he is over.
-        var lowest: Float = -.infinity
-        for q in out where q.part == .body {
-            lowest = max(lowest, q.center.y + abs(q.size.y) / 2)
+        if b >= rollSwaps[0], p.tilt != 0 {
+            let a = p.tilt * (b >= rollSwaps[2] ? 1 : 0.35)
+            let pivot = SIMD2<Float>(0, -45)
+            for i in first..<out.count {
+                out[i].center = pivot + rotate(out[i].center - pivot, a)
+                out[i].rotation += a
+            }
         }
-        let drop = (2 - lowest) * smooth(0.2, 0.8, u)
-        for i in out.indices { out[i].center.y += drop }
-        // His head and tail lie on the snow beside him, not through it.
-        for part in [FoxPart.head, .tail] {
-            let low = out.filter { $0.part == part }.map(bottom).max() ?? 0
-            let lift = max(0, low - 3) * smooth(0.3, 0.9, u)
-            for i in out.indices where out[i].part == part { out[i].center.y -= lift }
+    }
+
+    /// The belly-up drawing is long (stretched out, head and tail flat on the snow); drawn at this
+    /// size it matches the side and half-over pictures it follows.
+    static let backScale: Float = 0.86
+
+    /// Belly up: the body (front paws folded on his chest), the hind legs up in the air and paddling, the
+    /// head upside down at the neck, the tail out behind along the snow. His back rests on the ground.
+    static func backPuppet(_ p: FoxPose, into out: inout [FoxQuad]) {
+        let first = out.count
+        defer {
+            for i in first..<out.count {
+                out[i].center *= backScale
+                out[i].size *= backScale
+            }
         }
+        let corner = SIMD2(-FoxRigData.backBodyMiddle, -FoxRigData.backBodyBottom)
+        func joint(_ piece: FoxRigData.Piece, _ j: FoxRigData.Joint, turn extra: Float,
+                   mirrored m: Bool = false, _ part: FoxPart) {
+            let size = SIMD2(piece.atlas.z, piece.atlas.w)
+            let pivot = m ? SIMD2(size.x - j.pivot.x, j.pivot.y) : j.pivot
+            let turn = j.turn + extra
+            out.append(FoxQuad(atlas: piece.atlas, center: corner + j.at + rotate(size / 2 - pivot, turn),
+                               size: SIMD2(m ? -size.x : size.x, size.y), rotation: turn, part: part))
+        }
+        let swish = 0.16 * sin(p.pedal * 0.5) + 0.5 * (p.tail.first ?? 0)
+        let fan = tailFan(min(max(p.tails, 1), 9))
+        for turn in fan {
+            joint(FoxRigData.backTail, FoxRigData.backTailJoint, turn: swish + 0.5 * turn, mirrored: true, .tail)
+        }
+        joint(FoxRigData.backLegFar, FoxRigData.backFar, turn: 0.3 * sin(p.pedal + .pi), .farLeg)
+        let size = SIMD2(FoxRigData.backBody.atlas.z, FoxRigData.backBody.atlas.w)
+        out.append(breathing(FoxQuad(atlas: FoxRigData.backBody.atlas, center: corner + size / 2, size: size,
+                                     rotation: 0, part: .body), amount: 0.02 * p.breathe))
+        joint(FoxRigData.backLegNear, FoxRigData.backNear, turn: 0.3 * sin(p.pedal), .nearLeg)
+        let head = p.head == .open ? FoxRigData.backHeadOpen : FoxRigData.backHeadLaugh
+        joint(head, FoxRigData.backHead, turn: 0.5 * p.look, .head)
     }
 
     /// Where extra tails join the sitting and the sleeping pictures (pixels of those pictures).
@@ -528,6 +602,7 @@ public enum FoxRig {
     /// Where his mouth is now (fox space): where a carried leaf hangs.
     public static func mouth(_ p: FoxPose) -> SIMD2<Float> {
         let inHead = SIMD2<Float>(122, 118)
+        if p.whole == nil, p.belly >= rollSwaps[0] { return SIMD2(112, -70) }
         switch p.whole {
         case .sit?:
             let at = F(SIMD2(FoxRigData.headOpen.at.x - FoxRigData.sitHead.x, FoxRigData.origin.y - FoxRigData.sitBottom))
