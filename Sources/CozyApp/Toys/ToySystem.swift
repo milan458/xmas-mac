@@ -214,8 +214,26 @@ final class ToySystem {
     /// The host window's velocity at the last snapshot, and the change since the tree last stepped.
     private var treeHostVelocity: SIMD2<Double>?
     private var treeImpulse = SIMD2<Double>.zero
-    /// It has lain long enough: fading out, to be set up again.
-    private var treeFading = false
+    /// Where the user put the tree, or where it came down after a fall; nil while it goes on the front
+    /// window by itself. The Dock and the ground are kept between launches; a window only for now.
+    enum TreePin: Equatable {
+        case window(CGWindowID, offsetX: Double)
+        case dock(x: Double)
+        case ground(x: Double)
+    }
+    private var treePin: TreePin? = ToySystem.loadTreePin()
+    private static let treePinKey = "tree.place.v1"
+    /// The window a thrown tree left (it falls past that window's face, not back onto it).
+    private var treeFlightExcludes: CGWindowID?
+    /// The user is holding the tree, by this point of its picture (0...1 across, y up).
+    private(set) var heldTree = false
+    private var treeGrip = SIMD2<Double>(0.5, 0.5)
+    /// The pointer is over the tree (and nothing in front of it), so a press picks it up.
+    private(set) var hoveringTree = false
+    /// Windows in front of the tree's window: a press there is theirs.
+    private var treeOccluders: [CGRect] = []
+    /// The tree's height as drawn, easing to its place's height (it is taller on the ground).
+    private var treeShownHeight: Double?
 
     /// What a visitor is doing to the tree: the raccoon carrying it off, or the yeti having felled it.
     enum TreeVisit {
@@ -276,7 +294,7 @@ final class ToySystem {
     }
 
     /// Reads the tree's window as of the new snapshot: its change of speed rocks the tree, a shake
-    /// knocks it over (or, when it is down already, off the window).
+    /// throws it off.
     private func watchTreeHost() {
         guard showTree, let tree = placements[.tree], !tree.onGround,
               let id = hostWindow, let window = snapshot.windows.first(where: { $0.id == id }) else {
@@ -289,21 +307,29 @@ final class ToySystem {
         if let last = treeHostVelocity { treeImpulse += velocity - last }
         treeHostVelocity = velocity
         let dragging = NSEvent.pressedMouseButtons & 1 != 0
-        if treeShake.observe(velocity: velocity, dragging: dragging, now: snapshot.timestamp), !treeFading {
+        if treeShake.observe(velocity: velocity, dragging: dragging, now: snapshot.timestamp), treeVisit == nil,
+           treeWobble.canPickUp {
             treeWobble.shaken(velocity: velocity, base: tree.base, now: CACurrentMediaTime())
+            // It falls past the front of its window to whatever is below.
+            treeFlightExcludes = id
         }
     }
 
-    /// Rocks, topples or throws the tree, and sets it up again once it has lain a while.
+    /// Rocks the tree, carries it in the user's hand, drops it onto whatever is below, and stands it
+    /// where it came down.
     private func stepTree(dt: Double, now: CFTimeInterval) {
         guard showTree, let tree = placements[.tree] else {
             treeVisit = nil
             treeRestoring = false
             giftStolen = false
+            heldTree = false
+            hoveringTree = false
+            if !treeWobble.isStanding { treeWobble.reset() }
             return
         }
         if let visit = treeVisit {
             treeImpulse = .zero
+            hoveringTree = false
             if case .felled(_, let since) = visit, now - since > ToySystem.felledSeconds { treeRestoring = true }
             if treeRestoring, (alphas[.tree] ?? 0) <= 0 {
                 treeVisit = nil
@@ -314,22 +340,107 @@ final class ToySystem {
             }
             return
         }
-        if tree.onGround {
-            if !treeWobble.isStanding { treeWobble.reset() }
-            treeImpulse = .zero
-            return
+        let mouse = NSEvent.mouseLocation
+        let pointer = SIMD2(Double(mouse.x), Double(mouse.y))
+        if heldTree {
+            if NSEvent.pressedMouseButtons & 1 == 0 {
+                releaseTree()
+            } else {
+                treeWobble.carry(to: heldTreeBase(pointer: pointer, size: treePose?.size ?? tree.size),
+                                 velocity: pointerVelocity, dt: dt)
+            }
         }
-        let acceleration = treeImpulse / dt
+        let acceleration: SIMD2<Double> = tree.onGround || hostWindow == nil ? .zero : treeImpulse / dt
         treeImpulse = .zero
         var floorY = 0.0
-        if case .flying(let position, _) = treeWobble.state {
-            floorY = landingSurface(x: position.x, from: position.y, excluding: hostWindow).y
+        var landing: TreePin?
+        if case .flying(let position, _, _) = treeWobble.state {
+            let found = treeLanding(x: position.x, from: position.y, excluding: treeFlightExcludes)
+            floorY = found.y
+            landing = found.pin
         }
-        if treeWobble.step(dt: dt, acceleration: acceleration, floorY: floorY, now: now) { treeFading = true }
-        if treeFading, (alphas[.tree] ?? 0) <= 0 {
-            treeWobble.reset()
-            treeFading = false
+        if case .landed? = treeWobble.step(dt: dt, acceleration: acceleration, floorY: floorY, bounds: treeBounds, now: now),
+           let landing {
+            pinTree(landing)
         }
+        hoveringTree = !heldTree && NSEvent.pressedMouseButtons == 0 && hoveredBall == nil && hoveredOrnament == nil
+            && snowballs.heldID == nil && heldOrnament == nil && treeContains(pointer)
+        setCatchesPointer(snowballs.heldID != nil || hoveredBall != nil)
+    }
+
+    /// The span of the screens, kept in by a tree in the air.
+    private var treeBounds: ClosedRange<Double> {
+        guard let low = screens.map({ Double($0.minX) }).min(), let high = screens.map({ Double($0.maxX) }).max(),
+              high - low > 120 else { return -.infinity...(.infinity) }
+        return (low + 40)...(high - 40)
+    }
+
+    /// Stands the tree where it came down, from now on.
+    private func pinTree(_ pin: TreePin) {
+        let before = placements[.tree]?.base
+        treePin = pin
+        treeFlightExcludes = nil
+        saveTreePin()
+        layout()
+        // The gift turns up beside it in its new place.
+        if let before, let after = placements[.tree]?.base, abs(before.x - after.x) + abs(before.y - after.y) > 30 {
+            alphas[.gift] = 0
+        }
+    }
+
+    private static func loadTreePin() -> TreePin? {
+        guard let saved = UserDefaults.standard.dictionary(forKey: treePinKey), let x = saved["x"] as? Double else { return nil }
+        switch saved["on"] as? String {
+        case "dock": return .dock(x: x)
+        case "ground": return .ground(x: x)
+        default: return nil
+        }
+    }
+
+    private func saveTreePin() {
+        switch treePin {
+        case .dock(let x)?: UserDefaults.standard.set(["on": "dock", "x": x], forKey: ToySystem.treePinKey)
+        case .ground(let x)?: UserDefaults.standard.set(["on": "ground", "x": x], forKey: ToySystem.treePinKey)
+        default: UserDefaults.standard.removeObject(forKey: ToySystem.treePinKey)
+        }
+    }
+
+    /// Where the base goes so that the point the user took hold of stays under the pointer.
+    private func heldTreeBase(pointer: SIMD2<Double>, size: SIMD2<Double>) -> SIMD2<Double> {
+        let p = ToySprites.treePoint(SIMD2(Float(treeGrip.x), Float(treeGrip.y)),
+                                     base: SIMD2(Float(pointer.x), Float(pointer.y)),
+                                     size: SIMD2(Float(size.x), Float(size.y)), tilt: Float(treeWobble.angle))
+        return pointer + (pointer - SIMD2(Double(p.x), Double(p.y)))
+    }
+
+    /// True if `point` is on the tree as drawn (its branches or trunk) and no window in front has it.
+    private func treeContains(_ point: SIMD2<Double>) -> Bool {
+        guard treeVisit == nil, treeWobble.canPickUp, (alphas[.tree] ?? 0) > 0.9, let pose = treePose else { return false }
+        if treeOccluders.contains(where: { $0.contains(CGPoint(x: point.x, y: point.y)) }) { return false }
+        let f = treePictureFraction(of: point, pose: pose)
+        guard f.y > 0.01, f.y < 0.96 else { return false }
+        // Broad at the bottom, narrowing to the star.
+        return abs(f.x - 0.5) < 0.07 + 0.4 * (1 - f.y)
+    }
+
+    /// Picks the tree up if `point` is on it.
+    private func grabTree(at point: SIMD2<Double>) -> Bool {
+        guard showTree, !heldTree, treeContains(point), let pose = treePose,
+              treeWobble.pickUp(base: pose.base) else { return false }
+        treeGrip = treePictureFraction(of: point, pose: pose)
+        heldTree = true
+        hoveringTree = false
+        treeFlightExcludes = nil
+        setCatchesPointer(true)
+        return true
+    }
+
+    /// Let go: it drops onto whatever is under it (or flies, if it was flung).
+    private func releaseTree() {
+        guard heldTree else { return }
+        heldTree = false
+        treeWobble.letGo(velocity: pointerVelocity)
+        setCatchesPointer(snowballs.heldID != nil || hoveredBall != nil)
     }
 
     /// The current frame of the flame clip, if it is bundled and playing.
@@ -375,13 +486,10 @@ final class ToySystem {
         var output: [ToyDrawable] = []
         for kind in ToyKind.allCases {
             var target: Double = (placements[kind]?.visible ?? false) ? 1 : 0
-            // Thrown off its window, the tree is no longer hidden by the windows in front of that one.
+            // In the air or in the user's hand, the tree is not hidden by the windows in front of its window.
             if kind == .tree {
-                switch treeWobble.state {
-                case .flying, .landed: target = 1
-                default: break
-                }
-                if treeFading || treeRestoring { target = 0 }
+                if treeWobble.isLoose { target = 1 }
+                if treeRestoring { target = 0 }
                 if case .carried? = treeVisit { target = treeRestoring ? 0 : 1 }
             }
             if kind == .gift, giftStolen { target = 0 }
@@ -389,7 +497,10 @@ final class ToySystem {
             let step = min(dt, 0.1) / ToySystem.fadeDuration
             alpha = target > alpha ? min(target, alpha + step) : max(target, alpha - step)
             alphas[kind] = alpha
-            guard alpha > 0, var placement = placements[kind] else { continue }
+            guard alpha > 0, var placement = placements[kind] else {
+                if kind == .tree { treeShownHeight = nil }
+                continue
+            }
             if placement.onGround {
                 let height = settled.groundHeight(atGlobalX: placement.base.x) ?? 0
                 // Stand in the drift, not on its crust.
@@ -398,11 +509,15 @@ final class ToySystem {
             var tilt = 0.0, felled = 0.0, carried = false
             if kind == .tree {
                 tilt = treeWobble.angle
-                switch treeWobble.state {
-                case .flying(let position, _), .landed(let position, _):
+                // It grows or shrinks to the height of where it now stands.
+                var height = treeShownHeight ?? placement.size.y
+                height += (placement.size.y - height) * min(1, min(dt, 0.1) * 5)
+                treeShownHeight = height
+                placement.size = SIMD2(height * ToySystem.treeAspect, height)
+                if let position = treeWobble.loosePosition {
                     placement.base = position
                     placement.velocity = .zero
-                default: break
+                    carried = true
                 }
                 switch treeVisit {
                 case .carried(let base, let lean)?:
@@ -505,14 +620,20 @@ final class ToySystem {
             setCatchesPointer(true)
             return true
         }
-        guard snowballs.grab(at: point) else { return false }
-        hoveredBall = nil
-        setCatchesPointer(true)
-        return true
+        if snowballs.grab(at: point) {
+            hoveredBall = nil
+            setCatchesPointer(true)
+            return true
+        }
+        return grabTree(at: point)
     }
 
     /// The button came up: put the ball down, on the one under it if there is one, or throw it.
     func releaseSnowball() {
+        if heldTree {
+            releaseTree()
+            return
+        }
         if let id = heldOrnament {
             heldOrnament = nil
             let mouse = NSEvent.mouseLocation
@@ -538,7 +659,7 @@ final class ToySystem {
     }
 
     private func setCatchesPointer(_ catches: Bool) {
-        let catches = catches || hoveredOrnament != nil || heldOrnament != nil
+        let catches = catches || hoveredOrnament != nil || heldOrnament != nil || hoveringTree || heldTree
         guard catches != catchesPointer else { return }
         catchesPointer = catches
         onCatchPointer?(catches)
@@ -830,7 +951,7 @@ final class ToySystem {
     /// The standing tree, for a visitor: its base (global), height and the window it is on.
     var treeSpot: (base: SIMD2<Double>, height: Double, host: CGWindowID?)? {
         guard showTree, let tree = placements[.tree], tree.visible || tree.onGround, treeWobble.isStanding,
-              treeVisit == nil, !treeFading, !treeRestoring, (alphas[.tree] ?? 0) > 0.9 else { return nil }
+              treeVisit == nil, !treeRestoring, (alphas[.tree] ?? 0) > 0.9 else { return nil }
         var base = tree.base
         if tree.onGround {
             base.y = groundBaseline(atX: base.x) + (settled.groundHeight(atGlobalX: base.x) ?? 0) * 0.7
@@ -841,6 +962,7 @@ final class ToySystem {
     /// The raccoon has the tree: it goes where he takes it, leaning `tilt`.
     func carryTree(base: SIMD2<Double>, tilt: Double) {
         guard showTree else { return }
+        if treeVisit == nil { takeTreeFromUser() }
         treeVisit = .carried(base: base, tilt: tilt)
     }
 
@@ -854,9 +976,20 @@ final class ToySystem {
     /// again a few seconds later.
     func fellTree(direction: Double) {
         guard showTree else { return }
+        takeTreeFromUser()
         treeVisit = .felled(direction: direction < 0 ? -1 : 1, since: CACurrentMediaTime())
         // What hung on it falls off where it was and stays on the ground for hanging again.
         dropTreeOrnaments()
+    }
+
+    /// A visitor has the tree now: out of the user's hand, and standing in its place.
+    private func takeTreeFromUser() {
+        if heldTree {
+            heldTree = false
+            setCatchesPointer(snowballs.heldID != nil || hoveredBall != nil)
+        }
+        hoveringTree = false
+        if !treeWobble.isStanding { treeWobble.reset() }
     }
 
     /// An axe or a tug rocks the standing tree.
@@ -979,8 +1112,8 @@ final class ToySystem {
 
     /// Points per picture pixel for an ornament: bigger on a bigger tree.
     func ornamentScale(_ ornament: Ornament) -> Double {
-        guard ornament.onTree, let tree = placements[.tree] else { return RaidArt.ornamentScale }
-        return RaidArt.ornamentScale * tree.size.y / ToySystem.treeHeightOnWindow
+        guard ornament.onTree, let height = treePose?.size.y ?? placements[.tree]?.size.y else { return RaidArt.ornamentScale }
+        return RaidArt.ornamentScale * height / ToySystem.treeHeightOnWindow
     }
 
     /// The tree as drawn now, without its sway: base, size and lean, or nil if it is not out standing
@@ -1003,7 +1136,13 @@ final class ToySystem {
 
     /// A global point as a point of the standing tree's picture, if the tree is out and upright.
     private func treeFraction(of point: SIMD2<Double>) -> SIMD2<Double>? {
-        guard let pose = treePose, abs(pose.tilt) < 0.4, treeVisit == nil else { return nil }
+        guard let pose = treePose, abs(pose.tilt) < 0.4, treeVisit == nil, !treeWobble.isLoose else { return nil }
+        return treePictureFraction(of: point, pose: pose)
+    }
+
+    /// A global point as a point of the tree's picture as drawn in `pose` (0...1 across, y up from the base).
+    private func treePictureFraction(of point: SIMD2<Double>,
+                                     pose: (base: SIMD2<Double>, size: SIMD2<Double>, tilt: Double)) -> SIMD2<Double> {
         // Undo the lean about the base's edge (the same transform as ToySprites.treePoint).
         let tilt = pose.tilt
         let pivot = SIMD2(pose.base.x + max(-1, min(1, tilt / 0.3)) * pose.size.x * 0.45, pose.base.y)
@@ -1067,18 +1206,29 @@ final class ToySystem {
         var placements: [ToyKind: Placement] = [:]
         let windows = snapshot.windows
 
+        treeOccluders = []
+        // The window the tree stood on by itself has gone (closed, minimised): it falls from there too.
+        if showTree, treePin == nil, let old = hostWindow, !windows.contains(where: { $0.id == old }) {
+            treePin = .window(old, offsetX: 0)
+        }
         if showTree || showGift {
-            let neededHeight = showTree ? ToySystem.treeHeightOnWindow * treeScale : ToySystem.giftHeightOnWindow
-            let host = chooseHost(in: windows, neededHeight: neededHeight)
+            let stand = treeStand(in: windows)
+            let host: (window: TrackedWindow, index: Int)?
+            switch stand {
+            case .window(let index, _)?: host = (windows[index], index)
+            case nil:
+                let neededHeight = showTree ? ToySystem.treeHeightOnWindow * treeScale : ToySystem.giftHeightOnWindow
+                host = chooseHost(in: windows, neededHeight: neededHeight)
+            default: host = nil
+            }
             if host?.window.id != hostWindow {
-                // Moved to another window: it stands up there, unless it is in the air or lying below.
-                switch treeWobble.state {
-                case .flying, .landed: break
-                default: treeWobble.reset()
-                }
+                // On another window now: standing, it stands up straight there.
+                if treeWobble.isStanding { treeWobble.reset() }
                 treeHostVelocity = nil
+                treeImpulse = .zero
             }
             hostWindow = host?.window.id
+            let giftOnWindow = SIMD2(ToySystem.giftHeightOnWindow * ToySystem.giftAspect, ToySystem.giftHeightOnWindow)
             if let host {
                 let frame = host.window.frame
                 let velocity = SIMD2(Float(host.window.velocity.dx), Float(host.window.velocity.dy))
@@ -1086,26 +1236,36 @@ final class ToySystem {
                 let baseY = Double(frame.maxY) - 1
                 let treeHeight = ToySystem.treeHeightOnWindow * treeScale
                 let treeSize = SIMD2(treeHeight * ToySystem.treeAspect, treeHeight)
-                let giftSize = SIMD2(ToySystem.giftHeightOnWindow * ToySystem.giftAspect, ToySystem.giftHeightOnWindow)
-                let treeX = Double(frame.minX) + max(treeSize.x * 0.6 + 20, Double(frame.width) * 0.16)
+                var treeX = Double(frame.minX) + max(treeSize.x * 0.6 + 20, Double(frame.width) * 0.16)
+                if case .window(_, let x)? = stand { treeX = x }
                 if showTree {
                     let base = SIMD2(treeX, baseY)
                     placements[.tree] = Placement(base: base, size: treeSize,
                                                   visible: !isCovered(base: base, size: treeSize, by: occluders),
                                                   velocity: velocity, onGround: false)
+                    treeOccluders = occluders
                 }
                 if showGift {
-                    let giftX = showTree ? treeX + treeSize.x * 0.42 + giftSize.x * 0.35 : treeX
+                    let giftX = showTree ? treeX + treeSize.x * 0.42 + giftOnWindow.x * 0.35 : treeX
                     let base = SIMD2(giftX, baseY)
-                    placements[.gift] = Placement(base: base, size: giftSize,
-                                                  visible: !isCovered(base: base, size: giftSize, by: occluders),
+                    placements[.gift] = Placement(base: base, size: giftOnWindow,
+                                                  visible: !isCovered(base: base, size: giftOnWindow, by: occluders),
                                                   velocity: velocity, onGround: false)
                 }
-            } else if let screen = screens.first {
+            } else if case .dock(let x, let y)? = stand {
+                let treeHeight = ToySystem.treeHeightOnWindow * treeScale
+                let treeSize = SIMD2(treeHeight * ToySystem.treeAspect, treeHeight)
+                placements[.tree] = Placement(base: SIMD2(x, y), size: treeSize, visible: true, velocity: .zero, onGround: false)
+                if showGift {
+                    placements[.gift] = Placement(base: SIMD2(x + treeSize.x * 0.42 + giftOnWindow.x * 0.35, y), size: giftOnWindow,
+                                                  visible: true, velocity: .zero, onGround: false)
+                }
+            } else if let screen = groundScreen(for: stand) {
                 let treeHeight = ToySystem.treeHeightOnGround * treeScale
                 let treeSize = SIMD2(treeHeight * ToySystem.treeAspect, treeHeight)
                 let giftSize = SIMD2(ToySystem.giftHeightOnGround * ToySystem.giftAspect, ToySystem.giftHeightOnGround)
-                let treeX = Double(screen.minX) + max(treeSize.x * 0.6 + 24, Double(screen.width) * 0.1)
+                var treeX = Double(screen.minX) + max(treeSize.x * 0.6 + 24, Double(screen.width) * 0.1)
+                if case .ground(_, let x)? = stand { treeX = x }
                 if showTree {
                     placements[.tree] = Placement(base: SIMD2(treeX, Double(screen.minY)), size: treeSize,
                                                   visible: true, velocity: .zero, onGround: true)
@@ -1173,6 +1333,77 @@ final class ToySystem {
         }
         lightCache = cache
         lights = output
+    }
+
+    /// Where the tree stands when the user put it somewhere (or it fell there).
+    private enum TreeStand {
+        case window(index: Int, x: Double)
+        case dock(x: Double, y: Double)
+        case ground(screen: CGRect, x: Double)
+    }
+
+    /// The tree's place from its pin, or nil to put it on the front window by itself. A window that went
+    /// away (or has no room above it now) drops the tree from where it stood.
+    private func treeStand(in windows: [TrackedWindow]) -> TreeStand? {
+        guard showTree, let pin = treePin else { return nil }
+        switch pin {
+        case .window(let id, let offset):
+            if let index = windows.firstIndex(where: { $0.id == id }), canHoldTree(windows[index]) {
+                let frame = windows[index].frame
+                return .window(index: index, x: Double(frame.minX) + min(max(offset, 14), max(14, Double(frame.width) - 14)))
+            }
+            if let old = placements[.tree], treeVisit == nil, !treeRestoring, !heldTree, (alphas[.tree] ?? 0) > 0.5 {
+                treeWobble.drop(from: old.base)
+                treeFlightExcludes = id
+            }
+            treePin = nil
+            return nil
+        case .dock(let x):
+            if let dock = settled.dockTop, Double(dock.minX) + 12 <= x, x <= Double(dock.minX + dock.width) - 12 {
+                return .dock(x: x, y: Double(dock.y))
+            }
+            return groundStand(x: x)
+        case .ground(let x):
+            return groundStand(x: x)
+        }
+    }
+
+    private func groundStand(x: Double) -> TreeStand? {
+        guard let screen = screens.first(where: { Double($0.minX) <= x && x < Double($0.maxX) }) else { return nil }
+        return .ground(screen: screen, x: min(max(x, Double(screen.minX) + 40), Double(screen.maxX) - 40))
+    }
+
+    private func groundScreen(for stand: TreeStand?) -> CGRect? {
+        if case .ground(let screen, _)? = stand { return screen }
+        return screens.first
+    }
+
+    /// A window the tree can stand on: an ordinary window, on a screen, with some room above it.
+    private func canHoldTree(_ window: TrackedWindow) -> Bool {
+        guard window.layer == 0, window.frame.width >= 120, window.frame.height >= 60,
+              let screen = screens.first(where: { $0.minX <= window.frame.midX && window.frame.midX < $0.maxX }) else { return false }
+        return window.frame.maxY + 40 <= screen.maxY && window.frame.maxY > screen.minY + 40
+    }
+
+    /// What a falling tree at `x` comes down on, below `y`: a window top it can stand on that no window in
+    /// front covers there, the Dock, or the drift.
+    private func treeLanding(x: Double, from y: Double, excluding: CGWindowID?) -> (y: Double, pin: TreePin) {
+        let windows = snapshot.windows
+        let depth = settled.groundHeight(atGlobalX: x) ?? 0
+        var best: (y: Double, pin: TreePin) = (groundBaseline(atX: x) + depth * 0.7, .ground(x: x))
+        if let dock = settled.dockTop, Double(dock.minX) + 12 <= x, x <= Double(dock.minX + dock.width) - 12,
+           Double(dock.y) <= y + 1, Double(dock.y) > best.y {
+            best = (Double(dock.y), .dock(x: x))
+        }
+        for (index, window) in windows.enumerated() where window.id != excluding && canHoldTree(window) {
+            let frame = window.frame
+            let top = Double(frame.maxY) - 1
+            guard Double(frame.minX) + 8 <= x, x <= Double(frame.maxX) - 8, top <= y + 1, top > best.y else { continue }
+            let point = CGPoint(x: x, y: top + 4)
+            if windows[..<index].contains(where: { $0.frame.contains(point) }) { continue }
+            best = (top, .window(window.id, offsetX: x - Double(frame.minX)))
+        }
+        return best
     }
 
     /// The window the tree and gift stand on: the one they are on already if it is still usable,

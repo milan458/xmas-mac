@@ -511,10 +511,8 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 Settings > Toys > Tree, on a window with room above it:
 - [ ] Drag the window about and stop it sharply: the tree rocks the other way and settles upright. It never
       falls from an ordinary drag.
-- [ ] Hold the window and shake it from side to side: the tree topples over, away from the way the window last
-      moved, and lies on the window top, riding along with it. Its ornaments go over with it.
-- [ ] Shake again while it is down: it is thrown off, spinning, and lands on the window or the drift below.
-- [ ] About six seconds after it fell, it fades out and stands up again in its place.
+- [ ] Hold the window and shake it from side to side (changed after 1.5.7, see 12w): the tree is thrown off the
+      way the window last moved, tipping over as it goes, and falls past the window to what is below.
 - [ ] A window moving on its own (Spaces sliding, Mission Control) does not knock it over.
 
 ## 12t. The new tree, ornaments, the yeti and the raccoon (after 1.5.5)
@@ -573,6 +571,25 @@ With the Dock at the bottom and snow lying on it and on the drift beside it, pre
 - [ ] Its mound grows only with snow you could see. With no snow anywhere it pushes only a small lump.
 - [ ] Dock hidden (auto-hide, or a full-screen app): it stays on the bottom of the screen.
 - [ ] Autumn: the gardener with the leaf blower walks along the top of the Dock in the same way.
+
+## 12w. Moving the tree, and shaking it off a window (after 1.5.7)
+
+Settings > Toys > Tree, on a window with room above it:
+- [ ] Shake the window: the tree flies off the way the window went, tipping over, falls past the front of the
+      window and lands on the drift (or on a window top or the Dock below). It topples onto its side there, lies
+      a moment and gets up again, and stays there. It does not go back to the window.
+- [ ] Close or minimise the window the tree stands on: it drops, upright, onto whatever is below and stays.
+- [ ] Hover over the tree: a press on it (not on an ornament) picks it up. It follows the pointer, leaning back
+      as you move, with its ornaments on it. The ornaments can still be taken off one at a time.
+- [ ] Let go over a window's top: it drops onto that window, upright, and from then on rides along with it.
+      Over the Dock: it stands on the Dock. Elsewhere: it drops to the drift, a little taller there.
+- [ ] Fling it hard: it tumbles, lands on its side, then gets up where it landed. It never leaves the screens.
+- [ ] The gift moves with it, fading in beside it in its new place.
+- [ ] Quit and reopen with the tree on the ground or the Dock: it is where you left it. Left on a window, it
+      starts on the front window as before.
+- [ ] A window in front of the tree's window keeps its clicks where it covers the tree.
+- [ ] The yeti and the raccoon still find the tree wherever it stands. If the raccoon grabs it while you hold
+      it, he has it.
 
 ## 13. Release (step 13), only once you have a Developer ID
 
