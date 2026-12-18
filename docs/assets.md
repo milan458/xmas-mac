@@ -163,3 +163,26 @@ from the owner's eight coloured sheets (`docs/prototypes/fox-cartoon-src/skins`,
 | Frost | procedural in `SpriteShaderSource` (mode 6) | a 5K tileable frost texture with fern crystals on black, if the procedural one is not real enough |
 
 `ProceduralArt.bulb` and `ProceduralArt.plough` stay as fallbacks if a picture is missing.
+
+## Planned: ninth batch, the tree raid (not made yet, waiting on the owner)
+
+For the owner's request of 18 Dec 2026: a better tree to decorate, ornaments that can go on the tree or anywhere
+on the screen, a yeti who breaks snowmen and chops the tree, and a tree thief whom two snowmen drive off. The
+thief cannot be the Grinch (Dr. Seuss's character): it is an original character instead (the raccoon bandit
+below, unless the owner picks another). Four sheets, Seedream 5.5, 2K 16:9, about 164 credits each (656 in all,
+plus 15 for each background removal), or the owner runs the same prompts in Gemini, as for the fox.
+
+Every sheet: "one sheet, the same character drawn identically in every pose, side on facing right, evenly
+spaced with clear empty space between poses, plain white background, soft light from the upper left, no
+ground, no shadows, no text, no labels."
+
+| Sheet | Files | Prompt |
+|---|---|---|
+| Tree in parts | `tree2_{tier1,tier2,tier3,trunk,stand}.png`, `tree2_felled.png`, `tree2_stump.png` | a small full Nordmann fir with NO decorations and NO lights, drawn as separate pieces side by side: the top tier with its tip, the middle tier, the bottom tier, the bare trunk, a dark wooden cross stand; then the same whole tree lying on its side, felled, and the cut stump left on the stand with a pale fresh cut and a few chips. Fresh snow on the upper surfaces of the branches |
+| Ornaments | `orn_{bauble_red,bauble_gold,bauble_blue,star,bell,candycane,pinecone,gingerbread,bird,icicle,snowflake,heart}.png` | twelve separate Christmas tree ornaments, each hanging from a short loop of thread: red glass bauble, gold glass bauble, blue glass bauble with a white stripe, five-point brass star (for the top), small brass bell, striped candy cane, pine cone with a red ribbon, iced gingerbread star, felt robin, clear glass icicle, white wooden snowflake, red felt heart |
+| Yeti | `yeti_{walk1,walk2,windup,throw,axe_up,axe_down}.png` | an original friendly-grumpy yeti, stocky and shaggy, frost-white fur with pale blue tips, slate-grey face and hands, two small tusks, bushy brows, carrying a long-handled woodcutter's axe with a red head: two walking steps, winding up to throw a snowball (snowball in his raised hand), the throw, the axe raised over his shoulder, the axe swung down level |
+| Tree thief | `thief_{tiptoe1,tiptoe2,grab,carry,hit,flee}.png` | an original raccoon bandit, plump, grey with a black eye mask and a ringed tail, a too-small green woolly hat and an empty burlap sack: two tiptoe steps sneaking, reaching up and grabbing a tree trunk with both paws, hurrying off with a small fir tree over his shoulder, flinching with a snowball bursting on his head, running away with no tree, sack flapping |
+
+In the app: the tree's tiers sway a little each (wind and the window's motion), the ornaments hang from the
+tree's branches or from any edge (window tops, the Dock, the menu bar) and swing; the felled tree and stump
+come in when the yeti's third swing lands. The yeti's poof as he vanishes and the snowballs are drawn in code.
