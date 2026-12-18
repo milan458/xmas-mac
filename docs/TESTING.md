@@ -476,6 +476,9 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Find him: he comes back to the bottom of the main screen.
 - [ ] How lively: Calm, he sits and naps more; Playful, he is busy most of the time.
 - [ ] Turn him off on the page: he goes, and the line says Off.
+- [ ] His coat (after 1.5.0): pick each of the nine. He changes colour at once, standing, walking,
+      sitting and asleep, with that many tails (Ember 1 ... Frost 9). Walking, the tails sway, not as one
+      block. Sitting, they fan up behind his back; asleep, over it. The page's big picture follows.
 
 ## 13. Release (step 13), only once you have a Developer ID
 

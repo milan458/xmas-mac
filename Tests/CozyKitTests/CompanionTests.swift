@@ -603,3 +603,22 @@ final class CompanionTests: XCTestCase {
 private extension LandingSurface {
     var asCompanionSurface: CompanionSurface { CompanionSurface(self, isWindow: false) }
 }
+
+final class FoxSkinTests: XCTestCase {
+    func testEachCoatHasOneMoreTail() {
+        XCTAssertEqual(FoxSkin.allCases.map(\.tails), Array(1...9))
+        XCTAssertEqual(FoxSkin.ember.atlas, "fox_atlas")
+        XCTAssertEqual(FoxSkin.frost.atlas, "fox_atlas_frost")
+        for n in 1...9 { XCTAssertEqual(FoxRig.tailFan(n).count, n) }
+    }
+
+    func testExtraTailsAreDrawnStandingSittingAndAsleep() {
+        var one = FoxPose(), nine = FoxPose()
+        nine.tails = 9
+        XCTAssertGreaterThan(FoxRig.quads(nine).count, FoxRig.quads(one).count)
+        one.whole = .sit; nine.whole = .sit
+        XCTAssertEqual(FoxRig.quads(nine).count, FoxRig.quads(one).count + 8)
+        one.whole = .sleep; nine.whole = .sleep
+        XCTAssertEqual(FoxRig.quads(nine).count, FoxRig.quads(one).count + 8)
+    }
+}

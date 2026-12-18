@@ -29,6 +29,8 @@ public struct FoxPose: Sendable, Equatable {
     public var hangAngle: Float = 0
     /// 0...1: the near front paw reaching out and up (batting at something).
     public var swipe: Float = 0
+    /// How many tails he has (his skin): 1 to 9, fanned out behind him.
+    public var tails: Int = 1
     /// 0 upright ... 1 crouched to jump or just landed.
     public var crouch: Float = 0
     /// 0 on the ground ... 1 legs reaching out in a jump.
@@ -280,6 +282,10 @@ public enum FoxRig {
         switch p.whole {
         case .sit?:
             let at = F(SIMD2(FoxRigData.headOpen.at.x - FoxRigData.sitHead.x, FoxRigData.origin.y - FoxRigData.sitBottom))
+            // Extra tails stand up in a fan behind his back; the picture's own tail wraps round his paws.
+            if p.tails > 1 {
+                extraTails(p.tails - 1, anchor: at + sitTailBase, from: -1.25, to: 0.15, into: &out)
+            }
             out.append(breathing(whole(FoxRigData.sit, at: at), amount: 0.008 * p.breathe))
             let headAt = at + FoxRigData.sitHead
             let pivot = headAt + (FoxRigData.neck - FoxRigData.headOpen.at)
@@ -287,6 +293,10 @@ public enum FoxRig {
         case .sleep?:
             let x = FoxRigData.origin.x - (FoxRigData.sleepLeft + FoxRigData.sleepRight) / 2
             let at = F(SIMD2(x, FoxRigData.origin.y - FoxRigData.sleepBottom))
+            // Asleep, the extra tails lie in a fan over his back.
+            if p.tails > 1 {
+                extraTails(p.tails - 1, anchor: at + sleepTailBase, from: 1.0, to: 1.95, into: &out)
+            }
             out.append(breathing(whole(FoxRigData.sleep, at: at), amount: 0.018 * p.breathe))
         case nil:
             puppet(p, into: &out)
@@ -299,6 +309,29 @@ public enum FoxRig {
             }
         }
         return out
+    }
+
+    /// Where extra tails join the sitting and the sleeping pictures (pixels of those pictures).
+    static let sitTailBase = SIMD2<Float>(50, 255)
+    static let sleepTailBase = SIMD2<Float>(225, 140)
+
+    /// The spread of `n` tails on the standing fox: turns from the drawn tail (clockwise, leaning back),
+    /// the one drawn first first.
+    public static func tailFan(_ n: Int) -> [Float] {
+        guard n > 1 else { return [0] }
+        let spread = min(Float(n - 1) * 0.27, 2.0)
+        let start = -0.7 * min(1, spread / 1.2)
+        return (0..<n).map { start + spread * Float(n - 1 - $0) / Float(n - 1) }
+    }
+
+    /// Unbending tails, their bases at `anchor`, turned evenly from `from` to `to`.
+    static func extraTails(_ n: Int, anchor: SIMD2<Float>, from: Float, to: Float, into out: inout [FoxQuad]) {
+        let base = FoxRigData.tailBaseRow
+        let foot = SIMD2(FoxRigData.tailCentre[Int(base)], base)
+        for k in 0..<n {
+            let angle = n == 1 ? (from + to) / 2 : to + (from - to) * Float(k) / Float(n - 1)
+            out.append(whole(FoxRigData.tail, at: anchor - foot, rotation: angle, pivot: anchor))
+        }
     }
 
     /// A picture that breathes: it grows taller by `amount` from the ground up.
@@ -319,13 +352,18 @@ public enum FoxRig {
         let tailAt = F(FoxRigData.tail.at)
         let anchor = body.point(tailAt + SIMD2(FoxRigData.tailCentre[Int(base)], base))
         let joints = p.tail
-        bend(piece: FoxRigData.tail, centre: FoxRigData.tailCentre, anchorRow: base, anchor: anchor, angleAt: { y in
-            guard y < base else { return body.rotation }
-            let f = (base - y) / base * Float(tailJoints - 1)
-            var a = body.rotation
-            for i in 0..<min(tailJoints, joints.count) { a += joints[i] * min(max(f - Float(i) + 1, 0), 1) }
-            return a
-        }, into: &out)
+        let fan = tailFan(min(max(p.tails, 1), 9))
+        for (k, turn) in fan.enumerated() {
+            // Each tail sways a little more or less than the next, so they don't move as one.
+            let sway: Float = fan.count == 1 ? 1 : 0.7 + 0.6 * ((Float(k) * 0.618).truncatingRemainder(dividingBy: 1))
+            bend(piece: FoxRigData.tail, centre: FoxRigData.tailCentre, anchorRow: base, anchor: anchor, angleAt: { y in
+                guard y < base else { return body.rotation + turn }
+                let f = (base - y) / base * Float(tailJoints - 1)
+                var a = body.rotation + turn
+                for i in 0..<min(tailJoints, joints.count) { a += joints[i] * sway * min(max(f - Float(i) + 1, 0), 1) }
+                return a
+            }, into: &out)
+        }
 
         func leg(_ i: Int) {
             let rig = legs[i], s = solved[i]

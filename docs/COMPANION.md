@@ -151,6 +151,21 @@ Where it lives: `Companion.swift` (activities, `World.balls`, events `makeBall`,
 `CompanionSystem` (wiring, the roll drawn about his middle). Tests: `CompanionTests` (29, with a real
 `SnowballSystem` under him). Checklist: `docs/TESTING.md`, 12r.
 
+## Coats and tails (18 Dec 2026, after 1.5.0)
+
+The owner drew eight more coats with Gemini, each as the parts sheet in a new colour, and a line-up of
+the eight with two to nine tails (a fox gaining tails as it grows, as in the old stories). The Fox page
+now has "His coat": Ember (his own orange, one tail), Gold 2, Scarlet 3, Sky 4, Leaf 5, Plum 6, Coral 7,
+Lagoon 8, Frost 9 (`FoxSkin`, `AppSettings.foxSkin`).
+
+- The coloured sheets line up pixel for pixel with the original, so each coat's colours are learnt from
+  the heads and applied to the whole atlas, sitting and sleeping pictures included
+  (`docs/prototypes/fox-cartoon-src/skins/recolour.py`). One rig fits every coat.
+- More tails are drawn, not painted: standing and walking, `FoxRig.tailFan` spreads them from upright to
+  low behind him, each bending on the same springs but swaying a little more or less than the next;
+  sitting, the extra tails stand in a fan behind his back; asleep, they lie in a fan over it.
+- Only the chosen coat's atlas is loaded.
+
 ## The first plan (before the cartoon art)
 
 ## Art needed

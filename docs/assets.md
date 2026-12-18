@@ -147,6 +147,13 @@ We Wish You a Merry Christmas, English, 1500s; Silent Night, 1818), written out 
 chords. `CozyKit/MusicBox.swift` plays them on a music box synthesised in code, and the app adds Apple's
 built-in hall reverb. No recording, sample or generated audio is used, so there is nothing to license.
 
+## The fox companion's coats (owner's sheets, Dec 2026)
+
+`fox_atlas.png` is the cartoon fox's rig atlas, built by `docs/prototypes/fox-cartoon-src` from the owner's
+Gemini sheets. `fox_atlas_{gold,scarlet,sky,leaf,plum,coral,teal,frost}.png` are the same atlas recoloured
+from the owner's eight coloured sheets (`docs/prototypes/fox-cartoon-src/skins`, `recolour.py`), and
+`fox_skin_*.png` are the eight foxes cut from the owner's line-up, for the Fox page. Nothing generated here.
+
 ## Still drawn in code
 
 | Piece | Where in code | Suggested prompt (after the shared prefix) |

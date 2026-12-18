@@ -37,6 +37,8 @@ final class CompanionSystem {
     var thunder = 0
     /// How busy he is (the Fox page): 0.6 calm, 1 normal, 1.5 playful.
     var liveliness = 1.0
+    /// His coat and how many tails he has (the Fox page).
+    var skin = FoxSkin.ember
     /// What lies about (leaves, butterflies, fireflies) and the campfire.
     weak var extras: ExtrasSystem?
     weak var toys: ToySystem?
@@ -277,7 +279,9 @@ final class CompanionSystem {
 
         let wanted = mind.isAirborne || mind.isHeld ? 0 : snowLift() - e.sink
         lift += (wanted - lift) * min(1, dt * 8)
-        quads = alpha > 0.001 && mind.placed ? FoxRig.quads(puppet.pose) : []
+        var pose = puppet.pose
+        pose.tails = skin.tails
+        quads = alpha > 0.001 && mind.placed ? FoxRig.quads(pose) : []
         stepBits(dt: dt)
     }
 
@@ -418,7 +422,8 @@ final class CompanionSystem {
             sprites.add(SpriteInstance(center: p, size: SIMD2(repeating: bit.size * 2), mode: .disc,
                                        color: SIMD4(bit.colour.x, bit.colour.y, bit.colour.z, bit.colour.w * fade * Float(alpha))))
         }
-        guard !quads.isEmpty, let atlas = textures.texture(named: "fox_atlas") else { return }
+        guard !quads.isEmpty, let atlas = textures.texture(named: skin.atlas) ?? textures.texture(named: "fox_atlas")
+        else { return }
         let s = CompanionSystem.scale
         let base = SIMD2(Float(mind.position.x - Double(screen.minX)), Float(mind.position.y + lift - Double(screen.minY)))
         // Only the screens he is on.

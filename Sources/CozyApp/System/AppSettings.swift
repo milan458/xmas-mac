@@ -36,6 +36,7 @@ final class AppSettings: ObservableObject {
         static let foxEnabled = "foxEnabled"
         static let foxCompanion = "foxCompanion"
         static let foxLiveliness = "foxLiveliness"
+        static let foxSkin = "foxSkin"
         static let throwEnabled = "throwEnabled"
         static let snowblowerEnabled = "snowblowerEnabled"
         static let iciclesEnabled = "iciclesEnabled"
@@ -208,6 +209,11 @@ final class AppSettings: ObservableObject {
     /// How busy the fox companion is: 0.6 calm, 1 normal, 1.5 playful (the Fox page).
     @Published var foxLiveliness: Double {
         didSet { defaults.set(foxLiveliness, forKey: Key.foxLiveliness) }
+    }
+
+    /// The fox companion's coat and how many tails he has (the Fox page).
+    @Published var foxSkin: FoxSkin {
+        didSet { defaults.set(foxSkin.rawValue, forKey: Key.foxSkin) }
     }
 
     /// Control + a flick of the pointer throws a snowball.
@@ -414,6 +420,7 @@ final class AppSettings: ObservableObject {
         foxEnabled = defaults.bool(forKey: Key.foxEnabled)
         foxCompanion = defaults.bool(forKey: Key.foxCompanion)
         foxLiveliness = defaults.double(forKey: Key.foxLiveliness)
+        foxSkin = FoxSkin(rawValue: defaults.string(forKey: Key.foxSkin) ?? "") ?? .ember
         throwEnabled = defaults.bool(forKey: Key.throwEnabled)
         snowblowerEnabled = defaults.bool(forKey: Key.snowblowerEnabled)
         iciclesEnabled = defaults.bool(forKey: Key.iciclesEnabled)

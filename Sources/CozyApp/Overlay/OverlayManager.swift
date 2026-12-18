@@ -513,6 +513,7 @@ final class OverlayManager {
         companion.behindWindows = current.behindWindows
         companion.enabled = settings.foxCompanion && current.enabled
         companion.liveliness = settings.foxLiveliness
+        companion.skin = settings.foxSkin
         companion.snowing = extras.snowing
         companion.raining = extras.raining
         // Outside Seasons mode, snow means winter to him.

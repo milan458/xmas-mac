@@ -1,4 +1,5 @@
 import AppKit
+import CozyKit
 import SwiftUI
 
 /// What the fox companion is doing, for the Fox page. `CompanionSystem` updates it once a second.
@@ -24,6 +25,7 @@ struct PetPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 header
+                coats
                 VStack(alignment: .leading, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Play with him").font(.title3.weight(.semibold))
@@ -82,7 +84,7 @@ struct PetPage: View {
         HStack(alignment: .center, spacing: 16) {
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.quaternary)
-                if let image = ToyPicture.image("fox_companion") {
+                if let image = ToyPicture.image(settings.foxSkin.picture) {
                     Image(nsImage: image).resizable().interpolation(.high).scaledToFit().padding(12)
                 } else {
                     Image(systemName: "pawprint").font(.system(size: 40)).foregroundStyle(.secondary)
@@ -99,6 +101,47 @@ struct PetPage: View {
                 Text("He lives on the bottom of the screen, the Dock and the tops of windows.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var coats: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("His coat").font(.title3.weight(.semibold))
+                Text("Each colour has one more tail, up to nine.").font(.callout).foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 10)], alignment: .leading, spacing: 10) {
+                ForEach(FoxSkin.allCases) { skin in
+                    let chosen = settings.foxSkin == skin
+                    Button {
+                        settings.foxSkin = skin
+                        if !settings.foxCompanion { settings.foxCompanion = true }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Group {
+                                if let image = ToyPicture.image(skin.picture) {
+                                    Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
+                                } else {
+                                    Image(systemName: "pawprint").font(.system(size: 28)).foregroundStyle(.secondary)
+                                }
+                            }
+                            .frame(height: 70)
+                            Text(skin.title).font(.callout.weight(chosen ? .semibold : .regular))
+                            Text(skin.tails == 1 ? "1 tail" : "\(skin.tails) tails")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                        .padding(8)
+                        .frame(maxWidth: .infinity)
+                        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(chosen ? Color.accentColor : Color.primary.opacity(0.08), lineWidth: chosen ? 2 : 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(skin.title), \(skin.tails == 1 ? "one tail" : "\(skin.tails) tails")")
+                }
             }
         }
     }
