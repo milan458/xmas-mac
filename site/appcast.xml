@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.4.2</title>
+      <pubDate>Fri, 18 Dec 2026 09:11:34 GMT</pubDate>
+      <sparkle:version>23</sparkle:version>
+      <sparkle:shortVersionString>1.4.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.4.2</h2><ul><li>The fox stays playful while you use the mouse: only typing counts as working, so he no longer dozes off while you watch him. He still curls up for a nap while you type.</li><li>He does his seasonal things while you&#x27;re at the Mac too, just less often while you type, and now and then takes a short nap of his own.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.4.2.dmg" length="48269256" type="application/octet-stream" sparkle:edSignature="zTQ9N0ap99NgYy20Xle7KMwpIjE8W5QI26Q1+kvtGK7cwJGdszBy7BkIsGm6CP5JrFVmKr0jdTxhuuwvuHSDDQ=="/>
+    </item>
+    <item>
       <title>Version 1.4.1</title>
       <pubDate>Fri, 18 Dec 2026 08:43:16 GMT</pubDate>
       <sparkle:version>22</sparkle:version>
