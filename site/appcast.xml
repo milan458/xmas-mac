@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.4.0</title>
+      <pubDate>Fri, 18 Dec 2026 05:04:54 GMT</pubDate>
+      <sparkle:version>21</sparkle:version>
+      <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.4</h2><ul><li>A fox companion lives on your desktop, all year. He walks the bottom of the screen, the Dock and the tops of windows, rides a window you move, and jumps down when it closes or you fling it.</li><li>He keeps off the window you&#x27;re working in, curls up for a nap while you type, and wanders about when you step away. Wave the pointer quickly in front of him and he pounces; click him and he laughs.</li><li>Turn him off in Settings &gt; Toys, or on the Toys page.</li><li>Close a window and the snow on it falls to whatever is below, instead of vanishing with it.</li><li>Rain splashes where it hits the tops of windows, the Dock and the bottom of the screen, and drips off the corners of windows.</li><li>A snowman near the campfire slowly melts away, head first.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.4.0.dmg" length="48044759" type="application/octet-stream" sparkle:edSignature="6Me3Oufpp0yoA3hBdWzt5jeD62yE6MuSqUY6tddzykEiPdKH/s6ptXume8rLjA9wM8Fe+8mhHNGf8KuTuoyiDQ=="/>
+    </item>
+    <item>
       <title>Version 1.3.1</title>
       <pubDate>Thu, 17 Dec 2026 12:23:28 GMT</pubDate>
       <sparkle:version>20</sparkle:version>
