@@ -284,7 +284,7 @@ public struct Companion {
     /// drawing turned into a fraction of his height).
     static let scruff = SIMD2<Double>(80, 150) / 286
     /// How he hangs when held: nose up.
-    static let hangRest = -0.55
+    static let hangRest = -0.95
 
     public init(size: Double = 90, seed: UInt64 = UInt64.random(in: 0...UInt64.max)) {
         self.size = size
@@ -521,7 +521,7 @@ public struct Companion {
         let forward = a.x * facing
         swingSpeed += (-26 * (swing - Self.hangRest) - 3.2 * swingSpeed - forward * 0.0016 + a.y * 0.0004) * dt
         swing += swingSpeed * dt
-        swing = min(max(swing, -1.4), 0.5)
+        swing = min(max(swing, -1.5), 0.3)
         position = p - SIMD2(facing * Self.scruff.x, Self.scruff.y) * size
         return true
     }
@@ -784,7 +784,8 @@ public struct Companion {
                 if next.x < lo + margin { next.x = lo + margin; v.x = abs(v.x) * 0.4 }
                 if next.x > hi - margin { next.x = hi - margin; v.x = -abs(v.x) * 0.4 }
             }
-            if v.x != 0 { facing = v.x < 0 ? -1 : 1 }
+            // Thrown sideways he faces the way he flies; dropped, he keeps facing as he was.
+            if abs(v.x) > 120 { facing = v.x < 0 ? -1 : 1 }
             // The highest edge he passes through on the way down catches him.
             let catcher = input.surfaces
                 .filter { $0.y <= position.y + 0.5 && $0.y >= next.y && $0.span(containing: next.x) != nil

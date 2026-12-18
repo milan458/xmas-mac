@@ -98,6 +98,11 @@ public struct FoxPuppet {
         shakePhase = shake > 0.01 ? (shakePhase + dt * 2 * .pi * 8.5).truncatingRemainder(dividingBy: 2 * .pi) : 0
 
         // Switching between the puppet and a drawn pose: squash out of one, pop into the other.
+        if drive.hang > 0, shown != nil {
+            // Picked up: straight onto his feet, no squash in the air.
+            shown = nil
+            shownAmount = 0
+        }
         if drive.whole != shown {
             if shown != nil && shownAmount > 0 {
                 shownAmount = max(0, shownAmount - dt / Self.switchTime)
