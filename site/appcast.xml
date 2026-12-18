@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.3</title>
+      <pubDate>Fri, 18 Dec 2026 13:27:15 GMT</pubDate>
+      <sparkle:version>28</sparkle:version>
+      <sparkle:shortVersionString>1.5.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.5.3</h2><ul><li>Put the fox up on a window and he stays there, instead of hopping straight back down.</li><li>The fox you know is now the one who goes for the snowman&#x27;s scarf: he sneaks up, sits grinning, snatches it and trots off with it in his mouth. Hit him with a snowball and he drops it.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.5.3.dmg" length="52069988" type="application/octet-stream" sparkle:edSignature="vrHD9eKSUo46mBWmodd9LNI0i1P5kWKu7dK3FB6pLRsjIoYR6lEqI2fa1m5iO7qGJ2l6W2xOdE7slkFkMrWFDg=="/>
+    </item>
+    <item>
       <title>Version 1.5.2</title>
       <pubDate>Fri, 18 Dec 2026 12:42:56 GMT</pubDate>
       <sparkle:version>27</sparkle:version>
