@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.1</title>
+      <pubDate>Fri, 18 Dec 2026 10:25:14 GMT</pubDate>
+      <sparkle:version>26</sparkle:version>
+      <sparkle:shortVersionString>1.5.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.5.1</h2><ul><li>Choose the fox&#x27;s coat on the Fox page: his own orange, or gold, scarlet, sky, leaf, plum, coral, lagoon or frost, each with one more tail, up to nine.</li><li>His tails fan out behind him as he walks, stand up behind him when he sits and curl over him while he sleeps.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.5.1.dmg" length="52004677" type="application/octet-stream" sparkle:edSignature="hIShuHNWtF7+muDp0Y8M8Y81/+THIuakn51Q3k0gQfYq/ls3x3aGe0VBq0sfFIgk1jl4/JSJkDsfyvq3F/GkDw=="/>
+    </item>
+    <item>
       <title>Version 1.5.0</title>
       <pubDate>Fri, 18 Dec 2026 09:44:48 GMT</pubDate>
       <sparkle:version>24</sparkle:version>
