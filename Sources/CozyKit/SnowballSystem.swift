@@ -25,6 +25,9 @@ public struct Snowball: Equatable {
         didSet { if support != oldValue { surfaceMinX = nil } }
     }
     public var seed: Float
+    /// It came off a window top (rolled off, or shaken off) and has not landed yet: it breaks where it
+    /// comes down.
+    public var fromWindow = false
     /// Where the left end of the surface it rests on was last step, so it moves with a dragged window.
     var surfaceMinX: Double?
 
@@ -58,9 +61,6 @@ public struct SnowballSystem {
     public static let maxStackRatio: Double = 1.15
     /// Three balls make a snowman; nothing more goes on a head.
     public static let maxStack = 3
-    /// The pointer only pushes a ball it moves into faster than this (points per second), so a
-    /// slower pointer can stop on a ball to pick it up.
-    public static let pushSpeed: Double = 160
     /// How far outside a ball the pointer can still pick it up, points.
     public static let grabSlack: Double = 4
     /// A carried ball catches up with the pointer at this rate (per second).
@@ -78,6 +78,8 @@ public struct SnowballSystem {
     private var nextID = 1
     /// Steps since the fox last held each ball he has: one he stops holding falls.
     private var cradleAge: [Int: Int] = [:]
+    /// Balls that broke since the last `takeBroken()`: fallen from a window, or a snowman knocked down.
+    private var broken: [Snowball] = []
 
     public init() {}
 
@@ -197,7 +199,7 @@ public struct SnowballSystem {
     /// Advances every ball by `dt`.
     /// - surfaces: window tops, the Dock and the ground, as for falling clumps.
     /// - surfaceTop: snow height on a surface's cell.
-    /// - pointer, pointerVelocity: where the mouse is and how fast it moves; a ball it runs into rolls.
+    /// - pointer, pointerVelocity: where the mouse is and how fast it moves (a carried ball follows it).
     /// - collect: removes snow from cells `from..<to` of a surface and returns the area taken (square points).
     public mutating func step(dt: Double, surfaces: [LandingSurface], surfaceTop: (Int, Int) -> Float?,
                               pointer: SIMD2<Double>?, pointerVelocity: SIMD2<Double>, floorY: Double,
@@ -216,15 +218,7 @@ public struct SnowballSystem {
                 // A dragged window carries the ball with it; the snow under it moves the same way.
                 if let last = ball.surfaceMinX { ball.position.x += surface.minX - last }
                 ball.surfaceMinX = surface.minX
-                // The pointer pushes a ball it runs into from the side.
-                if let pointer, abs(pointerVelocity.x) > SnowballSystem.pushSpeed {
-                    let d = ball.position - pointer
-                    let reach = ball.radius + 6
-                    if d.x * d.x + d.y * d.y < reach * reach, d.x * pointerVelocity.x > -ball.radius * 0.3 * abs(pointerVelocity.x) {
-                        let push = pointerVelocity.x * 0.9
-                        if abs(push) > abs(ball.velocity.x) || push * ball.velocity.x < 0 { ball.velocity.x = push }
-                    }
-                }
+                // The pointer only moves a ball by picking it up: passing over it leaves it be.
                 let oldX = ball.position.x
                 ball.velocity.x *= exp(-SnowballSystem.friction * dt)
                 if abs(ball.velocity.x) < 2 { ball.velocity.x = 0 }
@@ -235,6 +229,7 @@ public struct SnowballSystem {
                     // Rolled off the edge.
                     ball.support = nil
                     ball.velocity.y = 0
+                    ball.fromWindow = SnowballSystem.isWindow(id)
                     break
                 }
                 // Pick up snow from the cells rolled over.
@@ -288,7 +283,37 @@ public struct SnowballSystem {
         }
 
         separateNeighbours()
+        breakFallen()
         balls.removeAll { $0.position.y < floorY - $0.radius }
+    }
+
+    /// Window tops have ids from 0 up; the bottoms of the screens and the Dock are below 0.
+    public static func isWindow(_ surface: Int) -> Bool { surface >= 0 }
+
+    /// The balls that broke since the last call (fallen from a window and landed), once each: the app
+    /// bursts each into snow where it lies.
+    public mutating func takeBroken() -> [Snowball] {
+        defer { broken.removeAll() }
+        return broken
+    }
+
+    /// Breaks a ball and everything stacked on it (a snowman hit three times, say): they are taken away
+    /// and returned, to be burst into snow. A carried ball is left alone.
+    @discardableResult
+    public mutating func breakStack(from id: Int) -> [Snowball] {
+        guard id != heldID, balls.contains(where: { $0.id == id }) else { return [] }
+        let gone = balls.filter { $0.id == id || rests($0, on: id) }
+        let ids = Set(gone.map(\.id))
+        balls.removeAll { ids.contains($0.id) }
+        return gone
+    }
+
+    /// A ball that came off a window and has landed breaks, with whatever is stacked on it.
+    private mutating func breakFallen() {
+        for ball in balls where ball.fromWindow {
+            guard case .surface? = ball.support else { continue }
+            broken += breakStack(from: ball.id)
+        }
     }
 
     /// The plough's blade swept the ground from `fromX` to `toX` (moving `direction`, +1 or -1). Balls
@@ -404,6 +429,7 @@ public struct SnowballSystem {
         for index in balls.indices where balls[index].support == .surface(id) {
             balls[index].support = nil
             balls[index].velocity = SIMD2(min(max(windowVelocity.x * 0.15, -160), 160), 140)
+            balls[index].fromWindow = SnowballSystem.isWindow(id)
         }
     }
 
@@ -489,6 +515,7 @@ public struct SnowballSystem {
             }
         }
         guard let best else { return }
+        if case .ball = best.support { ball.fromWindow = false }
         ball.support = best.support
         ball.position.y = best.y + ball.radius * 0.94
         if let x = best.x { ball.position.x = x }

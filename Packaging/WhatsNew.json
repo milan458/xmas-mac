@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.5.6",
+    "title": "SkyDrift 1.5.6",
+    "items": [
+      "Snowball fights take turns, and either snowman may throw first. Three hits and a snowman breaks into a heap of snow where it stood. Snowmen on a window and on the bottom of the screen fight each other too.",
+      "Snowballs and snowmen only move when you pick them up; passing the pointer over them leaves them be.",
+      "A snowball shaken off a window bursts where it lands, and its snow stays there.",
+      "Shake the window the Christmas tree stands on and it topples over; shake it again and it flies off. Drag the window gently and it only rocks. It stands up again after a few seconds."
+    ]
+  },
+  {
     "version": "1.5.5",
     "title": "SkyDrift 1.5.5",
     "items": [

@@ -485,10 +485,13 @@ final class SettledSnow {
         lastChunkStep = CACurrentMediaTime()
     }
 
-    /// A snowball breaking apart (the plough reached it): clumps and crumbs burst out of it, most of
-    /// them forward and up.
-    func shatter(centre: SIMD2<Double>, radius: Double, push: SIMD2<Double>) {
+    /// A snowball breaking apart (the plough reached it, it fell off a window, a snowman was knocked
+    /// down): clumps and crumbs burst out of it, most of them forward and up. `snow` is how much snow
+    /// the clumps carry between them (square points), settling where they land; with none given each
+    /// big clump carries a little.
+    func shatter(centre: SIMD2<Double>, radius: Double, push: SIMD2<Double>, snow: Double? = nil) {
         let count = min(46, 8 + Int(radius))
+        let each = snow.map { Float($0 / (Double(count) * 0.6)) } ?? 6
         for _ in 0..<count {
             let angle = Double.random(in: 0..<(2 * .pi), using: &rng)
             let offset = SIMD2(cos(angle), sin(angle)) * radius * Double.random(in: 0.2...0.95, using: &rng)
@@ -497,7 +500,7 @@ final class SettledSnow {
             let big = Float.random(in: 0..<1, using: &rng) < 0.6
             chunkSystem.add(SnowChunk(position: centre + offset, velocity: velocity,
                                       radius: big ? Float.random(in: 2.5...5.5, using: &rng) : Float.random(in: 0.8...1.6, using: &rng),
-                                      seed: Float.random(in: 0..<1, using: &rng), volume: big ? 6 : 0, source: nil))
+                                      seed: Float.random(in: 0..<1, using: &rng), volume: big ? each : 0, source: nil))
         }
         lastChunkStep = CACurrentMediaTime()
     }

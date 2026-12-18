@@ -105,7 +105,8 @@ final class PlaySystem {
 
     // The snowball fight.
     private var fightUntil: CFTimeInterval?
-    private var nextThrow: [Int: CFTimeInterval] = [:]
+    /// Whose turn it is and how many hits each snowman has taken.
+    private var fight: SnowballFight?
 
     // Away: icicles.
     private var icicleGrowth = 0.0
@@ -235,24 +236,32 @@ final class PlaySystem {
         onRunningChange?()
     }
 
-    /// Two snowmen on the ground throw snowballs at each other for 45 seconds. Builds them if needed.
+    /// Snowmen throw snowballs at each other by turns, wherever they stand (the ground, the Dock, a
+    /// window top), until one has been hit three times and breaks, or a minute has gone. Builds two on
+    /// the ground if there are not two already.
     func startFight() {
         if fightUntil != nil {
-            fightUntil = nil
-            onRunningChange?()
+            endFight()
             return
         }
-        let men = groundSnowmen()
+        let standing = standingSnowmen()
         guard let screen = screens.first?.frame else { return }
-        if men.isEmpty {
+        if standing.isEmpty {
             toys.buildSnowman(atFraction: 0.22)
             toys.buildSnowman(atFraction: 0.78)
-        } else if men.count == 1 {
-            let x = (men[0].x - Double(screen.minX)) / Double(screen.width)
+        } else if standing.count == 1 {
+            let x = (standing[0].bottom.position.x - Double(screen.minX)) / Double(screen.width)
             toys.buildSnowman(atFraction: x < 0.5 ? min(0.85, x + 0.5) : max(0.15, x - 0.5))
         }
-        fightUntil = CACurrentMediaTime() + 45
-        nextThrow.removeAll()
+        let now = CACurrentMediaTime()
+        fightUntil = now + 60
+        fight = SnowballFight(now: now, rng: &rng)
+        onRunningChange?()
+    }
+
+    private func endFight() {
+        fightUntil = nil
+        fight = nil
         onRunningChange?()
     }
 
@@ -345,20 +354,21 @@ final class PlaySystem {
             }
             // The gingerbread man ducks: a hit makes him jump, not stop.
             // Snowmen: a thrown ball bursts on any snowman but the one that threw it.
-            var hitSnowman = false
+            var hitSnowman: Stack?
             for stack in stacks {
                 if case .snowman(let owner) = p.owner, owner == stack.bottom.id { continue }
                 for ball in [stack.bottom, stack.middle, stack.head] {
                     let d = p.position - ball.position
                     if (d.x * d.x + d.y * d.y).squareRoot() < ball.radius + p.radius {
-                        hitSnowman = true
+                        hitSnowman = stack
                         break
                     }
                 }
-                if hitSnowman { break }
+                if hitSnowman != nil { break }
             }
-            if hitSnowman {
+            if let stack = hitSnowman {
                 burst(at: p.position, count: 14)
+                snowmanHit(stack)
                 continue
             }
             // Window tops, the Dock and the drift.
@@ -395,6 +405,14 @@ final class PlaySystem {
         return toys.snowballs.snowmen.compactMap { ids -> Stack? in
             guard let b = byID[ids[0]], let m = byID[ids[1]], let h = byID[ids[2]] else { return nil }
             return Stack(bottom: b, middle: m, head: h)
+        }
+    }
+
+    /// Snowmen standing on an edge (the ground, the Dock or a window top), not carried or falling.
+    private func standingSnowmen() -> [Stack] {
+        snowmanStacks().filter { stack in
+            if case .surface? = stack.bottom.support { return true }
+            return false
         }
     }
 
@@ -582,39 +600,48 @@ final class PlaySystem {
     // MARK: The snowball fight
 
     private func stepFight(now: CFTimeInterval) {
-        guard let until = fightUntil else { return }
-        if now > until {
-            fightUntil = nil
-            nextThrow.removeAll()
-            onRunningChange?()
+        guard let until = fightUntil, var current = fight else { return }
+        if now > until || current.isOver {
+            endFight()
             return
         }
-        let stacks = snowmanStacks().filter { stack in
-            if case .surface? = stack.bottom.support { return true }
-            return false
+        let stacks = standingSnowmen()
+        guard let id = current.thrower(among: stacks.map(\.bottom.id), now: now, rng: &rng),
+              let stack = stacks.first(where: { $0.bottom.id == id }) else {
+            fight = current
+            return
         }
-        guard stacks.count >= 2 else { return }
-        for stack in stacks {
-            let id = stack.bottom.id
-            guard let due = nextThrow[id] else {
-                nextThrow[id] = now + Double.random(in: 0.8...2.2, using: &rng)
-                continue
-            }
-            guard now >= due else { continue }
-            nextThrow[id] = now + Double.random(in: 1.3...2.8, using: &rng)
-            // The nearest other snowman.
-            guard let other = stacks.filter({ $0.bottom.id != id })
-                .min(by: { abs($0.bottom.position.x - stack.bottom.position.x) < abs($1.bottom.position.x - stack.bottom.position.x) })
-            else { continue }
-            let side: Double = other.bottom.position.x > stack.bottom.position.x ? 1 : -1
-            let r = stack.middle.radius
-            let hand = stack.middle.position + SIMD2(side * r * 2.0, r * 1.0)
-            let aimAt = [other.head, other.middle].randomElement(using: &rng)!.position
-                + SIMD2(Double.random(in: -6...6, using: &rng), Double.random(in: -6...6, using: &rng))
-            let distance = abs(aimAt.x - hand.x)
-            let time = min(1.5, max(0.7, 0.55 + distance / 1300))
-            projectiles.append(Projectile(position: hand, velocity: Throwing.aim(from: hand, to: aimAt, time: time),
-                                          radius: 6, owner: .snowman(id)))
+        fight = current
+        // At the nearest other snowman, wherever it stands.
+        guard let other = stacks.filter({ $0.bottom.id != id }).min(by: {
+            let a = $0.bottom.position - stack.bottom.position, b = $1.bottom.position - stack.bottom.position
+            return a.x * a.x + a.y * a.y < b.x * b.x + b.y * b.y
+        }) else { return }
+        let side: Double = other.bottom.position.x > stack.bottom.position.x ? 1 : -1
+        let r = stack.middle.radius
+        let hand = stack.middle.position + SIMD2(side * r * 2.0, r * 1.0)
+        // Mostly on target; now and then wide or short.
+        let wide = Double.random(in: 0..<1, using: &rng) < 0.25
+        let spread = wide ? other.middle.radius * 2.6 : 6
+        let aimAt = [other.head, other.middle].randomElement(using: &rng)!.position
+            + SIMD2(Double.random(in: -spread...spread, using: &rng), Double.random(in: -spread...spread, using: &rng))
+        let d = aimAt - hand
+        let time = min(1.6, max(0.7, 0.55 + (d.x * d.x + d.y * d.y).squareRoot() / 1300))
+        projectiles.append(Projectile(position: hand, velocity: Throwing.aim(from: hand, to: aimAt, time: time),
+                                      radius: 6, owner: .snowman(id)))
+    }
+
+    /// A snowball hit this snowman. In a fight, the third hit breaks it into snow, which settles on
+    /// whatever it stands on; the one left standing gives a little cheer.
+    private func snowmanHit(_ stack: Stack) {
+        guard var current = fight else { return }
+        let fighters = standingSnowmen().map(\.bottom.id)
+        let breaks = current.hit(stack.bottom.id, fighters: fighters)
+        fight = current
+        guard breaks else { return }
+        toys.breakSnowman(stack.bottom.id)
+        if let winner = current.winner, let w = standingSnowmen().first(where: { $0.bottom.id == winner }) {
+            celebrateSnowman(head: w.head.position, radius: w.head.radius)
         }
     }
 

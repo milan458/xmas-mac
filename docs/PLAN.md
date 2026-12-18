@@ -159,7 +159,8 @@ Each step ends with something that can be screen-recorded.
     - Shift + moving over snow: snowblower on the window top or ground under the pointer.
     - Drive: the plough follows the pointer along the surface under it, any window top or the ground.
     - Gingerbread man along the drift; touch him three times to catch him (count kept).
-    - Snowball fight: two snowmen on the ground throw at each other for 45 seconds.
+    - Snowball fight: two snowmen (on the ground, the Dock or a window top) take turns throwing; either may go
+      first, and the third hit breaks a snowman into snow on whatever it stood on.
     - Snowman dress-up: scarf colour or none, hat, holding a broom, cocoa or a robin (Settings > Toys).
     - Icicles along the menu bar and the front windows' tops while the Mac is idle (`CGEventSource` idle time, no
       permission); snow settles 2.5 times faster meanwhile; they drip and melt once someone is back.

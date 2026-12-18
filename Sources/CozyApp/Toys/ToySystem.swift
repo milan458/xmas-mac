@@ -18,6 +18,8 @@ struct ToyDrawable {
     /// Velocity of the window it stands on, for dead reckoning between window polls.
     var velocity: SIMD2<Float>
     var timestamp: CFTimeInterval
+    /// How far the tree leans (radians, positive to the right): rocked by its window, or knocked over.
+    var tilt: Double = 0
 }
 
 /// String lights along one window's top edge, in global Cocoa coordinates.
@@ -198,6 +200,14 @@ final class ToySystem {
     private var placements: [ToyKind: Placement] = [:]
     private var alphas: [ToyKind: Double] = [:]
     private var lastStep: CFTimeInterval = 0
+    /// The tree on its window: rocked when the window moves, knocked over when it is shaken.
+    private var treeWobble = TreeWobble(height: ToySystem.treeHeightOnWindow)
+    private var treeShake = ShakeDetector()
+    /// The host window's velocity at the last snapshot, and the change since the tree last stepped.
+    private var treeHostVelocity: SIMD2<Double>?
+    private var treeImpulse = SIMD2<Double>.zero
+    /// It has lain long enough: fading out, to be set up again.
+    private var treeFading = false
     private var lastMelt: CFTimeInterval = 0
     private var flame: FlameVideo?
     private var flameTried = false
@@ -226,6 +236,47 @@ final class ToySystem {
         self.snapshot = snapshot
         guard isActive else { return }
         layout()
+        watchTreeHost()
+    }
+
+    /// Reads the tree's window as of the new snapshot: its change of speed rocks the tree, a shake
+    /// knocks it over (or, when it is down already, off the window).
+    private func watchTreeHost() {
+        guard showTree, let tree = placements[.tree], !tree.onGround,
+              let id = hostWindow, let window = snapshot.windows.first(where: { $0.id == id }) else {
+            treeHostVelocity = nil
+            treeImpulse = .zero
+            treeShake = ShakeDetector()
+            return
+        }
+        let velocity = SIMD2(Double(window.velocity.dx), Double(window.velocity.dy))
+        if let last = treeHostVelocity { treeImpulse += velocity - last }
+        treeHostVelocity = velocity
+        let dragging = NSEvent.pressedMouseButtons & 1 != 0
+        if treeShake.observe(velocity: velocity, dragging: dragging, now: snapshot.timestamp), !treeFading {
+            treeWobble.shaken(velocity: velocity, base: tree.base, now: CACurrentMediaTime())
+        }
+    }
+
+    /// Rocks, topples or throws the tree, and sets it up again once it has lain a while.
+    private func stepTree(dt: Double, now: CFTimeInterval) {
+        guard showTree, let tree = placements[.tree] else { return }
+        if tree.onGround {
+            if !treeWobble.isStanding { treeWobble.reset() }
+            treeImpulse = .zero
+            return
+        }
+        let acceleration = treeImpulse / dt
+        treeImpulse = .zero
+        var floorY = 0.0
+        if case .flying(let position, _) = treeWobble.state {
+            floorY = landingSurface(x: position.x, from: position.y, excluding: hostWindow).y
+        }
+        if treeWobble.step(dt: dt, acceleration: acceleration, floorY: floorY, now: now) { treeFading = true }
+        if treeFading, (alphas[.tree] ?? 0) <= 0 {
+            treeWobble.reset()
+            treeFading = false
+        }
     }
 
     /// The current frame of the flame clip, if it is bundled and playing.
@@ -265,10 +316,19 @@ final class ToySystem {
         stepPlough(dt: min(dt, 0.1))
         stepSleigh(dt: min(dt, 0.1), now: now)
         stepPresents(dt: min(dt, 1.0 / 30), now: now)
+        stepTree(dt: min(dt, 0.1), now: now)
 
         var output: [ToyDrawable] = []
         for kind in ToyKind.allCases {
-            let target: Double = (placements[kind]?.visible ?? false) ? 1 : 0
+            var target: Double = (placements[kind]?.visible ?? false) ? 1 : 0
+            // Thrown off its window, the tree is no longer hidden by the windows in front of that one.
+            if kind == .tree {
+                switch treeWobble.state {
+                case .flying, .landed: target = 1
+                default: break
+                }
+                if treeFading { target = 0 }
+            }
             var alpha = alphas[kind] ?? 0
             let step = min(dt, 0.1) / ToySystem.fadeDuration
             alpha = target > alpha ? min(target, alpha + step) : max(target, alpha - step)
@@ -279,8 +339,18 @@ final class ToySystem {
                 // Stand in the drift, not on its crust.
                 placement.base.y = groundBaseline(atX: placement.base.x) + height * (kind == .campfire ? 0.35 : 0.7)
             }
+            var tilt = 0.0
+            if kind == .tree {
+                tilt = treeWobble.angle
+                switch treeWobble.state {
+                case .flying(let position, _), .landed(let position, _):
+                    placement.base = position
+                    placement.velocity = .zero
+                default: break
+                }
+            }
             output.append(ToyDrawable(kind: kind, base: placement.base, size: placement.size, alpha: alpha,
-                                      velocity: placement.velocity, timestamp: snapshot.timestamp))
+                                      velocity: placement.velocity, timestamp: snapshot.timestamp, tilt: tilt))
         }
         drawables = output
     }
@@ -410,6 +480,11 @@ final class ToySystem {
                        surfaceTop: { settled.snowHeight(surface: $0, cell: $1) },
                        pointer: pointer, pointerVelocity: pointerVelocity, floorY: floorY,
                        collect: { settled.collectSnow(surface: $0, from: $1, to: $2) })
+        // A ball that came off a window breaks where it lands, its snow settling there.
+        for ball in snowballs.takeBroken() {
+            settled.shatter(centre: ball.position, radius: ball.radius, push: SIMD2(ball.velocity.x * 0.3, 20),
+                            snow: .pi * ball.radius * ball.radius * 0.6)
+        }
         settled.flushToyChanges()
 
         if let held = snowballs.heldID {
@@ -483,6 +558,16 @@ final class ToySystem {
             return
         }
         plough = run
+    }
+
+    /// Knocks a snowman down (hit three times in a snowball fight): its balls burst into snow, which
+    /// settles on whatever it stood on.
+    func breakSnowman(_ bottomID: Int) {
+        for ball in snowballs.breakStack(from: bottomID) {
+            settled.shatter(centre: ball.position, radius: ball.radius, push: SIMD2(0, 30),
+                            snow: .pi * ball.radius * ball.radius * 0.6)
+        }
+        if snowballs.isEmpty { setCatchesPointer(false) }
     }
 
     /// Snowballs and snowmen on the ground break up in front of the blade and go into its mound;
@@ -606,13 +691,13 @@ final class ToySystem {
 
     /// The highest edge below `y` at `x` that a present can land on: a window top that no window in
     /// front covers there, or the drift at the bottom of the screen.
-    private func landingSurface(x: Double, from y: Double) -> (y: Double, host: CGWindowID?) {
+    private func landingSurface(x: Double, from y: Double, excluding: CGWindowID? = nil) -> (y: Double, host: CGWindowID?) {
         let windows = snapshot.windows
         var best: (y: Double, host: CGWindowID?) = {
             let depth = settled.groundHeight(atGlobalX: x) ?? 0
             return (groundBaseline(atX: x) + depth * 0.6, nil)
         }()
-        for (index, window) in windows.enumerated() where window.layer == 0 {
+        for (index, window) in windows.enumerated() where window.layer == 0 && window.id != excluding {
             let frame = window.frame
             let top = Double(frame.maxY) - 1
             guard Double(frame.minX) + 8 <= x, x <= Double(frame.maxX) - 8, top <= y + 1, top > best.y else { continue }
@@ -642,6 +727,14 @@ final class ToySystem {
         if showTree || showGift {
             let neededHeight = showTree ? ToySystem.treeHeightOnWindow : ToySystem.giftHeightOnWindow
             let host = chooseHost(in: windows, neededHeight: neededHeight)
+            if host?.window.id != hostWindow {
+                // Moved to another window: it stands up there, unless it is in the air or lying below.
+                switch treeWobble.state {
+                case .flying, .landed: break
+                default: treeWobble.reset()
+                }
+                treeHostVelocity = nil
+            }
             hostWindow = host?.window.id
             if let host {
                 let frame = host.window.frame

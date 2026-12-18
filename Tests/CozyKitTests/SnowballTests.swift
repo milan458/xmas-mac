@@ -26,21 +26,58 @@ final class SnowballTests: XCTestCase {
         XCTAssertEqual(system.balls[0].bottom, -0.6, accuracy: 0.2)
     }
 
-    func testPointerRollsItOffTheWindowAndItGrows() {
+    func testThePointerPassingOverABallLeavesItBe() {
         var system = SnowballSystem()
         system.add(at: SIMD2(280, 411), radius: 10, seed: 0)
         var collected: Float = 0
         run(&system, seconds: 0.2, surfaces: [ground, window], collected: &collected)
-        XCTAssertEqual(system.balls[0].support, .surface(7))
-        // Pointer sweeps in from the left.
-        run(&system, seconds: 0.05, surfaces: [ground, window], pointer: SIMD2(272, 411),
-            pointerVelocity: SIMD2(500, 0), snow: 3, collected: &collected)
-        XCTAssertGreaterThan(system.balls[0].velocity.x, 100)
-        run(&system, seconds: 2, surfaces: [ground, window], snow: 3, collected: &collected)
-        XCTAssertGreaterThan(collected, 0)
-        XCTAssertGreaterThan(system.balls[0].radius, 10)
-        XCTAssertGreaterThan(system.balls[0].position.x, 300) // off the window's right end
-        XCTAssertEqual(system.balls[0].support, .surface(-1))
+        let x = system.balls[0].position.x
+        // A quick sweep right through it: it only moves when it is picked up.
+        run(&system, seconds: 0.1, surfaces: [ground, window], pointer: SIMD2(280, 411),
+            pointerVelocity: SIMD2(900, 0), snow: 3, collected: &collected)
+        XCTAssertEqual(system.balls[0].position.x, x, accuracy: 0.01)
+        XCTAssertEqual(system.balls[0].velocity.x, 0)
+    }
+
+    func testABallRollingOffAWindowBreaksWhereItLands() {
+        var system = SnowballSystem()
+        let id = system.add(at: SIMD2(280, 411), radius: 10, seed: 0)
+        var collected: Float = 0
+        run(&system, seconds: 0.2, surfaces: [ground, window], collected: &collected)
+        system.bat(id: id, velocity: SIMD2(300, 0))
+        run(&system, seconds: 0.5, surfaces: [ground, window], snow: 3, collected: &collected)
+        XCTAssertGreaterThan(collected, 0, "it picked up snow on the way")
+        run(&system, seconds: 2, surfaces: [ground, window], collected: &collected)
+        XCTAssertTrue(system.balls.isEmpty, "broken on landing")
+        let broken = system.takeBroken()
+        XCTAssertEqual(broken.map(\.id), [id])
+        XCTAssertGreaterThan(broken[0].position.x, 300)
+        XCTAssertLessThan(broken[0].bottom, 5, "on the ground")
+        XCTAssertTrue(system.takeBroken().isEmpty, "reported once")
+    }
+
+    func testABallOnTheGroundDoesNotBreak() {
+        var system = SnowballSystem()
+        let id = system.add(at: SIMD2(50, 300), radius: 10, seed: 0)
+        var collected: Float = 0
+        run(&system, seconds: 2, surfaces: [ground], collected: &collected)
+        system.bat(id: id, velocity: SIMD2(200, 300))
+        run(&system, seconds: 2, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(system.balls.count, 1)
+        XCTAssertTrue(system.takeBroken().isEmpty)
+    }
+
+    func testBreakingASnowmanTakesTheWholeStack() {
+        var system = SnowballSystem()
+        let bottom = system.add(at: SIMD2(200, 40), radius: 30, seed: 0)
+        system.add(at: SIMD2(200, 120), radius: 22, seed: 0.3)
+        system.add(at: SIMD2(200, 200), radius: 15, seed: 0.6)
+        let other = system.add(at: SIMD2(400, 40), radius: 12, seed: 0.9)
+        var collected: Float = 0
+        run(&system, seconds: 2, surfaces: [ground], collected: &collected)
+        XCTAssertEqual(system.snowmen.count, 1)
+        XCTAssertEqual(system.breakStack(from: bottom).count, 3)
+        XCTAssertEqual(system.balls.map(\.id), [other])
     }
 
     /// docs/CHANGE_PLAN.md, 2.4: a ball (or a snowman) on a window moves with the window when it is dragged.
@@ -78,9 +115,11 @@ final class SnowballTests: XCTestCase {
         var gone = window
         gone.minX = 2000
         run(&system, seconds: 2, surfaces: [ground, gone], collected: &collected)
-        XCTAssertEqual(system.balls[0].support, .surface(-1), "landed on the ground")
-        XCTAssertGreaterThan(system.balls[0].position.x, 150, "thrown the way the window moved")
-        XCTAssertEqual(system.balls[1].support, .ball(system.balls[0].id), "the stack stays together")
+        // Off a window, they break where they come down, the stack with them.
+        XCTAssertTrue(system.balls.isEmpty)
+        let broken = system.takeBroken()
+        XCTAssertEqual(broken.count, 2)
+        XCTAssertGreaterThan(broken[0].position.x, 150, "thrown the way the window moved")
     }
 
     func testThreeStackedBallsMakeASnowman() {

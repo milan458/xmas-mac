@@ -18,13 +18,25 @@ enum ToySprites {
         switch toy.kind {
         case .tree:
             guard let tree = textures.tree else { return }
-            shadow(at: base, width: w * 0.62, height: max(8, h * 0.06), alpha: 0.5 * a, into: batch)
-            batch.add(SpriteInstance(center: SIMD2(base.x, base.y + h / 2), size: SIMD2(w, h), mode: .texture,
-                                     color: SIMD4(1, 1, 1, a)), texture: tree)
+            // It leans about the edge of its base on the side it leans to, so lying down it rests on
+            // its widest branches.
+            let tilt = Float(toy.tilt)
+            let pivot = SIMD2(base.x + max(-1, min(1, tilt / 0.3)) * w * 0.45, base.y)
+            let c = cos(-tilt), s = sin(-tilt)
+            func place(_ p: SIMD2<Float>) -> SIMD2<Float> {
+                let d = p - pivot
+                return pivot + SIMD2(d.x * c - d.y * s, d.x * s + d.y * c)
+            }
+            let middle = place(SIMD2(base.x, base.y + h / 2))
+            let lying = abs(sin(tilt))
+            shadow(at: SIMD2(middle.x, base.y), width: w * 0.62 + h * 0.5 * lying, height: max(8, h * 0.06),
+                   alpha: 0.5 * a, into: batch)
+            batch.add(SpriteInstance(center: middle, size: SIMD2(w, h), mode: .texture,
+                                     color: SIMD4(1, 1, 1, a), rotation: -tilt), texture: tree)
             let scale = h / 170
             for bulb in bulbs {
                 let level = Twinkle.level(time: time, seed: bulb.seed)
-                let centre = SIMD2(base.x - w / 2 + bulb.position.x * w, base.y + bulb.position.y * h)
+                let centre = place(SIMD2(base.x - w / 2 + bulb.position.x * w, base.y + bulb.position.y * h))
                 batch.add(SpriteInstance(center: centre, size: SIMD2(repeating: 20 * scale), mode: .glow,
                                          color: SIMD4(1, 0.8, 0.5, level * a)))
                 batch.add(SpriteInstance(center: centre, size: SIMD2(repeating: 3.2 * scale), mode: .disc,

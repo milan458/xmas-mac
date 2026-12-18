@@ -211,8 +211,12 @@ Settings > Toys has the switches and a "How to play" list. All of these work wit
       it, smaller on windows, clearing as it goes. Drive again parks it; after 40 s without moving it goes.
 - [ ] Panel > Ginger: a gingerbread man runs in from the left along the drift; he turns away from the pointer.
       Touch him three times: crumbs each time, then a burst of gold. Untouched, he runs off after 80 s.
-- [ ] Panel > Fight: two snowmen appear (or one more if there is one) and throw at each other for 45 s; balls
-      burst on the other snowman. The button stays lit while it runs.
+- [ ] Panel > Fight: two snowmen appear (or one more if there is one) and take turns throwing at each other;
+      balls burst on the other snowman. Try it a few times: either one may throw first. A few throws go wide.
+      The third hit breaks a snowman into a heap of snow on whatever it stood on, and the other one celebrates.
+      The button stays lit while it runs.
+- [ ] Fight with one snowman on the bottom and one built on a window top (after 1.5.5): they still throw at
+      each other, across the screen and up or down.
 - [ ] Settings > Toys > Grow icicles now: full icicles for 30 s, then they drip and melt. Then leave the Mac alone
       (display sleep off) for a few minutes: icicles grow under the menu bar (not under
       the notch) and along the top of up to three front windows; snow piles up faster. Move the mouse: they drip
@@ -296,7 +300,8 @@ With Settings > Play with the pointer on (it is by default):
       does not. Play with the pointer off: none of this happens.
 
 Snowballs (panel > Snowball, or Option + sweep through the drift):
-- [ ] Move the pointer slowly onto a ball: it glows and does not roll away. A quick pointer still pushes it.
+- [ ] Move the pointer onto a ball, slowly or quickly: it glows and stays where it is (after 1.5.5 only a
+      press moves a ball or a snowman).
 - [ ] Press on it and drag: it follows the pointer. The app in front stays active (its window keeps its title
       bar colour, the menu bar does not change), and clicks away from balls go through as before.
 - [ ] Drag it down into the drift and along it: it rolls and grows, and leaves a track in the snow.
@@ -309,6 +314,8 @@ Snowballs (panel > Snowball, or Option + sweep through the drift):
       By its head: just the head comes off.
 - [ ] Flick a carried ball and let go while moving: it is thrown, and lands where it falls.
 - [ ] Clear while carrying: the ball goes and clicks go through again.
+- [ ] Shake a window with a ball or a snowman on it (after 1.5.5): they fly off and burst where they land,
+      leaving their snow there. A ball you throw or drop from your hand does not burst.
 
 Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] About half the leaves falling onto a window top stay on it; the rest fall on to the bottom. Most of those
@@ -498,6 +505,17 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] His coat (after 1.5.0): pick each of the nine. He changes colour at once, standing, walking,
       sitting and asleep, with that many tails (Ember 1 ... Frost 9). Walking, the tails sway, not as one
       block. Sitting, they fan up behind his back; asleep, over it. The page's big picture follows.
+
+## 12s. The tree on a shaken window (after 1.5.5)
+
+Settings > Toys > Tree, on a window with room above it:
+- [ ] Drag the window about and stop it sharply: the tree rocks the other way and settles upright. It never
+      falls from an ordinary drag.
+- [ ] Hold the window and shake it from side to side: the tree topples over, away from the way the window last
+      moved, and lies on the window top, riding along with it. Its bulbs go over with it.
+- [ ] Shake again while it is down: it is thrown off, spinning, and lands on the window or the drift below.
+- [ ] About six seconds after it fell, it fades out and stands up again in its place.
+- [ ] A window moving on its own (Spaces sliding, Mission Control) does not knock it over.
 
 ## 13. Release (step 13), only once you have a Developer ID
 
