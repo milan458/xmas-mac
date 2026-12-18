@@ -136,7 +136,7 @@ photographic sky. The weather canvas is fixed above the content (`z-index: 2`, n
 - Don't draw toys in CSS or SVG; use the app's finished assets. Icons are simple stroked SVGs.
 - Don't add trackers or third-party requests beyond the on-demand Open-Meteo check.
 - Image provenance: scenes and toys are the app's own assets (`Assets/SaverScenes`,
-  `Sources/CozyApp/Resources/Toys`), resized to WebP; `assets/img/og.jpg` is a frame of a real recording of the app (site/assets/media/clips/10-desktop-toys.mp4 at 12 s; 17 Dec 2026).
+  `Sources/CozyApp/Resources/Toys`), resized to WebP; `assets/img/fox/` are cut from the app's own fox rig renders (docs/prototypes/fox-coats-preview.png); `assets/img/og.jpg` is a frame of a real recording of the app (site/assets/media/clips/10-desktop-toys.mp4 at 12 s; 17 Dec 2026).
   Nothing was generated for the site.
 
 ## Christmas dress (December 2026)
