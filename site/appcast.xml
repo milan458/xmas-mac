@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.8</title>
+      <pubDate>Fri, 18 Dec 2026 21:39:07 GMT</pubDate>
+      <sparkle:version>33</sparkle:version>
+      <sparkle:shortVersionString>1.5.8</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.5.8</h2><ul><li>Pick up the Christmas tree and put it anywhere: on top of a window, on the Dock or on the ground. It stays where you leave it, and on a window it rides along.</li><li>Shake the window the tree stands on and the tree is thrown off. It tumbles down to whatever is below, lands on its side and gets back up there. Close the window and the tree drops too.</li><li>The plough no longer drives through the Dock&#x27;s icons pushing a heap of snow out of nowhere. Along the Dock it climbs on top and clears the snow lying there, and its mound is only the snow you can see. The autumn leaf blower walks along the top of the Dock too.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.5.8.dmg" length="61066425" type="application/octet-stream" sparkle:edSignature="Q+roRqQaweUuswSL9L+xpJpXVLwQsCoc/hfPnwe8s7+LMZN8ZI57IsBrhtljeYeo/b5l9iapoqZYklRA0697DQ=="/>
+    </item>
+    <item>
       <title>Version 1.5.7</title>
       <pubDate>Fri, 18 Dec 2026 18:58:27 GMT</pubDate>
       <sparkle:version>32</sparkle:version>
