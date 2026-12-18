@@ -171,6 +171,7 @@ Key facts:
 - Screen saver and wallpapers: 12 painted season scenes at 5440 × 3072.
 - Polite: no account, no analytics, pauses when hidden or asleep, 30 fps on battery and in Low Power Mode, slower with Reduce Motion, per-display and per-app switches, and a switch that keeps the snow out of screenshots and screen sharing.
 - Since 1.3: fog and thunder (Live brings them with the forecast), five weather presets (Quiet night, Blizzard, Spring rain, Summer storm, Golden autumn), snowfall up to Whiteout.
+- A fox companion (1.4 and later): a drawn fox lives on the desktop all year, on the screen bottom, the Dock and window tops; he naps while you type, plays in the snow, has seasonal moods, can be picked up, stroked and thrown, and comes in nine coats (Ember, gold, scarlet, sky, leaf, plum, coral, lagoon, frost) with one to nine tails.
 - Working around you (1.3): a focus timer (25 minutes clear, a 5-minute flurry), snow only when you step away, keep the front window clear, a Focus filter that rests the snow, Shortcuts and Siri actions, skydrift:// links, and 11 keyboard shortcuts you can change.
 """
 

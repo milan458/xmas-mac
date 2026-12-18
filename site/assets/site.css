@@ -195,6 +195,24 @@ h3 { font: 600 21px/1.2 var(--font); font-stretch: 104%; letter-spacing: -0.01em
 .film-tile p { margin-top: 6px; }
 .toy-more { max-width: none; margin-top: 18px; }
 .work-cards { margin-top: 18px; }
+/* The fox companion (index.html #fox). The art is the app's own drawn fox, cut out of its rig renders. */
+.fox-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: center; padding: 28px 30px; }
+.fox-stage { display: flex; align-items: flex-end; justify-content: center; gap: 6px; min-height: 220px; }
+.fox-stage img { height: 200px; width: auto; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.4)); }
+.fox-stage img + img { height: 180px; }
+.fox-list { margin: 0; }
+.fox-coats { margin-top: 18px; padding: 22px 24px 20px; }
+.coat-row { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.coat-row li { display: grid; justify-items: center; gap: 6px; }
+.coat-row img { height: 120px; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35)); }
+.coat-row span { color: var(--ink-2); font-size: 14.5px; }
+@media (max-width: 820px) {
+  .fox-card { grid-template-columns: 1fr; padding: 22px 20px; }
+  .fox-stage img { height: 150px; } .fox-stage img + img { height: 136px; }
+  .coat-row { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .coat-row img { height: 72px; }
+  .coat-row span { font-size: 12.5px; }
+}
 .toy-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 14px; }
 .toy-list li { color: var(--ink-2); }
 .toy-list b { display: block; color: #fff; font-weight: 600; }

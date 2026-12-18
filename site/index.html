@@ -282,7 +282,7 @@
       <article class="glass card" data-ledge>
         <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M5 17v3M19 17v3M6 14c2-2 4-2 6 0s4 2 6 0"/></svg> Settling</p>
         <h3>On every edge it can find</h3>
-        <p>The top of each window, the Dock, and a drift along the bottom of the screen, a few points deep. Never on an edge another window covers.</p>
+        <p>The top of each window, the Dock, and a drift along the bottom of the screen, a few points deep. Never on an edge another window covers. Close a window and its snow drops to whatever is below.</p>
       </article>
       <article class="glass card card-man" data-ledge>
         <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3"/><circle cx="12" cy="15.5" r="5.5"/></svg> Snowman</p>
@@ -301,24 +301,23 @@
   <section class="season" id="toys" data-sky="winter_lanterns" data-kind="snow">
     <div class="season-head">
       <h2>Toys in the menu bar.</h2>
-      <p>Every toy is a finished, photo-real picture or a filmed clip, standing on your windows and the floor of your screen.</p>
+      <p>The Christmas toys are finished, photo-real pictures and filmed clips, standing on your windows and the floor of your screen.</p>
     </div>
     <div class="glass toys-card" data-ledge>
       <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg> Tonight on your desktop</p>
       <ul class="toy-strip">
         <li><img src="assets/img/toys/tree.webp" alt="" loading="lazy"><b>Tree</b><span>32 twinkling bulbs</span></li>
-        <li class="t-fire"><div class="fire"><video muted loop playsinline autoplay preload="metadata"><source src="assets/media/flame-alpha.webm" type="video/webm"><source src="assets/media/flame.mp4" type="video/mp4"></video><img src="assets/img/toys/campfire_logs.webp" alt="" loading="lazy"></div><b>Campfire</b><span>Melts the drift</span></li>
+        <li class="t-fire"><div class="fire"><video muted loop playsinline autoplay preload="metadata"><source src="assets/media/flame-alpha.webm" type="video/webm"><source src="assets/media/flame.mp4" type="video/mp4"></video><img src="assets/img/toys/campfire_logs.webp" alt="" loading="lazy"></div><b>Campfire</b><span>Melts the drift, and snowmen</span></li>
         <li><img src="assets/img/toys/sleigh.webp" alt="" loading="lazy"><b>Santa</b><span>Drops a gift</span></li>
         <li><img src="assets/img/toys/gift.webp" alt="" loading="lazy"><b>Gift</b><span>Lands on a window</span></li>
         <li><img src="assets/img/toys/stocking_stripe.webp" alt="" loading="lazy"><b>Stockings</b><span>Hung from the notch, or the top of the screen</span></li>
       </ul>
     </div>
     <!-- Stills from the film (assets/media/film.mp4): real recordings, not drawings. -->
-    <div class="cards toy-film">
+    <div class="cards cards-3 toy-film">
       <figure class="glass card film-tile" data-ledge><img src="assets/img/film/santa-rope.webp" alt="Santa climbing down a rope over the northern lights on a Mac desktop" width="720" height="405" loading="lazy"><figcaption><h3>Santa on a rope</h3><p>He climbs down from the menu bar, leaves presents and switches the lights on.</p></figcaption></figure>
       <figure class="glass card film-tile" data-ledge><img src="assets/img/film/snowball-fight.webp" alt="Two snowmen either side of a music window, with a gingerbread man between them" width="720" height="405" loading="lazy"><figcaption><h3>Snowball fight</h3><p>Two snowmen pelt each other across your windows.</p></figcaption></figure>
       <figure class="glass card film-tile" data-ledge><img src="assets/img/film/gingerbread.webp" alt="A gingerbread man running through the snow drift under a window" width="720" height="405" loading="lazy"><figcaption><h3>Gingerbread man</h3><p>Goes for a walk along the drift.</p></figcaption></figure>
-      <figure class="glass card film-tile" data-ledge><img src="assets/img/film/fox.webp" alt="A red fox trotting along the snowy Dock" width="720" height="405" loading="lazy"><figcaption><h3>The fox</h3><p>Trots along the Dock and fetches the snowman a scarf.</p></figcaption></figure>
     </div>
     <div class="cards cards-3">
       <article class="glass card num-card" data-ledge>
@@ -360,6 +359,33 @@
           <li><kbd>G</kbd>Gingerbread</li><li><kbd>T</kbd>Snowball fight</li><li><kbd>L</kbd>Lights</li><li><kbd>M</kbd>Music</li><li><kbd>X</kbd>Snow</li><li><kbd>O</kbd>Focus timer</li>
         </ul>
       </article>
+    </div>
+  </section>
+
+  <!-- The fox companion (app 1.4 to 1.5): art from the app's own fox rig (docs/prototypes/fox-coats-preview.png). -->
+  <section class="season" id="fox" data-sky="winter_village" data-kind="snow">
+    <div class="season-head">
+      <h2>A fox who lives here.</h2>
+      <p>All year, not just at Christmas. He walks your windows and the Dock, rides a window you move, naps while you type and plays in the snow. <a href="/desktop-fox-for-mac/">Meet him</a>.</p>
+    </div>
+    <div class="glass fox-card" data-ledge>
+      <div class="fox-stage" aria-hidden="true"><img src="assets/img/fox/fox-walk.webp" alt="" loading="lazy"><img src="assets/img/fox/fox-sit.webp" alt="" loading="lazy"></div>
+      <ul class="toy-list fox-list">
+        <li><b>Naps while you type</b>Only typing counts as working, so he stays playful while you use the mouse, and keeps off the window you're working in.</li>
+        <li><b>Plays in the snow</b>He stalks a snowball and bats it about like a cat, rolls over on his back, and sometimes hugs it and kicks it away.</li>
+        <li><b>Pick him up</b>He dangles by the scruff, flies when you let go, and closes his eyes when you stroke him.</li>
+        <li><b>Every season</b>Paw prints in the snow, naps by the campfire, butterflies to chase, leaf piles to dive into. He shakes off the rain and jumps at thunder.</li>
+      </ul>
+    </div>
+    <div class="glass fox-coats" data-ledge>
+      <p class="card-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-6 3-11 7-13 4 2 7 7 7 13"/><path d="M9 12h6"/></svg> Nine coats, up to nine tails</p>
+      <ul class="coat-row">
+        <li><img src="assets/img/fox/fox-sit.webp" alt="The fox in his own Ember coat" loading="lazy"><span>Ember</span></li>
+        <li><img src="assets/img/fox/fox-sit-scarlet.webp" alt="The fox in Scarlet, three tails" loading="lazy"><span>Scarlet</span></li>
+        <li><img src="assets/img/fox/fox-sit-sky.webp" alt="The fox in Sky, four tails" loading="lazy"><span>Sky</span></li>
+        <li><img src="assets/img/fox/fox-sit-leaf.webp" alt="The fox in Leaf, five tails" loading="lazy"><span>Leaf</span></li>
+        <li><img src="assets/img/fox/fox-sit-frost.webp" alt="The fox in Frost, nine tails" loading="lazy"><span>Frost</span></li>
+      </ul>
     </div>
   </section>
 

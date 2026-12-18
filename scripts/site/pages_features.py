@@ -26,6 +26,7 @@ FEATURES = [
             "<h2>Things to play with</h2>",
             """<ul class="tiles">
 <li><a href="/cozy-desktop-toys/"><b>Desktop toys</b><span>A tree with twinkling bulbs, a campfire that melts the drift, window lights, a snowman, Santa's sleigh and more.</span></a></li>
+<li><a href="/desktop-fox-for-mac/"><b>A fox on your desktop</b><span>He lives on your windows all year, naps while you type, plays in the snow and comes in nine coats.</span></a></li>
 <li><a href="/screen-saver-and-wallpapers/"><b>Screen saver and wallpapers</b><span>12 painted season scenes at 5440 × 3072 that pan and crossfade.</span></a></li>
 </ul>""",
             "<h2>Polite by design</h2>",
@@ -133,7 +134,7 @@ FEATURES = [
             "<h2>Two ways to get rain</h2>",
             "<ul><li><strong>Rain mode.</strong> Rain all the time, at the amount you set, from a light drizzle to a downpour.</li><li><strong>Live mode.</strong> Rain only when it's raining where you are, at the strength of the forecast (<a href=\"/live-weather-desktop/\">live weather</a>). Near freezing, Live shows snow instead.</li></ul>",
             "<h2>What the rain does</h2>",
-            "<p>Rain falls faster and straighter than snow, at a slant when the wind picks up. It doesn't pile up. Instead it melts the snow: switch from Snow to Rain and you'll watch the drifts on your windows and Dock shrink away.</p>",
+            "<p>Rain falls faster and straighter than snow, at a slant when the wind picks up. It doesn't pile up. It splashes where it hits the tops of windows, the Dock and the bottom of the screen, and drips off the corners of windows. And it melts the snow: switch from Snow to Rain and you'll watch the drifts on your windows and Dock shrink away.</p>",
             "<h2>Good to know</h2>",
             "<ul><li>Like the snow, the rain is drawn on a see-through layer that ignores clicks.</li><li>It fades while your camera or microphone is in use (<a href=\"/pauses-during-calls/\">pauses during calls</a>).</li><li>It runs at 30 frames a second on battery and in Low Power Mode, and pauses when the screen is asleep.</li></ul>",
         ],
@@ -251,6 +252,50 @@ FEATURES = [
         "related": ["pauses-during-calls", "cozy-desktop-toys", "no-permissions"],
     },
     {
+        "slug": "desktop-fox-for-mac",
+        "updated": "2026-12-18",
+        "section": "Features",
+        "kicker": "Feature",
+        "crumb": "A fox on your desktop",
+        "title": "A desktop pet fox for your Mac that lives on your windows, all year · SkyDrift",
+        "description": "SkyDrift's fox lives on your Mac desktop all year: he walks your windows and the Dock, naps while you type, plays in the snow, and comes in nine coats. No permissions.",
+        "h1": "A fox who lives on your desktop",
+        "intro": "SkyDrift comes with a little fox who lives on your Mac all year, not just at Christmas. He walks along the bottom of the screen, the Dock and the tops of your windows, rides a window you move, naps while you type and plays in the snow. Pick him up, stroke him, throw him a snowball, or choose one of nine coats.",
+        "card": "A fox who lives on your windows all year: he naps while you type, plays in the snow and comes in nine coats.",
+        "sky": "winter_village",
+        "clip": "settle",
+        "body": [
+            """<ul class="toy-row fox-row">
+<li><img src="/assets/img/fox/fox-walk.webp" alt="The fox walking, in his own orange Ember coat" loading="lazy"><b>Ember</b><span>His own coat</span></li>
+<li><img src="/assets/img/fox/fox-sit-scarlet.webp" alt="The fox sitting, in a scarlet coat with three tails" loading="lazy"><b>Scarlet</b><span>Three tails</span></li>
+<li><img src="/assets/img/fox/fox-sit-sky.webp" alt="The fox sitting, in a sky-blue coat with four tails" loading="lazy"><b>Sky</b><span>Four tails</span></li>
+<li><img src="/assets/img/fox/fox-sit-frost.webp" alt="The fox sitting, in a frost-white coat with nine tails" loading="lazy"><b>Frost</b><span>Nine tails</span></li>
+</ul>""",
+            "<h2>Where he lives</h2>",
+            "<p>On the same edges the snow settles on: the bottom of the screen, the Dock and the tops of your windows. Move a window slowly and he rides along; fling it or close it and he jumps down to whatever is below. He keeps off the window you're working in.</p>",
+            "<h2>What he does</h2>",
+            "<ul><li><strong>Naps while you type.</strong> Only typing counts as working, so he stays playful while you use the mouse. He wanders about when you step away and trots over to say hello when you're back.</li>"
+            "<li><strong>Plays in the snow.</strong> He stalks a snowball, pounces and bats it about like a cat with a ball, noses it along until it grows, rolls over onto his back in fresh snow, and sometimes hugs the snowball and kicks it away with his back legs.</li>"
+            "<li><strong>Has a mood for every season.</strong> Paw prints and dives in winter snow, naps by the campfire, chases butterflies and falling leaves, dives into leaf piles and carries a leaf up to a window. He shakes off the rain and jumps at thunder.</li>"
+            "<li><strong>Steals the snowman's scarf.</strong> He sneaks up, sits grinning, snatches it and trots off with it. Hit him with a snowball and he drops it.</li></ul>",
+            "<h2>Play with him</h2>",
+            "<ul><li><strong>Pick him up</strong> and he dangles by the scruff; let go and he flies, then shakes himself off where he lands. Put him on a window and he stays there.</li>"
+            "<li><strong>Stroke him</strong> with the pointer and he closes his eyes and wags. Wave the pointer quickly in front of him and he pounces; click him and he laughs.</li>"
+            "<li><strong>His page</strong> in the SkyDrift window shows what he's up to. From there you can throw him a snowball, have him roll over, nap or wake, find him if he's lost, choose how lively he is and pick his coat.</li></ul>",
+            "<h2>Nine coats</h2>",
+            "<p>Ember (his own orange), gold, scarlet, sky, leaf, plum, coral, lagoon or frost. Each coat after the first adds a tail, up to nine. His tails fan out as he walks, stand up behind him when he sits and curl over him while he sleeps.</p>",
+            "<h2>Good to know</h2>",
+            "<p>He needs no permission: like the snow, he only knows where your windows are and where the pointer is. Turn him off in Settings › Toys, or on the Toys page. Control-Option-Command-F sends him for the snowman's scarf.</p>",
+        ],
+        "faq": [
+            ("Is there a desktop pet for Mac?", "Yes. SkyDrift's fox lives on your desktop all year: he walks your windows and the Dock, naps while you type and plays in the snow. SkyDrift is $9.99 once for 2 Macs."),
+            ("Does the fox get in the way while I work?", "No. He keeps off the window you're working in and curls up for a nap while you type."),
+            ("Can I change the fox's colour?", "Yes. Pick one of nine coats on his page in the SkyDrift window; each one after the first adds a tail, up to nine."),
+            ("Can I turn the fox off?", "Yes, in Settings › Toys or on the Toys page."),
+        ],
+        "related": ["cozy-desktop-toys", "seasons", "focus-timer-and-shortcuts"],
+    },
+    {
         # Assets/SaverScenes: 12 jpgs at 5440x3072. SettingsView: Wallpapers + ScreenSaverInstaller. support.html: Install Screen Saver..., Options... picks scenes.
         "slug": "screen-saver-and-wallpapers",
         "section": "Features",
@@ -298,10 +343,10 @@ FEATURES = [
         "kicker": "Feature",
         "crumb": "Desktop toys",
         "title": "Christmas tree, campfire and snowman on your Mac desktop · SkyDrift",
-        "description": "Photo-real toys for your Mac desktop: a tree with 32 twinkling bulbs, a campfire that melts the snow, window lights, a snowman, Santa and advent surprises.",
+        "description": "Toys for your Mac desktop: a tree with 32 twinkling bulbs, a campfire that melts the snow, window lights, a snowman, Santa, advent surprises and a fox who lives there all year.",
         "h1": "A Christmas tree, a campfire and a snowman on your desktop",
-        "intro": "SkyDrift's menu bar menu has a set of desktop toys that stand on your windows and the bottom of your screen: a Christmas tree with 32 twinkling bulbs, a campfire with a real filmed flame that melts the drift around it, lights along your windows, and a snowman you build with the pointer. Every toy is a finished, photo-real picture or clip, not a cartoon.",
-        "card": "Tree, campfire, lights, snowman, Santa, advent surprises: all photo-real.",
+        "intro": "SkyDrift's menu bar menu has a set of desktop toys that stand on your windows and the bottom of your screen: a Christmas tree with 32 twinkling bulbs, a campfire with a real filmed flame that melts the drift around it, lights along your windows, and a snowman you build with the pointer. The Christmas toys are finished, photo-real pictures and filmed clips; the fox who lives on your desktop all year is a drawn character with a life of his own.",
+        "card": "Tree, campfire, lights, snowman, Santa, advent surprises, and a fox all year.",
         "sky": "winter_lanterns",
         "clip": "toys",
         "body": [
@@ -312,10 +357,12 @@ FEATURES = [
 <li><img src="/assets/img/toys/plough.webp" alt="Snow plough toy" loading="lazy"><b>Plough</b><span>Clears the drift</span></li>
 </ul>""",
             "<h2>The toys</h2>",
-            "<ul><li><strong>Christmas tree.</strong> Stands on the floor of the screen with 32 twinkling bulbs.</li><li><strong>Campfire.</strong> A filmed flame on real logs, with a glow and embers. It melts a hollow in the snow around it.</li><li><strong>Window lights.</strong> A twinkling wire hung along the top of each window.</li><li><strong>Snowballs and a snowman.</strong> Roll the pointer through a drift to grow a snowball; stack three and a snowman stands up (clip below).</li><li><strong>Plough.</strong> Drives along the bottom of the screen and pushes the drift into a mound.</li><li><strong>Bury and dig out.</strong> Snow fills the whole screen until a big plough digs you out.</li><li><strong>Frost.</strong> Fern-like ice crystals cover the glass; scrape them off with the pointer.</li><li><strong>Santa's sleigh.</strong> Flies across and drops a gift that lands on a window.</li><li><strong>Stockings.</strong> Hung under the notch, or the middle of the menu bar on Macs without one.</li><li><strong>Advent surprises.</strong> Something small arrives each day from 1 to 24 December.</li><li><strong>New Year fireworks.</strong> Bursts of sparks to see the year in.</li><li><strong>Folder dressing.</strong> Six seasonal designs for your Desktop, Documents and Downloads folders, which go back to plain on their own.</li><li><strong>Music box.</strong> Jingle Bells, Deck the Halls, We Wish You a Merry Christmas and Silent Night. It stops during calls and full-screen video.</li></ul>",
+            "<ul><li><strong>Christmas tree.</strong> Stands on the floor of the screen with 32 twinkling bulbs.</li><li><strong>Campfire.</strong> A filmed flame on real logs, with a glow and embers. It melts a hollow in the snow around it, and a snowman left too close slowly melts away, head first.</li><li><strong>Window lights.</strong> A twinkling wire hung along the top of each window.</li><li><strong>Snowballs and a snowman.</strong> Roll the pointer through a drift to grow a snowball; stack three and a snowman stands up (clip below).</li><li><strong>Plough.</strong> Drives along the bottom of the screen and pushes the drift into a mound.</li><li><strong>Bury and dig out.</strong> Snow fills the whole screen until a big plough digs you out.</li><li><strong>Frost.</strong> Fern-like ice crystals cover the glass; scrape them off with the pointer.</li><li><strong>Santa's sleigh.</strong> Flies across and drops a gift that lands on a window.</li><li><strong>Stockings.</strong> Hung under the notch, or the middle of the menu bar on Macs without one.</li><li><strong>Advent surprises.</strong> Something small arrives each day from 1 to 24 December.</li><li><strong>New Year fireworks.</strong> Bursts of sparks to see the year in.</li><li><strong>Folder dressing.</strong> Six seasonal designs for your Desktop, Documents and Downloads folders, which go back to plain on their own.</li><li><strong>Music box.</strong> Jingle Bells, Deck the Halls, We Wish You a Merry Christmas and Silent Night. It stops during calls and full-screen video.</li></ul>",
             "<!--clip:snowman-->",
+            "<h2>And a fox, all year</h2>",
+            "<p>A fox lives on your desktop: he walks the windows and the Dock, naps while you type, plays in the snow and has something to do in every season. <a href=\"/desktop-fox-for-mac/\">Meet him</a>.</p>",
             "<h2>Why photo-real</h2>",
-            "<p>Most desktop snow apps mix in cartoon sleighs and clip-art trees. Every SkyDrift toy is a finished photo-real picture or a filmed clip, so it sits on a normal Mac desktop without looking like a sticker.</p>",
+            "<p>Most desktop snow apps mix in cartoon sleighs and clip-art trees. SkyDrift's Christmas toys are finished photo-real pictures and filmed clips, so they sit on a normal Mac desktop without looking like stickers.</p>",
         ],
         "faq": [
             ("How do I put a Christmas tree on my Mac desktop?", "Install SkyDrift, click the SkyDrift icon in the menu bar and turn on the Tree. It stands on the bottom of the screen with 32 twinkling bulbs."),

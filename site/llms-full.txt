@@ -9,6 +9,7 @@ Key facts:
 - Screen saver and wallpapers: 12 painted season scenes at 5440 x 3072.
 - Polite: no account, no analytics, pauses when hidden or asleep, 30 fps on battery and in Low Power Mode, slower with Reduce Motion, per-display and per-app switches, and a switch that keeps the snow out of screenshots and screen sharing.
 - Since 1.3: fog and thunder (Live brings them with the forecast), five weather presets (Quiet night, Blizzard, Spring rain, Summer storm, Golden autumn), snowfall up to Whiteout.
+- A fox companion (1.4 and later): a drawn fox lives on the desktop all year, on the screen bottom, the Dock and window tops; he naps while you type, plays in the snow, has seasonal moods, can be picked up, stroked and thrown, and comes in nine coats (Ember, gold, scarlet, sky, leaf, plum, coral, lagoon, frost) with one to nine tails.
 - Working around you (1.3): a focus timer (25 minutes clear, a 5-minute flurry), snow only when you step away, keep the front window clear, a Focus filter that rests the snow, Shortcuts and Siri actions, skydrift:// links, and 11 keyboard shortcuts you can change.
 
 ## Quick facts
@@ -43,6 +44,8 @@ SkyDrift is a menu bar app that puts weather on your Mac desktop: snow that sett
 ## Things to play with
 
 - Desktop toys: A tree with twinkling bulbs, a campfire that melts the drift, window lights, a snowman, Santa's sleigh and more.
+
+- A fox on your desktop: He lives on your windows all year, naps while you type, plays in the snow and comes in nine coats.
 
 - Screen saver and wallpapers: 12 painted season scenes at 5440 x 3072 that pan and crossfade.
 
@@ -194,7 +197,7 @@ Pick Rain in SkyDrift and fine rain streaks fall across your Mac desktop, over e
 
 ## What the rain does
 
-Rain falls faster and straighter than snow, at a slant when the wind picks up. It doesn't pile up. Instead it melts the snow: switch from Snow to Rain and you'll watch the drifts on your windows and Dock shrink away.
+Rain falls faster and straighter than snow, at a slant when the wind picks up. It doesn't pile up. It splashes where it hits the tops of windows, the Dock and the bottom of the screen, and drips off the corners of windows. And it melts the snow: switch from Snow to Rain and you'll watch the drifts on your windows and Dock shrink away.
 
 ## Good to know
 
@@ -373,6 +376,63 @@ A: Yes. Add SkyDrift's Focus filter to Do Not Disturb or any Focus and turn on R
 
 ---
 
+# A fox who lives on your desktop
+
+URL: https://skydriftmac.app/desktop-fox-for-mac/
+Updated: 2026-12-18
+
+SkyDrift comes with a little fox who lives on your Mac all year, not just at Christmas. He walks along the bottom of the screen, the Dock and the tops of your windows, rides a window you move, naps while you type and plays in the snow. Pick him up, stroke him, throw him a snowball, or choose one of nine coats.
+
+- Ember: His own coat
+
+- Scarlet: Three tails
+
+- Sky: Four tails
+
+- Frost: Nine tails
+
+## Where he lives
+
+On the same edges the snow settles on: the bottom of the screen, the Dock and the tops of your windows. Move a window slowly and he rides along; fling it or close it and he jumps down to whatever is below. He keeps off the window you're working in.
+
+## What he does
+
+- Naps while you type.: Only typing counts as working, so he stays playful while you use the mouse. He wanders about when you step away and trots over to say hello when you're back.
+- Plays in the snow.: He stalks a snowball, pounces and bats it about like a cat with a ball, noses it along until it grows, rolls over onto his back in fresh snow, and sometimes hugs the snowball and kicks it away with his back legs.
+- Has a mood for every season.: Paw prints and dives in winter snow, naps by the campfire, chases butterflies and falling leaves, dives into leaf piles and carries a leaf up to a window. He shakes off the rain and jumps at thunder.
+- Steals the snowman's scarf.: He sneaks up, sits grinning, snatches it and trots off with it. Hit him with a snowball and he drops it.
+
+## Play with him
+
+- Pick him up: and he dangles by the scruff; let go and he flies, then shakes himself off where he lands. Put him on a window and he stays there.
+- Stroke him: with the pointer and he closes his eyes and wags. Wave the pointer quickly in front of him and he pounces; click him and he laughs.
+- His page: in the SkyDrift window shows what he's up to. From there you can throw him a snowball, have him roll over, nap or wake, find him if he's lost, choose how lively he is and pick his coat.
+
+## Nine coats
+
+Ember (his own orange), gold, scarlet, sky, leaf, plum, coral, lagoon or frost. Each coat after the first adds a tail, up to nine. His tails fan out as he walks, stand up behind him when he sits and curl over him while he sleeps.
+
+## Good to know
+
+He needs no permission: like the snow, he only knows where your windows are and where the pointer is. Turn him off in Settings > Toys, or on the Toys page. Control-Option-Command-F sends him for the snowman's scarf.
+
+## Questions
+
+Q: Is there a desktop pet for Mac?
+A: Yes. SkyDrift's fox lives on your desktop all year: he walks your windows and the Dock, naps while you type and plays in the snow. SkyDrift is $9.99 once for 2 Macs.
+
+Q: Does the fox get in the way while I work?
+A: No. He keeps off the window you're working in and curls up for a nap while you type.
+
+Q: Can I change the fox's colour?
+A: Yes. Pick one of nine coats on his page in the SkyDrift window; each one after the first adds a tail, up to nine.
+
+Q: Can I turn the fox off?
+A: Yes, in Settings > Toys or on the Toys page.
+
+
+---
+
 # A painted screen saver and 12 season wallpapers
 
 URL: https://skydriftmac.app/screen-saver-and-wallpapers/
@@ -435,7 +495,7 @@ A: Yes, from the screen saver's Options... button in System Settings.
 URL: https://skydriftmac.app/cozy-desktop-toys/
 Updated: 2026-12-14
 
-SkyDrift's menu bar menu has a set of desktop toys that stand on your windows and the bottom of your screen: a Christmas tree with 32 twinkling bulbs, a campfire with a real filmed flame that melts the drift around it, lights along your windows, and a snowman you build with the pointer. Every toy is a finished, photo-real picture or clip, not a cartoon.
+SkyDrift's menu bar menu has a set of desktop toys that stand on your windows and the bottom of your screen: a Christmas tree with 32 twinkling bulbs, a campfire with a real filmed flame that melts the drift around it, lights along your windows, and a snowman you build with the pointer. The Christmas toys are finished, photo-real pictures and filmed clips; the fox who lives on your desktop all year is a drawn character with a life of his own.
 
 - Tree: 32 twinkling bulbs
 
@@ -448,7 +508,7 @@ SkyDrift's menu bar menu has a set of desktop toys that stand on your windows an
 ## The toys
 
 - Christmas tree.: Stands on the floor of the screen with 32 twinkling bulbs.
-- Campfire.: A filmed flame on real logs, with a glow and embers. It melts a hollow in the snow around it.
+- Campfire.: A filmed flame on real logs, with a glow and embers. It melts a hollow in the snow around it, and a snowman left too close slowly melts away, head first.
 - Window lights.: A twinkling wire hung along the top of each window.
 - Snowballs and a snowman.: Roll the pointer through a drift to grow a snowball; stack three and a snowman stands up (clip below).
 - Plough.: Drives along the bottom of the screen and pushes the drift into a mound.
@@ -461,9 +521,13 @@ SkyDrift's menu bar menu has a set of desktop toys that stand on your windows an
 - Folder dressing.: Six seasonal designs for your Desktop, Documents and Downloads folders, which go back to plain on their own.
 - Music box.: Jingle Bells, Deck the Halls, We Wish You a Merry Christmas and Silent Night. It stops during calls and full-screen video.
 
+## And a fox, all year
+
+A fox lives on your desktop: he walks the windows and the Dock, naps while you type, plays in the snow and has something to do in every season. Meet him.
+
 ## Why photo-real
 
-Most desktop snow apps mix in cartoon sleighs and clip-art trees. Every SkyDrift toy is a finished photo-real picture or a filmed clip, so it sits on a normal Mac desktop without looking like a sticker.
+Most desktop snow apps mix in cartoon sleighs and clip-art trees. SkyDrift's Christmas toys are finished photo-real pictures and filmed clips, so they sit on a normal Mac desktop without looking like stickers.
 
 ## Questions
 
@@ -761,7 +825,7 @@ Wonderfall and SkyDrift cover similar ground: snow, rain, leaves and petals that
 | Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | Snow and leaves settle on window tops; rain splashes |
 | Weather | Snow, rain, fog and thunder, live weather, and the seasons: blossom in spring, butterflies and fireflies in summer, leaves in autumn | Snow, rain, leaves, petals, fireflies and your own images |
 | Live weather | Yes, from MET Norway (Open-Meteo as backup) | Yes, using Apple's WeatherKit (asks for location) |
-| Extras | Tree, campfire, window lights, snowman, Santa, fox, gingerbread man, snowball fight, plough, advent, music box, screen saver | Lights; a snowman in a sweater; Santa and his reindeer; penguins; Christmas trees; a snowplow; a shovel, broom and squeegee; a "more realistic snow" setting |
+| Extras | Tree, campfire, window lights, snowman, Santa, a fox who lives on the desktop all year, gingerbread man, snowball fight, plough, advent, music box, screen saver | Lights; a snowman in a sweater; Santa and his reindeer; penguins; Christmas trees; a snowplow; a shovel, broom and squeegee; a "more realistic snow" setting |
 | Permissions | No Screen Recording or Accessibility; location only for Live | Not stated on its page |
 | During calls | Fades while the camera or microphone is in use | Not stated on its page |Checked on each app's own page on 17 December 2026. Prices are in US dollars unless shown otherwise and can change.
 
@@ -848,7 +912,7 @@ KoiArt and SkyDrift both settle snow on your windows and the Dock and both come 
 | Where snow settles | Window tops, the Dock and the screen bottom; rides along with a dragged window | Window tops and the Dock |
 | Weather | Snow, rain, fog and thunder, live weather, and the seasons: blossom in spring, butterflies and fireflies in summer, leaves in autumn | Snow, leaves, starfall, rain, sakura and fireflies |
 | Live weather | Yes, from MET Norway (Open-Meteo as backup) | Not stated on its page |
-| Extras | Tree, campfire, window lights, snowman, Santa, fox, gingerbread man, snowball fight, plough, advent, music box, screen saver | Christmas trees, baubles and snowmen; gifts sent to friends by a little train; an online snowball battle ("Age of Christmas"); 17 wallpapers |
+| Extras | Tree, campfire, window lights, snowman, Santa, a fox who lives on the desktop all year, gingerbread man, snowball fight, plough, advent, music box, screen saver | Christmas trees, baubles and snowmen; gifts sent to friends by a little train; an online snowball battle ("Age of Christmas"); 17 wallpapers |
 | Permissions | No Screen Recording or Accessibility; location only for Live | Not stated on its page |
 | During calls | Fades while the camera or microphone is in use | Not stated on its page |Checked on each app's own page on 17 December 2026. Prices are in US dollars unless shown otherwise and can change.
 
@@ -1162,7 +1226,8 @@ Facts from each app's own page, checked on 14 December 2026. Prices and requirem
 
 - Snow that settles on every window top, the Dock and the bottom of the screen, rides along when you drag a window and falls off when you shake it (how it works).
 - Live weather from MET Norway, and the seasons after winter: blossom, butterflies and leaves (seasons).
-- Toys that are finished, photo-real pictures and filmed clips: the tree, a campfire with a real flame, Santa on a rope, the plough, the fox, a snowball fight (toys).
+- Christmas toys that are finished, photo-real pictures and filmed clips: the tree, a campfire with a real flame, Santa on a rope, the plough, a snowball fight (toys).
+- A fox who lives on your desktop all year, with nine coats to choose from (meet him).
 - 12 painted scenes as wallpaper and a screen saver.
 - It fades out during calls, and never asks for Screen Recording or Accessibility permission (why that matters).
 - $9.99 once for 2 Macs, with every future update. No subscription, no account.
