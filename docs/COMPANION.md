@@ -71,8 +71,52 @@ character, drew the parts and poses in Gemini (`docs/prototypes/fox-cartoon-src/
 - He steps out while the scarf fox visits, so there is only ever one fox.
 - Tests: `Tests/CozyKitTests/CompanionTests.swift`. Checklist: `docs/TESTING.md`, 12p.
 
-Not built yet: the seasonal moods, ear twitches and scratching, sounds, "How lively", and making the
-scarf run one of his winter moods (it still uses the old fox pictures).
+Not built yet: ear twitches and scratching, sounds, "How lively", and making the scarf run one of his
+winter moods (it still uses the old fox pictures).
+
+## More alive, and the seasonal moods (18 Dec 2026, after 1.4)
+
+The owner found 1.4's fox "very basic" and pointed at two desktop-pet apps (MicroJoyz, and Pets
+Therapy on the App Store). What they show is worth borrowing as feel only, never their art or
+wording: you can pick a pet up and throw it, it dangles while held and falls with gravity; you can pet
+it; it naps on the Dock now and then; it stays out of the way and costs little CPU. We skip their
+speech bubbles, reminders, chat and fly-over events: SkyDrift's fox is a quiet animal, not an
+assistant.
+
+Built, all in the same rig and atlas (no new art):
+
+- **Picked up and thrown.** Press on him and drag: he hangs by the scruff, swings like a pendulum
+  as you move (nose up at rest, legs hanging plumb, tail swinging), and is thrown with the pointer's
+  speed when you let go. He bounces off the outer ends of the screens, lands, and shakes himself off
+  after a hard landing. A click without moving is still a laugh (or wakes him). The overlay takes the
+  pointer only while it is over him, the way it does for snowballs.
+- **Petting.** Stroke the pointer back and forth over him (three turns within a second and a half):
+  he stops, closes his eyes, tips his head up and wags. Asleep, he just wags a little.
+- **Everyday gestures**: sniffing as he ambles, a play-bow stretch, a yawn, a full shake, looking
+  round, turning round twice before lying down; three paces (amble, walk, trot).
+- **Routines**: waking is a yawn, a stretch and sometimes a shake. Back after two minutes or more
+  away, he greets you: up, a stretch, a trot to where the pointer is, a wag. Thunder makes him jump
+  and look about. When the rain stops he shakes himself dry (water drops fly).
+- **Naps**: by the campfire (he walks over, circles and lies facing it), sometimes up on the Dock,
+  sooner in the summer midday or while it rains.
+- **Winter**: paw prints pressed into the drift as he walks; he listens to deep snow, then dives in
+  nose first, stays buried head first under a little mound, and pops out shaking off a burst of snow
+  (the dive digs a small hole in the drift); he snaps at falling flakes.
+- **Spring and autumn**: he chases leaves and petals on their way down and leaps at them (twice at
+  most, then gives up and sits); he listens to a pile of fallen leaves and dives into it, scattering
+  it; he sniffs out a fallen leaf, picks it up (it leaves the ground), carries it up to a window top
+  and lets it flutter down from there.
+- **Summer**: he chases butterflies and leaps at them, and sits watching fireflies in the evening.
+
+Where it lives: `Companion.swift` (gestures, plans, the world he sees, being held, events),
+`FoxPuppet.swift` and `FoxRig.swift` (stride, bow, shake, wag, open mouth, closed eyes, hanging legs,
+where his mouth and paws are), `CompanionSystem.swift` (pointer, world, bits of snow, leaf and water,
+the mound, the carried leaf, paw prints, the swing about the scruff), `ExtrasSystem` (what he can
+chase, fallen leaves to take, drop and kick), `ToySystem.campfireSpot`. Tests:
+`CompanionTests` (23). Checklist: `docs/TESTING.md`, 12q.
+
+Next, if wanted: ear twitches and a scratch, "How lively" (the mind already has `liveliness`),
+soft sounds, mousing in the snow at the Dock, a scarf in winter, and the scarf run as one of his moods.
 
 ## The first plan (before the cartoon art)
 

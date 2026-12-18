@@ -428,13 +428,34 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Move the pointer slowly near him: his head follows it. Keep it behind him: he turns round.
       Flick it fast just in front of him: he crouches and pounces at it.
 - [ ] Click him: he laughs. Click him asleep: he wakes and sits.
-- [ ] Clicks on him still reach the window under him (he never takes the click).
+- [ ] Clicks right next to him still reach the window under the pointer (only he takes clicks).
 - [ ] Snow on the ground: he stands on top of the drift, not inside it.
 - [ ] Send the fox (the scarf run): the companion fades out while the scarf fox visits and comes back after.
 - [ ] Behind windows mode: he stays on the ground and the Dock.
 - [ ] Turn "Fox companion" off: he goes at once. On again: he fades in, sitting on the ground.
 - [ ] Two displays: he can be on either; nothing doubles where the screens meet.
 - [ ] Activity Monitor: SkyDrift's CPU with the fox walking is within a point or so of the fox turned off.
+
+## 12q. The fox: held, petted, and the seasons (after 1.4)
+
+- [ ] Press on him and drag: he hangs by the scruff, nose up, legs hanging straight down, and swings
+      as you move. Let go with a flick: he flies that way, falls, lands and shakes himself.
+- [ ] Throw him hard towards a screen edge: he bounces back off it and lands on the ground.
+- [ ] Press and let go without moving: he laughs (asleep: he wakes). Clicks next to him still reach
+      the window under the pointer.
+- [ ] Stroke the pointer back and forth over him: he stops, closes his eyes and wags. Stop: he goes on.
+- [ ] Leave the Mac for two minutes, then come back: he greets you (stretch, trots to the pointer, wags).
+- [ ] When he wakes: a yawn and a stretch, sometimes a shake.
+- [ ] Campfire on: when he gets sleepy he walks to it, turns round twice and lies down facing it.
+- [ ] Thunder on: at a strike he jumps and looks round. Rain stopping: he shakes off water drops.
+- [ ] Winter with a drift: paw prints appear where he walks. Now and then he stands still, listening,
+      then dives into the snow head first, stays under a little mound, pops out with a burst of snow.
+      While it snows he sometimes snaps at flakes.
+- [ ] Autumn: he chases falling leaves and leaps at them; he dives into fallen leaves and they scatter;
+      he picks a leaf up (it is gone from the ground), carries it up to a window top and drops it there.
+- [ ] Spring: the same with petals.
+- [ ] Summer: he chases butterflies and leaps at them; in the evening he sits watching fireflies.
+- [ ] Activity Monitor: no more CPU than in 1.4 with him walking.
 
 ## 13. Release (step 13), only once you have a Developer ID
 
