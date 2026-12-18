@@ -352,6 +352,16 @@ final class OverlayManager {
             if !settings.foxEnabled { settings.foxEnabled = true }
             play.foxEnabled = true
             play.sendFox()
+        case .foxBall, .foxRoll, .foxNap, .foxWake, .foxFind:
+            if !settings.foxCompanion { settings.foxCompanion = true }
+            applyConfig()
+            switch action {
+            case .foxBall: companion.throwBall()
+            case .foxRoll: companion.rollOver()
+            case .foxNap: companion.nap()
+            case .foxWake: companion.wake()
+            default: companion.findAgain()
+            }
         }
         refreshRunning()
     }
@@ -502,6 +512,7 @@ final class OverlayManager {
         play.holding = settings.snowmanHolding
         companion.behindWindows = current.behindWindows
         companion.enabled = settings.foxCompanion && current.enabled
+        companion.liveliness = settings.foxLiveliness
         companion.snowing = extras.snowing
         companion.raining = extras.raining
         // Outside Seasons mode, snow means winter to him.

@@ -117,6 +117,39 @@ chase, fallen leaves to take, drop and kick), `ToySystem.campfireSpot`. Tests:
 
 Next, if wanted: ear twitches and a scratch, "How lively" (the mind already has `liveliness`),
 soft sounds, mousing in the snow at the Dock, a scarf in winter, and the scarf run as one of his moods.
+("How lively" is now on the Fox page.)
+
+## Snow play and the Fox page (18 Dec 2026, after 1.4.2)
+
+The owner asked for a separate pet page in the main window, and for the fox to play in the snow:
+rolling in it, making a snowball and playing with one the way a cat plays with a ball (the reference
+was a YouTube clip, which this environment cannot open; the play follows the usual cat pattern).
+
+- **Playing with a snowball** (`.play`, modes stalk, swipe, chase, trap): he crouches low with his
+  tail going, eyes on the ball, then pounces to just behind it, front paws first. One paw comes up
+  and bats it (`FoxPose.swipe` lifts the near front leg); the ball rolls off at 180 to 460 pt/s, now
+  and then with a little hop, and slows with the snowballs' own friction. He runs after it, aiming
+  where it will be, and when it slows within reach he swats it again, traps it under a paw, or drops
+  back into a stalk. Now and then he scoops it back under himself and whirls round after it. A bat
+  is never strong enough to send it off his edge; near the end of the edge he goes round the ball
+  and sends it back the other way. Play lasts 20 to 40 seconds, or until the ball leaves his edge.
+  Any loose snowball on his edge can start it (not one being carried or part of a snowman).
+- **Making a snowball** (`.push`): on deep enough snow with room ahead, he sniffs, noses a small
+  ball into being and pushes it along the edge with his nose, head low, so it collects snow and
+  grows, until it is 18 to 28 pt across; then he wags at it, and often plays with it.
+- **Rolling in the snow** (`.roll`): lies down, rolls right over on his back (a full turn about his
+  middle), rocks, flattens the snow where he lay and gets up with a shake and a burst of snow.
+- **The Fox page** (`PetPage.swift`, in the main window under Toys): his picture, on or off, what
+  he is doing now (`Companion.doing`, read once a second into `FoxStatus`), buttons to throw him a
+  snowball, roll over, nap or wake, and find him (back to the bottom of the main screen), the "How
+  lively" choice (calm 0.6, normal 1, playful 1.5, `AppSettings.foxLiveliness` into
+  `Companion.liveliness`), and what he does with the pointer and through the year.
+
+Where it lives: `Companion.swift` (activities, `World.balls`, events `makeBall`, `bat`, `shove`,
+`flatten`, `rollAngle`, the page's commands), `SnowballSystem` (`isLoose`, `bat`, `shove`),
+`ToySystem` (`looseSnowballs`, `addSnowball(at:radius:)`, `batSnowball`, `shoveSnowball`),
+`CompanionSystem` (wiring, the roll drawn about his middle). Tests: `CompanionTests` (29, with a real
+`SnowballSystem` under him). Checklist: `docs/TESTING.md`, 12r.
 
 ## The first plan (before the cartoon art)
 

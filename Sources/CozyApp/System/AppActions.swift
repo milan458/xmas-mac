@@ -24,6 +24,13 @@ enum AppAction {
     case callSanta
     /// The fox comes for a snowman's scarf now.
     case sendFox
+    /// The Fox page: throw the companion a snowball, have him roll over, nap, wake, or come back
+    /// to the bottom of the main screen.
+    case foxBall
+    case foxRoll
+    case foxNap
+    case foxWake
+    case foxFind
 }
 
 /// The panel calls `perform`; the overlay manager handles it and reports which actions are

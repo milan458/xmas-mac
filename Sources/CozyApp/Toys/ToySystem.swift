@@ -312,6 +312,35 @@ final class ToySystem {
         }
     }
 
+    // MARK: The fox's snowballs
+
+    /// The balls the fox can play with: lying about or in the air, not carried and not part of a snowman.
+    var looseSnowballs: [Companion.Ball] {
+        snowballs.balls.compactMap { ball in
+            guard snowballs.isLoose(ball.id) else { return nil }
+            var surface: Int?
+            if case .surface(let id)? = ball.support { surface = id }
+            return Companion.Ball(id: ball.id, position: ball.position, radius: ball.radius, velocity: ball.velocity,
+                                  surface: surface)
+        }
+    }
+
+    /// A ball the fox has started with his nose (or one thrown to him from the Fox page).
+    @discardableResult
+    func addSnowball(at position: SIMD2<Double>, radius: Double) -> Int {
+        snowballs.add(at: position, radius: radius, seed: Float.random(in: 0..<1, using: &rng))
+    }
+
+    /// His paw hits a ball.
+    func batSnowball(_ id: Int, velocity: SIMD2<Double>) {
+        snowballs.bat(id: id, velocity: velocity)
+    }
+
+    /// His nose pushes a ball along an edge.
+    func shoveSnowball(_ id: Int, toX x: Double, speed: Double) {
+        snowballs.shove(id: id, toX: x, speed: speed)
+    }
+
     func clearSnowballs() {
         snowballs.removeAll()
         snowmenFinished.removeAll()

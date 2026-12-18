@@ -458,6 +458,25 @@ Leaves and petals (Weather > Seasons, season Autumn, then Spring):
 - [ ] Summer: he chases butterflies and leaps at them; in the evening he sits watching fireflies.
 - [ ] Activity Monitor: no more CPU than in 1.4 with him walking.
 
+## 12r. The fox: snow play and the Fox page (after 1.4.2)
+
+- [ ] The main window has a Fox page under Toys: his picture, a switch, and a line saying what he is
+      doing that changes as he does things (within a second).
+- [ ] Throw him a snowball: a small ball drops a few lengths from him. He crouches with his tail
+      going, pounces behind it, lifts a front paw and bats it; it rolls off and slows. He runs after
+      it and bats it again, sometimes traps it under a paw, sometimes hops it. Near the end of the
+      window top or screen he goes round it and bats it back. After half a minute or so he leaves it.
+- [ ] Roll a snowball yourself onto his edge: he sometimes comes to play with it on his own. He leaves
+      snowmen and the ball you are carrying alone.
+- [ ] Roll in the snow (button, or by himself on a drift): he lies down, rolls right over, rocks, gets
+      up and shakes; the snow where he rolled is pressed down.
+- [ ] Winter with a deep drift and room: now and then he sniffs, then pushes a little ball along with
+      his nose and it grows as it goes; he stops when it is a good size and wags at it.
+- [ ] Nap: he circles and curls up; the button turns into Wake, which wakes him.
+- [ ] Find him: he comes back to the bottom of the main screen.
+- [ ] How lively: Calm, he sits and naps more; Playful, he is busy most of the time.
+- [ ] Turn him off on the page: he goes, and the line says Off.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

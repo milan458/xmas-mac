@@ -5,7 +5,7 @@ import SwiftUI
 /// The pages of the main window (docs/CHANGE_PLAN.md, 2.3). Built from the views the panel and
 /// Settings already use, so nothing is duplicated.
 enum MainPage: String, CaseIterable, Identifiable, Hashable {
-    case home, toys, scenes, holidays, displays, apps, folders, general, licence
+    case home, toys, pet, scenes, holidays, displays, apps, folders, general, licence
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum MainPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .home: return "Home"
         case .toys: return "Toys"
+        case .pet: return "Fox"
         case .scenes: return "Scenes"
         case .holidays: return "Seasons and holidays"
         case .displays: return "Displays"
@@ -27,6 +28,7 @@ enum MainPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .home: return "house"
         case .toys: return "snowflake"
+        case .pet: return "pawprint"
         case .scenes: return "photo.on.rectangle"
         case .holidays: return "star"
         case .displays: return "display.2"
@@ -37,7 +39,7 @@ enum MainPage: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    static let play: [MainPage] = [.home, .toys, .scenes]
+    static let play: [MainPage] = [.home, .toys, .pet, .scenes]
     static let setup: [MainPage] = [.holidays, .displays, .apps, .folders, .general, .licence]
 }
 
@@ -92,6 +94,7 @@ struct MainWindowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         case .toys: ToyGallery(settings: settings)
+        case .pet: PetPage(settings: settings)
         case .scenes: SceneSettings()
         case .holidays: HolidaySettings(settings: settings)
         case .displays: DisplaySettings(settings: settings)

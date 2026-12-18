@@ -35,6 +35,7 @@ final class AppSettings: ObservableObject {
         static let seasonChoice = "seasonChoice"
         static let foxEnabled = "foxEnabled"
         static let foxCompanion = "foxCompanion"
+        static let foxLiveliness = "foxLiveliness"
         static let throwEnabled = "throwEnabled"
         static let snowblowerEnabled = "snowblowerEnabled"
         static let iciclesEnabled = "iciclesEnabled"
@@ -204,6 +205,11 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(foxCompanion, forKey: Key.foxCompanion) }
     }
 
+    /// How busy the fox companion is: 0.6 calm, 1 normal, 1.5 playful (the Fox page).
+    @Published var foxLiveliness: Double {
+        didSet { defaults.set(foxLiveliness, forKey: Key.foxLiveliness) }
+    }
+
     /// Control + a flick of the pointer throws a snowball.
     @Published var throwEnabled: Bool {
         didSet { defaults.set(throwEnabled, forKey: Key.throwEnabled) }
@@ -362,6 +368,7 @@ final class AppSettings: ObservableObject {
             Key.southernHemisphere: AppSettings.guessSouthernHemisphere,
             Key.foxEnabled: true,
             Key.foxCompanion: true,
+            Key.foxLiveliness: 1.0,
             Key.throwEnabled: true,
             Key.snowblowerEnabled: true,
             Key.iciclesEnabled: true,
@@ -406,6 +413,7 @@ final class AppSettings: ObservableObject {
         seasonChoice = SeasonChoice(rawValue: defaults.string(forKey: Key.seasonChoice) ?? "") ?? .auto
         foxEnabled = defaults.bool(forKey: Key.foxEnabled)
         foxCompanion = defaults.bool(forKey: Key.foxCompanion)
+        foxLiveliness = defaults.double(forKey: Key.foxLiveliness)
         throwEnabled = defaults.bool(forKey: Key.throwEnabled)
         snowblowerEnabled = defaults.bool(forKey: Key.snowblowerEnabled)
         iciclesEnabled = defaults.bool(forKey: Key.iciclesEnabled)

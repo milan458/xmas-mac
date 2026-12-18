@@ -35,6 +35,8 @@ final class CompanionSystem {
     var raining = false
     /// Counts lightning strikes: each new one startles him.
     var thunder = 0
+    /// How busy he is (the Fox page): 0.6 calm, 1 normal, 1.5 playful.
+    var liveliness = 1.0
     /// What lies about (leaves, butterflies, fireflies) and the campfire.
     weak var extras: ExtrasSystem?
     weak var toys: ToySystem?
@@ -118,7 +120,28 @@ final class CompanionSystem {
         pressedAt = nil
         dragging = false
         setCatchesPointer(false)
+        FoxStatus.shared.update(doing: "Off", asleep: false)
     }
+
+    // MARK: The Fox page
+
+    /// Drops a small snowball a few lengths in front of him (or behind, if he is near the end of his
+    /// edge) and sets him playing with it.
+    func throwBall() {
+        guard enabled, mind.placed, let id = mind.surfaceID,
+              let edge = companionSurfaces().first(where: { $0.id == id }),
+              let span = edge.span(containing: mind.position.x) else { return }
+        let size = CompanionSystem.size
+        let ahead = mind.position.x + mind.facing * size * 2.4
+        let x = span.contains(ahead - size) && span.contains(ahead + size) ? ahead : mind.position.x - mind.facing * size * 2.4
+        guard let ball = toys?.addSnowball(at: SIMD2(x, edge.y + 150), radius: 11) else { return }
+        mind.playWith(ball: ball)
+    }
+
+    func rollOver() { if enabled { mind.rollOver() } }
+    func nap() { if enabled { mind.napNow() } }
+    func wake() { if enabled { mind.wake() } }
+    func findAgain() { if enabled { mind.findAgain() } }
 
     // MARK: The pointer
 
@@ -179,7 +202,9 @@ final class CompanionSystem {
             idleSeconds = PlaySystem.secondsIdle()
             typingIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
             hour = Calendar.current.component(.hour, from: Date())
+            FoxStatus.shared.update(doing: mind.placed ? mind.doing : "On his way", asleep: mind.isAsleep)
         }
+        mind.liveliness = liveliness
 
         // Pressed on him: moving picks him up. Let go if the button came up where the overlay did not see it.
         if let at = pressedAt {
@@ -205,7 +230,8 @@ final class CompanionSystem {
                    let h = settled.snowHeight(surface: id, cell: cell) { snow = Double(h) }
                 return (snow: snow, leaves: extras?.fallenLeaves(surface: id, nearGlobalX: x) ?? 0)
             },
-            hour: hour)
+            hour: hour,
+            balls: toys?.looseSnowballs ?? [])
         mind.step(dt: dt, input: Companion.Input(surfaces: surfaces, frontWindow: front, pointer: pointer,
                                                  pointerVelocity: pointerVelocity, idleSeconds: idleSeconds,
                                                  typingIdle: typingIdle,
@@ -227,6 +253,7 @@ final class CompanionSystem {
         drive.bow = Float(e.bow)
         drive.shake = Float(e.shake)
         drive.wag = Float(e.wag)
+        drive.swipe = Float(e.swipe)
         drive.mouthOpen = e.mouthOpen
         drive.eyesClosed = e.eyesClosed
         drive.hang = mind.isHeld ? 1 : 0
@@ -266,6 +293,14 @@ final class CompanionSystem {
             case .putDown(_, let at):
                 if let kind = carried { extras?.dropLeaf(at: mouthPoint() ?? at, kind: kind) }
                 carried = nil
+            case .makeBall(let at, let radius):
+                toys?.addSnowball(at: at, radius: radius)
+            case .bat(let id, let velocity):
+                toys?.batSnowball(id, velocity: velocity)
+            case .shove(let id, let x, let speed):
+                toys?.shoveSnowball(id, toX: x, speed: speed)
+            case .flatten(let surface, let from, let to):
+                _ = settled.clearSurface(id: surface, fromGlobalX: min(from, to), toGlobalX: max(from, to), fraction: 0.3)
             }
         }
     }
@@ -403,8 +438,11 @@ final class CompanionSystem {
         let facing: Float = x < 0 ? -1 : 1
         let squeeze = max(abs(x), 0.08)
         // Held up: the whole fox turns about the scruff (fox pixels from the ground under his middle).
-        let swing = mind.isHeld ? Float(mind.swing) : 0
-        let scruff = SIMD2<Float>(80, -150)
+        // Rolling over in the snow: he turns about the middle of his body, close to the ground.
+        let rolling = Float(mind.rollAngle)
+        let swing = mind.isHeld ? Float(mind.swing) : rolling
+        let scruff = mind.isHeld || rolling == 0 ? SIMD2<Float>(80, -150)
+            : quads.reduce(SIMD2<Float>.zero) { $0 + $1.center } / Float(quads.count)
         let cs = cos(swing), sn = sin(swing)
         func place(_ q: SIMD2<Float>) -> SIMD2<Float> {
             // Fox space (y down) to screen offsets facing right (y up), turned clockwise by the swing.
