@@ -11,7 +11,7 @@ internal sealed unsafe class Tray : IDisposable
     public const uint callbackMessage = Native.WM_APP + 1;
     const uint iconID = 1;
 
-    public const int cmdToggle = 100, cmdRain = 101, cmdRecordings = 102, cmdClear = 103, cmdPlough = 104, cmdQuit = 199;
+    public const int cmdToggle = 100, cmdRain = 101, cmdRecordings = 102, cmdClear = 103, cmdPlough = 104, cmdOpen = 105, cmdSettings = 106, cmdQuit = 199;
     public const int cmdAmount = 110; // + index into amounts
 
     /// The amounts the panel offers (Light to Blizzard), as intensities.
@@ -55,10 +55,30 @@ internal sealed unsafe class Tray : IDisposable
         }
     }
 
+    /// A notification from the tray icon (the trial reminder).
+    public void Notify(string title, string body)
+    {
+        var data = Data();
+        data.uFlags = Native.NIF_INFO;
+        Copy(title, data.szInfoTitle, 63);
+        Copy(body, data.szInfo, 255);
+        Native.Shell_NotifyIconW(Native.NIM_MODIFY, ref data);
+    }
+
+    static void Copy(string text, char* into, int max)
+    {
+        var n = Math.Min(text.Length, max);
+        for (int i = 0; i < n; i++) into[i] = text[i];
+        into[n] = '\0';
+    }
+
     /// Shows the menu at the pointer and returns the chosen command, or 0.
     public int ShowMenu(AppSettings settings)
     {
         var menu = Native.CreatePopupMenu();
+        Native.AppendMenuW(menu, Native.MF_STRING, cmdOpen, "Open SkyDrift");
+        Native.AppendMenuW(menu, Native.MF_STRING, cmdSettings, "Settings\u2026");
+        Native.AppendMenuW(menu, Native.MF_SEPARATOR, 0, null);
         Native.AppendMenuW(menu, Native.MF_STRING | (settings.snowEnabled ? Native.MF_CHECKED : 0), cmdToggle, "Snow");
         Native.AppendMenuW(menu, Native.MF_SEPARATOR, 0, null);
         for (int i = 0; i < amounts.Length; i++)

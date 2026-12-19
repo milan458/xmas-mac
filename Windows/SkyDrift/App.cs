@@ -106,7 +106,14 @@ internal static unsafe class App
         Try(RemoteControl.registerScheme);
         Try(LoginItem.applySetting);
         Try(() => _ = FrontApp.shared);
-        foreach (var action in onLaunch) Try(action);
+        // The windows: tray click opens the panel, the fox page hears what he is doing, links open pages.
+        CompanionSystem.onStatus = (doing, asleep) => FoxStatus.shared.update(doing, asleep);
+        RemoteControl.shared.showLicence = () => LicenceWindow.shared.show();
+        RemoteControl.shared.showMainWindow = page =>
+            MainWindow.shared.show(Enum.TryParse<MainPage>(page ?? "", true, out var p) ? p : MainPage.home);
+        showMainWindow = RemoteControl.shared.showMainWindow;
+        showLicence = RemoteControl.shared.showLicence;
+        TrialReminder.show = (title, body) => tray?.Notify(title, body);
 
         // Snow runs with an active licence (or the trial): it starts the moment a key is activated, and
         // stops when the licence is removed. CI's smoke run has no licence and always runs.
@@ -122,10 +129,12 @@ internal static unsafe class App
         }
         licence.Changed += Follow;
         Follow();
+        // The panel on the tray click, the licence window with the licence, and the main window over the
+        // snow on the very first launch (UIStart, as AppDelegate).
+        if (smokeSeconds is null) Try(UIStart.install);
+        foreach (var action in onLaunch) Try(action);
         // Links this launch was given (skydrift://...), and later ones from a second launch.
         Try(() => RemoteControl.shared.start(args));
-        // The first time only, the main window opens over the falling snow.
-        if (smokeSeconds is null && licence.runs && firstLaunch) showMainWindow?.Invoke(null);
         frames.Start();
         if (smokeSeconds is double limit)
         {
@@ -161,9 +170,6 @@ internal static unsafe class App
     /// UI entry points, set by the UI (MainWindow, LicenceWindow).
     public static Action<string?>? showMainWindow;
     public static Action? showLicence;
-    public static Action? closeLicence;
-    /// True until the main window has been shown once (the UI keeps this).
-    public static bool firstLaunch => !AppSettings.shared.mainWindowShown;
 
     static void Try(Action action)
     {
@@ -176,7 +182,6 @@ internal static unsafe class App
     {
         if (running)
         {
-            closeLicence?.Invoke();
             if (overlays is not null || gpu is null) return;
             overlays = new OverlayManager(AppSettings.shared, SystemConditions.shared, gpu);
             overlays.start();
@@ -187,16 +192,11 @@ internal static unsafe class App
         {
             overlays?.shutDown();
             overlays = null;
-            showLicence?.Invoke();
         }
     }
 
     /// The tray icon or a second launch asks for the app: the main window, or the licence window.
-    public static void Reopen()
-    {
-        if (LicenceManager.shared.runs) showMainWindow?.Invoke(null);
-        else showLicence?.Invoke();
-    }
+    public static void Reopen() => UIStart.reopen();
 
     /// One frame on the UI thread. Returns false when nothing needs drawing (the driver then sleeps until
     /// woken).
@@ -332,6 +332,10 @@ internal static unsafe class App
             case Tray.cmdRecordings: settings.showInScreenRecordings = !settings.showInScreenRecordings; break;
             case Tray.cmdClear: AppActions.shared.perform(AppAction.clearSnow); break;
             case Tray.cmdPlough: AppActions.shared.perform(AppAction.plough); break;
+            case Tray.cmdOpen: Reopen(); return;
+            case Tray.cmdSettings:
+                if (LicenceManager.shared.runs) SettingsWindow.shared.show(); else Reopen();
+                return;
             case Tray.cmdQuit: Quit(); return;
             case >= Tray.cmdAmount when command < Tray.cmdAmount + Tray.amounts.Length:
                 settings.intensity = Tray.amounts[command - Tray.cmdAmount].intensity;

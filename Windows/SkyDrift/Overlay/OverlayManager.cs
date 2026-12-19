@@ -204,6 +204,19 @@ internal sealed class OverlayManager
         };
         // One fox: while the companion is about, he is the one who goes for the snowman's scarf.
         play.companionHit = p => companion.hit(p);
+        var toolbar = DecorationsToolbar.shared;
+        toolbar.onTake = (kind, point) =>
+        {
+            if (!settings.snowEnabled) settings.snowEnabled = true;
+            toys.takeOrnament(kind, point);
+        };
+        toolbar.onTakeWear = (wear, point) =>
+        {
+            if (!settings.snowEnabled) settings.snowEnabled = true;
+            toys.takeWear(wear, point);
+        };
+        toolbar.onFrame = frame => toys.putAwayRect = frame;
+        toolbar.onOpenChange = refreshRunning;
         toys.onSnowmanBuilt = (head, radius) => play.celebrateSnowman(head, radius);
         effects.onInteractiveChange = interactive =>
         {
@@ -246,8 +259,6 @@ internal sealed class OverlayManager
         minuteTimer.Start();
     }
 
-    /// Actions handled by the UI (the decorations toolbar).
-    public Func<AppAction, bool>? performElsewhere;
 
     /// Display sleep and the lock screen: nothing of ours is visible, so draw nothing.
     public void setScreensAsleep(bool asleep)
@@ -300,7 +311,8 @@ internal sealed class OverlayManager
         var now = Clock.now;
         if (minutes <= 0 || !config.enabled || toys.plough is not null || effects.effect is not null) return;
         if (now - lastAutoPlough < minutes * 60.0 - 5) return;
-        var frame = Screens.main.frame;
+        if (Screens.main is not { } mainScreen) return;
+        var frame = mainScreen.frame;
         double deepest = 0;
         for (var i = 1; i <= 9; i++)
             if (settled.groundHeight(frame.minX + frame.width * i / 10) is double h) deepest = Math.Max(deepest, h);
@@ -438,14 +450,13 @@ internal sealed class OverlayManager
             case AppAction.clearOrnaments: toys.clearOrnaments(); break;
             case AppAction.undressSnowmen: toys.undressSnowmen(); break;
             case AppAction.dressSnowmen: toys.dressSnowmenAsSettings(); break;
-            default: performElsewhere?.Invoke(action); break;
+            case AppAction.decorations: DecorationsToolbar.shared.toggle(); break;
         }
         refreshRunning();
         App.WakeFrames();
     }
 
     /// Which lasting actions are under way, for the panel's buttons.
-    public Action<HashSet<AppAction>>? addRunning;
 
     public void refreshRunning()
     {
@@ -458,6 +469,7 @@ internal sealed class OverlayManager
         if (play.foxVisiting) running.Add(AppAction.sendFox);
         if (play.yetiVisiting) running.Add(AppAction.yeti);
         if (play.thiefVisiting) running.Add(AppAction.treeThief);
+        if (DecorationsToolbar.shared.isOpen) running.Add(AppAction.decorations);
         switch (effects.effect)
         {
             case EffectsSystem.Effect.Bury:
@@ -467,7 +479,6 @@ internal sealed class OverlayManager
                 if (f.thawAt > Clock.now) running.Add(AppAction.frost);
                 break;
         }
-        addRunning?.Invoke(running);
         if (!AppActions.shared.running.SetEquals(running)) AppActions.shared.running = running;
     }
 
@@ -529,16 +540,12 @@ internal sealed class OverlayManager
         extras.updateScreens();
         play.updateScreens();
         companion.updateScreens();
-        screensChanged?.Invoke();
         Log.Write($"{(gpu.software ? "Software (WARP)" : "GPU")} drawing on {overlays.Count} screen(s): " +
                   string.Join(", ", Screens.all.Select(s => $"{s.pixels.width}x{s.pixels.height} @{s.dpiScale:0.##}" +
                                                             $" ground {s.visibleFrame.minY - s.frame.minY:0} pt up")));
         applyConfig();
     }
 
-    public Action? screensChanged;
-    /// Called at the end of applyConfig with the new config, for the systems wired in elsewhere.
-    public Action<OverlayConfig>? configApplied;
 
     public void applyConfig()
     {
@@ -620,7 +627,6 @@ internal sealed class OverlayManager
         }
         CallMonitor.shared.watching = settings.snowEnabled && settings.fadeDuringCalls;
         foreach (var o in overlays) Apply(o, current);
-        configApplied?.Invoke(current);
         catchPointerChanged();
         updateThunder(current);
         updateChristmasDrift(current);
@@ -659,7 +665,6 @@ internal sealed class OverlayManager
     }
 
     /// Lightning every half minute or so while there is thunder, and its sound a moment later.
-    public Action? onThunder;
 
     void updateThunder(OverlayConfig current)
     {
@@ -691,7 +696,6 @@ internal sealed class OverlayManager
                                  (Thunder.soundDelay.upperBound - Thunder.soundDelay.lowerBound);
                 After(soundDelay, SoundSystem.shared.thunder);
             }
-            onThunder?.Invoke();
             App.WakeFrames();
             updateThunder(latest);
         };
@@ -763,6 +767,9 @@ internal sealed class OverlayManager
         trackerRunning = false;
         settled.stop();
         AppActions.shared.handler = null;
+        DecorationsToolbar.shared.onTake = null;
+        DecorationsToolbar.shared.onTakeWear = null;
+        DecorationsToolbar.shared.onFrame = null;
     }
 
     /// True while a game, a full-screen video or a presentation fills the screen. Windows answers this
