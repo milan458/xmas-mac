@@ -36,6 +36,9 @@
     <EmbeddedResource Include="../../Sources/CozyApp/Resources/Toys/*.png" LogicalName="Toys/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../Sources/CozyApp/Resources/Toys/*.json" LogicalName="Toys/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Resources/**/*" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- The painted scenes for the desktop picture and the screen saver (System/Wallpapers.cs), as the Mac
+         ships them inside SkyDrift.saver. About 30 MB. -->
+    <EmbeddedResource Include="../../Assets/SaverScenes/*.jpg" LogicalName="Scenes/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
