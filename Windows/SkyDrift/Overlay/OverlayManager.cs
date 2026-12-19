@@ -135,6 +135,7 @@ internal sealed class OverlayManager
     readonly EffectsSystem effects = new();
     readonly ExtrasSystem extras;
     readonly CompanionSystem companion;
+    readonly PlaySystem play;
     /// Each screen's own layers that hold GPU resources or per-screen state.
     readonly Dictionary<ScreenOverlay, (EffectsLayer effects, WeatherLayers weather)> screenLayers = new();
     nint windowBeforeEffect;
@@ -162,6 +163,8 @@ internal sealed class OverlayManager
         companion = new CompanionSystem(settled);
         companion.extras = extras;
         companion.toys = toys;
+        play = new PlaySystem(settled, toys);
+        companion.play = play;
         config = MakeConfig();
     }
 
@@ -183,8 +186,8 @@ internal sealed class OverlayManager
             settled.update(snapshot);
             toys.update(snapshot);
             extras.update(snapshot);
+            play.update(snapshot);
             companion.update(snapshot);
-            WireSnapshot?.Invoke(snapshot);
         };
         settled.start();
         rebuildOverlays();
@@ -193,6 +196,15 @@ internal sealed class OverlayManager
         toys.onBlowLeaves = (nozzle, direction) => extras.blowLeaves(nozzle, direction);
         toys.onCatchPointer = _ => catchPointerChanged();
         companion.onCatchPointer = _ => catchPointerChanged();
+        play.onRunningChange = () =>
+        {
+            refreshRunning();
+            // One fox at a time: the companion steps out while the scarf fox visits.
+            companion.stepAside = play.foxVisiting;
+        };
+        // One fox: while the companion is about, he is the one who goes for the snowman's scarf.
+        play.companionHit = p => companion.hit(p);
+        toys.onSnowmanBuilt = (head, radius) => play.celebrateSnowman(head, radius);
         effects.onInteractiveChange = interactive =>
         {
             // Hand focus back to whatever the user was in once the effect is over.
@@ -232,12 +244,10 @@ internal sealed class OverlayManager
             applyConfig();
         }, Dispatcher.CurrentDispatcher);
         minuteTimer.Start();
-        started?.Invoke();
     }
 
-    /// Integration hooks for the systems wired in elsewhere (play, companion, sound...).
-    public Action<WindowSnapshot>? WireSnapshot;
-    public Action? started;
+    /// Actions handled by the UI (the decorations toolbar).
+    public Func<AppAction, bool>? performElsewhere;
 
     /// Display sleep and the lock screen: nothing of ours is visible, so draw nothing.
     public void setScreensAsleep(bool asleep)
@@ -362,9 +372,6 @@ internal sealed class OverlayManager
             bells: toys.sleigh is not null ? 0.8f : 0);
     }
 
-    /// Actions the integrator routes to systems this file doesn't own (play, companion, toolbar).
-    public Func<AppAction, bool>? performElsewhere;
-
     public void perform(AppAction action)
     {
         // Every action needs the overlay on screen.
@@ -402,8 +409,19 @@ internal sealed class OverlayManager
                     settings.showTree = true;
                     applyConfig();
                 }
-                if (action == AppAction.decorateTree) toys.decorateTree();
-                else performElsewhere?.Invoke(action);
+                if (action == AppAction.yeti) play.sendYeti();
+                else if (action == AppAction.treeThief) play.sendTreeThief();
+                else toys.decorateTree();
+                break;
+            case AppAction.drivePlough: play.toggleDrive(); break;
+            case AppAction.gingerbread: play.sendGingerbreadMan(); break;
+            case AppAction.snowballFight: play.startFight(); break;
+            case AppAction.previewIcicles: play.growIciclesNow(); break;
+            case AppAction.callSanta: play.callSanta(); break;
+            case AppAction.sendFox:
+                if (!settings.foxEnabled) settings.foxEnabled = true;
+                play.foxEnabled = true;
+                play.sendFox();
                 break;
             case AppAction.foxBall or AppAction.foxRoll or AppAction.foxNap or AppAction.foxWake or AppAction.foxFind:
                 if (!settings.foxCompanion) settings.foxCompanion = true;
@@ -433,6 +451,13 @@ internal sealed class OverlayManager
     {
         var running = new HashSet<AppAction>();
         if (toys.plough is not null) running.Add(AppAction.plough);
+        if (play.drive is not null) running.Add(AppAction.drivePlough);
+        if (play.hasGingerbreadMan) running.Add(AppAction.gingerbread);
+        if (play.isFighting) running.Add(AppAction.snowballFight);
+        if (play.santaOnRope) running.Add(AppAction.callSanta);
+        if (play.foxVisiting) running.Add(AppAction.sendFox);
+        if (play.yetiVisiting) running.Add(AppAction.yeti);
+        if (play.thiefVisiting) running.Add(AppAction.treeThief);
         switch (effects.effect)
         {
             case EffectsSystem.Effect.Bury:
@@ -454,8 +479,6 @@ internal sealed class OverlayManager
         App.WakeFrames();
     }
 
-    /// Hooks for systems wired in elsewhere: extra sprite layers per screen, and press/release.
-    public Func<ISpriteLayer[]>? extraToyLayers;
 
     public void rebuildOverlays()
     {
@@ -472,7 +495,7 @@ internal sealed class OverlayManager
             renderer.settled = settled;
             renderer.toyLayers.Add(new ToyLayer(toys));
             renderer.toyLayers.Add(extras);
-            if (extraToyLayers is not null) renderer.toyLayers.AddRange(extraToyLayers());
+            renderer.toyLayers.Add(play);
             renderer.toyLayers.Add(companion);
             var effectsLayer = new EffectsLayer(effects);
             var weather = new WeatherLayers(settled);
@@ -504,6 +527,7 @@ internal sealed class OverlayManager
         settled.updateScreens();
         toys.updateScreens();
         extras.updateScreens();
+        play.updateScreens();
         companion.updateScreens();
         screensChanged?.Invoke();
         Log.Write($"{(gpu.software ? "Software (WARP)" : "GPU")} drawing on {overlays.Count} screen(s): " +
@@ -565,6 +589,18 @@ internal sealed class OverlayManager
         toys.lightShow = settings.lightShow;
         toys.snowmanDefaults = SnowmanWardrobe.defaultsFor(settings.snowmanHat, settings.snowmanScarf, settings.snowmanHolding);
 
+        play.yetiSpeed = settings.yetiSpeed;
+        play.thiefSpeed = settings.thiefSpeed;
+        play.foxEnabled = settings.foxEnabled;
+        play.santaVisits = current.showSanta && snowing;
+        play.throwEnabled = settings.throwEnabled;
+        play.snowblowerEnabled = settings.snowblowerEnabled;
+        play.iciclesEnabled = settings.iciclesEnabled && current.precipitation == Precipitation.snow;
+        play.iceRinkEnabled = settings.iceRink;
+        play.behindWindows = current.behindWindows;
+        play.scarf = settings.snowmanScarf;
+        play.hat = settings.snowmanHat;
+        play.holding = settings.snowmanHolding;
         companion.behindWindows = current.behindWindows;
         companion.enabled = settings.foxCompanion && current.enabled;
         companion.liveliness = settings.foxLiveliness;
@@ -572,6 +608,7 @@ internal sealed class OverlayManager
         companion.scarfFile = settings.snowmanScarf.file;
         companion.snowing = extras.snowing;
         companion.raining = extras.raining;
+        play.companionHeist = companion.enabled ? id => companion.stealScarf(id) : null;
         // Outside Seasons mode, snow means winter to him.
         companion.season = current.season ?? (current.precipitation == Precipitation.snow ? Season.winter : null);
 
@@ -665,6 +702,7 @@ internal sealed class OverlayManager
     public ExtrasSystem extrasSystem => extras;
     public EffectsSystem effectsSystem => effects;
     public CompanionSystem companionSystem => companion;
+    public PlaySystem playSystem => play;
 
     /// True while anything is (or is fading) on screen.
     public bool wantsFrames => overlays.Any(o => !o.renderer.faded);

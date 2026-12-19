@@ -41,4 +41,11 @@
     <EmbeddedResource Include="../../Assets/SaverScenes/*.jpg" LogicalName="Scenes/%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Licence server mode, as the Mac's bundle.sh: live unless built with -p:LicenceMode=test. -->
+  <PropertyGroup>
+    <LicenceMode Condition="'$(LicenceMode)' == ''">live</LicenceMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="SDLicenceMode" Value="$(LicenceMode)" />
+  </ItemGroup>
 </Project>

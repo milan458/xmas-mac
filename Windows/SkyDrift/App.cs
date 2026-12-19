@@ -46,8 +46,18 @@ internal static unsafe class App
 
         smokeSeconds = args.Length >= 2 && args[0] == "--smoke" && double.TryParse(args[1], out var s) ? s : null;
 
+        // A portable update starts the new copy while the old one is still quitting.
+        Updater.waitForPreviousInstance(args);
+        // Started as SkyDrift.scr by Windows: the screen saver, its preview or its options.
+        if (ScreenSaverInstaller.parse(args) is { } saverMode) return 0; // SAVER: ScreenSaver.Run(saverMode) once merged
+
         var mutex = Native.CreateMutexW(0, true, "Local\\app.skydriftmac.skydrift");
-        if (Marshal.GetLastWin32Error() == Native.ERROR_ALREADY_EXISTS && smokeSeconds is null) return 0;
+        if (Marshal.GetLastWin32Error() == Native.ERROR_ALREADY_EXISTS && smokeSeconds is null)
+        {
+            // Already running: hand over any skydrift:// link (or "open the main window").
+            RemoteControl.forwardToRunningInstance(args);
+            return 0;
+        }
 
         Log.Write($"SkyDrift {version} starting on {Environment.OSVersion}");
         wpf = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
@@ -82,16 +92,38 @@ internal static unsafe class App
         tray = new Tray(controlWindow);
 
         gpu = new Gpu();
-        overlays = new OverlayManager(AppSettings.shared, SystemConditions.shared, gpu);
-        overlays.start();
-        foreach (var action in onLaunch)
-        {
-            try { action(); }
-            catch (Exception e) { Log.Write($"A part of SkyDrift did not start: {e}"); }
-        }
-
         frames = new FrameDriver(Dispatcher.CurrentDispatcher, Frame);
         AppSettings.shared.Changed += WakeFrames;
+
+        // As AppDelegate.applicationDidFinishLaunching: these run licence or not.
+        Try(() => FolderIcons.shared.start());
+        Try(() => ScreenSaverInstaller.shared.updateIfInstalled());
+        Try(() => Updater.shared.start());
+        Try(() => CostMonitor.shared.start());
+        Try(() => Wallpapers.shared.upgradeInstalledCopies());
+        Try(RemoteControl.registerScheme);
+        Try(LoginItem.applySetting);
+        Try(() => _ = FrontApp.shared);
+        foreach (var action in onLaunch) Try(action);
+
+        // Snow runs with an active licence (or the trial): it starts the moment a key is activated, and
+        // stops when the licence is removed. CI's smoke run has no licence and always runs.
+        var licence = LicenceManager.shared;
+        Try(licence.start);
+        var wasRunning = (bool?)null;
+        void Follow()
+        {
+            var running = smokeSeconds is not null || licence.runs;
+            if (running == wasRunning) return;
+            wasRunning = running;
+            setRunning(running);
+        }
+        licence.Changed += Follow;
+        Follow();
+        // Links this launch was given (skydrift://...), and later ones from a second launch.
+        Try(() => RemoteControl.shared.start(args));
+        // The first time only, the main window opens over the falling snow.
+        if (smokeSeconds is null && licence.runs && firstLaunch) showMainWindow?.Invoke(null);
         frames.Start();
         if (smokeSeconds is double limit)
         {
@@ -102,6 +134,46 @@ internal static unsafe class App
             }, Dispatcher.CurrentDispatcher);
             stop.Start();
         }
+    }
+
+    /// UI entry points, set by the UI (MainWindow, LicenceWindow).
+    public static Action<string?>? showMainWindow;
+    public static Action? showLicence;
+    public static Action? closeLicence;
+    /// True until the main window has been shown once (the UI keeps this).
+    public static bool firstLaunch => !AppSettings.shared.mainWindowShown;
+
+    static void Try(Action action)
+    {
+        try { action(); }
+        catch (Exception e) { Log.Write($"A part of SkyDrift did not start: {e}"); }
+    }
+
+    /// Starts or stops the snow with the licence, as AppDelegate.setRunning.
+    static void setRunning(bool running)
+    {
+        if (running)
+        {
+            closeLicence?.Invoke();
+            if (overlays is not null || gpu is null) return;
+            overlays = new OverlayManager(AppSettings.shared, SystemConditions.shared, gpu);
+            overlays.start();
+            foreach (var action in onRebuild) Try(action);
+            WakeFrames();
+        }
+        else
+        {
+            overlays?.shutDown();
+            overlays = null;
+            showLicence?.Invoke();
+        }
+    }
+
+    /// The tray icon or a second launch asks for the app: the main window, or the licence window.
+    public static void Reopen()
+    {
+        if (LicenceManager.shared.runs) showMainWindow?.Invoke(null);
+        else showLicence?.Invoke();
     }
 
     /// One frame on the UI thread. Returns false when nothing needs drawing (the driver then sleeps until
@@ -130,12 +202,15 @@ internal static unsafe class App
 
     static void RebuildGpu()
     {
+        var had = overlays is not null;
         overlays?.shutDown();
+        overlays = null;
         gpu?.Dispose();
         gpu = new Gpu();
+        if (!had) return;
         overlays = new OverlayManager(AppSettings.shared, SystemConditions.shared, gpu);
         overlays.start();
-        foreach (var action in onRebuild) action();
+        foreach (var action in onRebuild) Try(action);
     }
 
     public static void Quit()

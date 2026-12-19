@@ -31,7 +31,7 @@ namespace SkyDrift;
 ///
 /// Register it in every renderer's `toyLayers` after the ToyLayer and the ExtrasSystem (and before the
 /// companion), as the Mac's SnowRenderer draws play after the extras.
-internal sealed class PlaySystem : ISpriteLayer
+internal sealed class PlaySystem : ISpriteLayer, ICompanionPlay
 {
     // Settings.
     public bool foxEnabled = true;
