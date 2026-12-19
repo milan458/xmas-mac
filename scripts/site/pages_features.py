@@ -25,7 +25,7 @@ FEATURES = [
 </ul>""",
             "<h2>Things to play with</h2>",
             """<ul class="tiles">
-<li><a href="/cozy-desktop-toys/"><b>Desktop toys</b><span>A tree with twinkling bulbs, a campfire that melts the drift, window lights, a snowman, Santa's sleigh and more.</span></a></li>
+<li><a href="/cozy-desktop-toys/"><b>Desktop toys</b><span>A tree to decorate, a campfire that melts the drift, window lights, a snowman, Santa's sleigh and more.</span></a></li>
 <li><a href="/desktop-fox-for-mac/"><b>A fox on your desktop</b><span>He lives on your windows all year, naps while you type, plays in the snow and comes in nine coats.</span></a></li>
 <li><a href="/screen-saver-and-wallpapers/"><b>Screen saver and wallpapers</b><span>12 painted season scenes at 5440 × 3072 that pan and crossfade.</span></a></li>
 </ul>""",
@@ -343,29 +343,29 @@ FEATURES = [
         "kicker": "Feature",
         "crumb": "Desktop toys",
         "title": "Christmas tree, campfire and snowman on your Mac desktop · SkyDrift",
-        "description": "Toys for your Mac desktop: a tree with 32 twinkling bulbs, a campfire that melts the snow, window lights, a snowman, Santa, advent surprises and a fox who lives there all year.",
+        "description": "Toys for your Mac desktop: a Christmas tree you decorate with 14 ornaments, a campfire that melts the snow, window lights, a snowman, Santa, advent surprises and a fox who lives there all year.",
         "h1": "A Christmas tree, a campfire and a snowman on your desktop",
-        "intro": "SkyDrift's menu bar menu has a set of desktop toys that stand on your windows and the bottom of your screen: a Christmas tree with 32 twinkling bulbs, a campfire with a real filmed flame that melts the drift around it, lights along your windows, and a snowman you build with the pointer. The Christmas toys are finished, photo-real pictures and filmed clips; the fox who lives on your desktop all year is a drawn character with a life of his own.",
+        "intro": "SkyDrift's menu bar menu has a set of desktop toys that stand on your windows and the bottom of your screen: a Christmas tree you decorate yourself, a campfire with a real filmed flame that melts the drift around it, lights along your windows, and snowmen you build with the pointer and dress up. A yeti and a raccoon drop by, and a fox lives there all year.",
         "card": "Tree, campfire, lights, snowman, Santa, advent surprises, and a fox all year.",
         "sky": "winter_lanterns",
         "clip": "toys",
         "body": [
             """<ul class="toy-row">
-<li><img src="/assets/img/toys/tree.webp" alt="Christmas tree toy" loading="lazy"><b>Tree</b><span>32 twinkling bulbs</span></li>
+<li><img src="/assets/img/toys/tree.webp" alt="Christmas tree toy" loading="lazy"><b>Tree</b><span>Hang 14 ornaments</span></li>
 <li><img src="/assets/img/toys/campfire_logs.webp" alt="Campfire toy" loading="lazy"><b>Campfire</b><span>Real flame, melts the drift</span></li>
 <li><img src="/assets/img/toys/sleigh.webp" alt="Santa's sleigh toy" loading="lazy"><b>Santa</b><span>Flies over, drops a gift</span></li>
 <li><img src="/assets/img/toys/plough.webp" alt="Snow plough toy" loading="lazy"><b>Plough</b><span>Clears the drift</span></li>
 </ul>""",
             "<h2>The toys</h2>",
-            "<ul><li><strong>Christmas tree.</strong> Stands on the floor of the screen with 32 twinkling bulbs.</li><li><strong>Campfire.</strong> A filmed flame on real logs, with a glow and embers. It melts a hollow in the snow around it, and a snowman left too close slowly melts away, head first.</li><li><strong>Window lights.</strong> A twinkling wire hung along the top of each window.</li><li><strong>Snowballs and a snowman.</strong> Roll the pointer through a drift to grow a snowball; stack three and a snowman stands up (clip below).</li><li><strong>Plough.</strong> Drives along the bottom of the screen and pushes the drift into a mound.</li><li><strong>Bury and dig out.</strong> Snow fills the whole screen until a big plough digs you out.</li><li><strong>Frost.</strong> Fern-like ice crystals cover the glass; scrape them off with the pointer.</li><li><strong>Santa's sleigh.</strong> Flies across and drops a gift that lands on a window.</li><li><strong>Stockings.</strong> Hung under the notch, or the middle of the menu bar on Macs without one.</li><li><strong>Advent surprises.</strong> Something small arrives each day from 1 to 24 December.</li><li><strong>New Year fireworks.</strong> Bursts of sparks to see the year in.</li><li><strong>Folder dressing.</strong> Six seasonal designs for your Desktop, Documents and Downloads folders, which go back to plain on their own.</li><li><strong>Music box.</strong> Jingle Bells, Deck the Halls, We Wish You a Merry Christmas and Silent Night. It stops during calls and full-screen video.</li></ul>",
+            "<ul><li><strong>Christmas tree.</strong> Sways a little. Drag any of fourteen ornaments onto it from the decorations toolbar, put the star on top, and change its size with a slider. Pick it up and stand it on a window or the Dock; shake that window and it tumbles off, then gets back up.</li><li><strong>Dress the snowmen.</strong> Twenty-one things to drag onto them, from a Santa hat and earmuffs to a crown, sunglasses, a lantern and a shovel.</li><li><strong>The yeti.</strong> He doesn't like snowmen or trees: two snowballs for each snowman, three swings of his hatchet at the tree, then he runs off with the ornaments and presents in his sack.</li><li><strong>The tree thief.</strong> A raccoon tries to haul the tree away until two snowmen pelt him into dropping it.</li><li><strong>Campfire.</strong> A filmed flame on real logs, with a glow and embers. It melts a hollow in the snow around it, and a snowman left too close slowly melts away, head first.</li><li><strong>Window lights.</strong> A twinkling wire hung along the top of each window.</li><li><strong>Snowballs and a snowman.</strong> Roll the pointer through a drift to grow a snowball; stack three and a snowman stands up (clip below).</li><li><strong>Plough.</strong> Drives along the bottom of the screen and pushes the drift into a mound.</li><li><strong>Bury and dig out.</strong> Snow fills the whole screen until a big plough digs you out.</li><li><strong>Frost.</strong> Fern-like ice crystals cover the glass; scrape them off with the pointer.</li><li><strong>Santa's sleigh.</strong> Flies across and drops a gift that lands on a window.</li><li><strong>Stockings.</strong> Hung under the notch, or the middle of the menu bar on Macs without one.</li><li><strong>Advent surprises.</strong> Something small arrives each day from 1 to 24 December.</li><li><strong>New Year fireworks.</strong> Bursts of sparks to see the year in.</li><li><strong>Folder dressing.</strong> Six seasonal designs for your Desktop, Documents and Downloads folders, which go back to plain on their own.</li><li><strong>Music box.</strong> Jingle Bells, Deck the Halls, We Wish You a Merry Christmas and Silent Night. It stops during calls and full-screen video.</li></ul>",
             "<!--clip:snowman-->",
             "<h2>And a fox, all year</h2>",
             "<p>A fox lives on your desktop: he walks the windows and the Dock, naps while you type, plays in the snow and has something to do in every season. <a href=\"/desktop-fox-for-mac/\">Meet him</a>.</p>",
-            "<h2>Why photo-real</h2>",
-            "<p>Most desktop snow apps mix in cartoon sleighs and clip-art trees. SkyDrift's Christmas toys are finished photo-real pictures and filmed clips, so they sit on a normal Mac desktop without looking like stickers.</p>",
+            "<h2>Move them anywhere</h2>",
+            "<p>Pick up the tree, the snowballs, the snowmen and the ornaments and put them where you like: on a window, on the Dock or on the ground. On a window they ride along when you move it, and a shake sends them tumbling.</p>",
         ],
         "faq": [
-            ("How do I put a Christmas tree on my Mac desktop?", "Install SkyDrift, click the SkyDrift icon in the menu bar and turn on the Tree. It stands on the bottom of the screen with 32 twinkling bulbs."),
+            ("How do I put a Christmas tree on my Mac desktop?", "Install SkyDrift, click the SkyDrift icon in the menu bar and turn on the Tree. Then open Ornaments to hang decorations on it, put the star on top, or pick the tree up and stand it on a window."),
             ("Can I build a snowman on my Mac desktop?", "Yes. With snow settled, roll the pointer through a drift to grow a snowball. Stack three and a snowman stands up."),
             ("Is there a campfire or fireplace for the Mac desktop?", "Yes. SkyDrift's campfire is a filmed flame on real logs, and it melts the snow around it."),
         ],

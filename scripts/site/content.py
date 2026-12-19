@@ -167,7 +167,7 @@ LLMS_HEAD = """
 Key facts:
 - Weather modes: Snow, Rain, Live (follows the real forecast where you are, from MET Norway with Open-Meteo as a fallback; location rounded to about 1 km and asked for only when Live is picked, or type a city instead) and Seasons.
 - Seasons: spring blossom petals, summer butterflies and fireflies, autumn leaves, winter snow; Auto follows the calendar (with a southern hemisphere switch) or you pick one.
-- Toys: Christmas tree with twinkling bulbs, campfire that melts the drift, window lights, snowballs and snowman, plough, bury-and-dig-out, frost to scrape, Santa's sleigh, stockings under the notch, 24 advent surprises, New Year fireworks, seasonal folder icons.
+- Toys: a Christmas tree to decorate with 14 ornaments (pick it up and stand it on a window), snowmen to dress with 21 items, the yeti and a raccoon tree thief who visit, snowball fights in turns, campfire that melts the drift, window lights, snowballs and snowman, plough, bury-and-dig-out, frost to scrape, Santa's sleigh, stockings under the notch, 24 advent surprises, New Year fireworks, seasonal folder icons.
 - Screen saver and wallpapers: 12 painted season scenes at 5440 × 3072.
 - Polite: no account, no analytics, pauses when hidden or asleep, 30 fps on battery and in Low Power Mode, slower with Reduce Motion, per-display and per-app switches, and a switch that keeps the snow out of screenshots and screen sharing.
 - Since 1.3: fog and thunder (Live brings them with the forecast), five weather presets (Quiet night, Blizzard, Spring rain, Summer storm, Golden autumn), snowfall up to Whiteout.

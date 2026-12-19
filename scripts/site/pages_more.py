@@ -204,7 +204,7 @@ MORE = [
             "<h2>What you get by paying for SkyDrift</h2>",
             "<ul><li>Snow that settles on every window top, the Dock and the bottom of the screen, rides along when you drag a window and falls off when you shake it (<a href=\"/snow-on-mac-windows-and-dock/\">how it works</a>).</li>"
             "<li>Live weather from MET Norway, and the seasons after winter: blossom, butterflies and leaves (<a href=\"/seasons/\">seasons</a>).</li>"
-            "<li>Christmas toys that are finished, photo-real pictures and filmed clips: the tree, a campfire with a real flame, Santa on a rope, the plough, a snowball fight (<a href=\"/cozy-desktop-toys/\">toys</a>).</li><li>A fox who lives on your desktop all year, with nine coats to choose from (<a href=\"/desktop-fox-for-mac/\">meet him</a>).</li>"
+            "<li>Toys: a tree to decorate with fourteen ornaments, a campfire with a real filmed flame, Santa on a rope, the plough, snowmen to dress up, the yeti and the raccoon tree thief, a snowball fight (<a href=\"/cozy-desktop-toys/\">toys</a>).</li><li>A fox who lives on your desktop all year, with nine coats to choose from (<a href=\"/desktop-fox-for-mac/\">meet him</a>).</li>"
             "<li>12 painted scenes as wallpaper and a screen saver.</li>"
             "<li>It fades out during calls, and never asks for Screen Recording or Accessibility permission (<a href=\"/no-permissions/\">why that matters</a>).</li>"
             "<li>$9.99 once for 2 Macs, with every future update. No subscription, no account.</li></ul>",

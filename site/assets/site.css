@@ -194,6 +194,10 @@ h3 { font: 600 21px/1.2 var(--font); font-stretch: 104%; letter-spacing: -0.01em
 .film-tile h3 { margin: 0; }
 .film-tile p { margin-top: 6px; }
 .toy-more { max-width: none; margin-top: 18px; }
+.toy-new { margin-top: 18px; }
+.orn-row { display: flex; align-items: flex-end; justify-content: flex-start; gap: 12px; margin-top: 16px; min-height: 64px; flex-wrap: wrap; }
+.orn-row img { height: 52px; width: auto; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35)); }
+.orn-row.visitors img { height: 110px; }
 .work-cards { margin-top: 18px; }
 /* The fox companion (index.html #fox). The art is the app's own drawn fox, cut out of its rig renders. */
 .fox-card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px; align-items: center; padding: 28px 30px; }

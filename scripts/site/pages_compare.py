@@ -275,7 +275,7 @@ COMPARE = [
             "<h2>Where KoiArt is the better pick</h2>",
             "<ul><li>You also use a Windows PC: KoiArt runs on both.</li><li>You want to play with friends: send them gifts, or have a snowball battle online.</li><li>You need it on 5 computers: $15 covers them.</li></ul>",
             "<h2>Where SkyDrift is the better pick</h2>",
-            "<ul><li>Live weather: snow when it's snowing where you are (<a href=\"/live-weather-desktop/\">how</a>).</li><li>The seasons after winter, with painted scenes as wallpaper and a screen saver (<a href=\"/seasons/\">seasons</a>).</li><li>It fades out during calls, and can stay out of screen sharing.</li><li>A stated promise of no Screen Recording or Accessibility permission.</li><li>Every toy is a finished, photo-real picture or a filmed clip.</li></ul>",
+            "<ul><li>Live weather: snow when it's snowing where you are (<a href=\"/live-weather-desktop/\">how</a>).</li><li>The seasons after winter, with painted scenes as wallpaper and a screen saver (<a href=\"/seasons/\">seasons</a>).</li><li>It fades out during calls, and can stay out of screen sharing.</li><li>A stated promise of no Screen Recording or Accessibility permission.</li><li>A tree to decorate, snowmen to dress up, Santa on a rope, a yeti, a raccoon tree thief and a fox who lives on your desktop all year.</li></ul>",
         ],
         "faq": [
             ("How much is KoiArt?", "KoiArt's site lists $9 for 1 computer or $15 for 5, Mac or PC, paid once. SkyDrift is $9.99 once for 2 Macs."),
