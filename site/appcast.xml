@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.10</title>
+      <pubDate>Sat, 19 Dec 2026 09:42:22 GMT</pubDate>
+      <sparkle:version>35</sparkle:version>
+      <sparkle:shortVersionString>1.5.10</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.5.10</h2><ul><li>New snowmen spread out: each one you build goes where there is most room, instead of on top of the last.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.5.10.dmg" length="62019848" type="application/octet-stream" sparkle:edSignature="e0eLSesCVpQZGbU3oQF5YPjuSRswM1TBr22AS9fMb9NdBo5ZzHZNY0HQI7qOcHNdYj6DAbfZ0W41NIuHLcVbDw=="/>
+    </item>
+    <item>
       <title>Version 1.5.9</title>
       <pubDate>Sat, 19 Dec 2026 07:16:18 GMT</pubDate>
       <sparkle:version>34</sparkle:version>
