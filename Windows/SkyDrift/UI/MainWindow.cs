@@ -198,11 +198,18 @@ internal sealed class MainWindow
     /// True until the window has been shown once on this PC.
     public static bool neverShown => !UIState.GetBool(shownKey);
 
-    public void show(MainPage page = MainPage.home)
+    MainWindowView? view;
+
+    /// Opens the window; a page given goes to that page even if the window is already open (links,
+    /// the panel's buttons).
+    public void show(MainPage? page = null)
     {
+        if (window is not null && page is MainPage chosen) view?.select(chosen);
         if (window is null)
         {
-            var view = new MainWindowView(AppSettings.shared, SystemConditions.shared, page, firstLaunch: neverShown);
+            var view = new MainWindowView(AppSettings.shared, SystemConditions.shared, page ?? MainPage.home,
+                                          firstLaunch: neverShown);
+            this.view = view;
             var w = UI.MakeWindow("SkyDrift", 820, 600, resizable: true);
             w.MinWidth = 720;
             w.MinHeight = 540;

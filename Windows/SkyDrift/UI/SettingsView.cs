@@ -32,7 +32,7 @@ internal sealed class SettingsWindow
 
     void Build()
     {
-        var w = UI.MakeWindow("SkyDrift Settings", 620, 640, resizable: true);
+        var w = UI.MakeWindow("SkyDrift Settings", 760, 640, resizable: true);
         w.MinWidth = 520;
         w.MinHeight = 360;
         var pages = new FrameworkElement?[tabs.Length];
@@ -87,7 +87,7 @@ internal static class GeneralSettings
         var costRow = UI.VStack(2,
             UI.Text("What SkyDrift costs right now"),
             costText,
-            UI.Caption("CPU is a share of one core, averaged over 10 seconds."));
+            UI.Caption("CPU is a share of the whole processor, as Task Manager shows it, averaged over 10 seconds."));
 
         var loginText = UI.Caption("");
         var login = UI.ToggleRow(live, "Open at sign-in", null, () => LoginItem.isEnabled, enabled =>
