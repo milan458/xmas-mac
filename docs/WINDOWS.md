@@ -89,3 +89,19 @@ Each step ends with something to screen-record, as on the Mac.
 - Store account, or a signed direct download.
 - Licence wording: "2 Macs" and "6 Macs" become "2 computers" and "6 computers, Mac or Windows", with one key
   for both.
+
+## Testing step 2 on a PC
+
+Download the `SkyDrift-Windows-<commit>` artifact from the latest "Windows" run in GitHub Actions and unzip
+`SkyDrift.exe`. It isn't signed yet, so SmartScreen will warn: choose More info, then Run anyway.
+
+- [ ] Snow falls over the whole desktop on every monitor, over all windows, and the taskbar is still usable.
+- [ ] Clicks, typing and scrolling go through the snow to the windows below; the snow never takes focus.
+- [ ] A quick flick of the pointer parts the flakes around it.
+- [ ] The tray icon (open the ^ overflow if it's hidden) opens a menu with Snow, Light, Steady, Heavy,
+      Blizzard, Rain, the full-screen pause, "Show in screen recordings" and Quit. Each one works and is
+      remembered after quitting and reopening.
+- [ ] A full-screen game or video pauses the snow, which fades back in when you leave full screen.
+- [ ] Changing display scale, or plugging a monitor in or out, keeps the snow on every screen at the right size.
+- [ ] With Snow off, Task Manager shows SkyDrift at about 0% CPU and GPU.
+- [ ] If anything goes wrong, send `%LOCALAPPDATA%\SkyDrift\log.txt`.
