@@ -61,16 +61,22 @@ Each step ends with something to screen-record, as on the Mac.
    - 233 tests pass and 2 Metal-only checks are skipped, on Linux and on the Windows runner
      (`.github/workflows/windows.yml`).
    - Seeded randomness matches Swift bit for bit.
-2. **Snow on every monitor** (built 19 Dec 2026; waiting for testing on the owner's PC).
+2. **Snow on every monitor** (done 19 Dec 2026; tested on the owner's PC: snow worked, but nothing settled).
    - Overlay windows, the HLSL snow shader, the pointer push, and a full-screen pause.
-   - A tray menu with snow on or off, the amount, rain, and "Show in screen recordings".
-   - CI builds `SkyDrift.exe`, renders test frames, and runs it on a desktop.
-3. **Settling.**
-   - Snow piles on window tops and the taskbar, and slides off when windows move or close.
-4. **Toys and characters.**
-   - Tree, ornaments, snowmen and the wardrobe, snowballs, the fox, Santa, the yeti, the raccoon and the plough.
-5. **Panel, Settings, licence, updates.**
-   - A beta goes out to the site's Windows waitlist.
+3. **The whole app** (built 19 Dec 2026; waiting for testing on the owner's PC).
+   - Settled snow on window tops and on the taskbar (the Windows "ground"), clumps that fall when a window
+     moves, shakes or closes.
+   - Every toy and visitor: tree, lights, ornaments and the decorations toolbar, snowmen and their wardrobe,
+     snowballs, campfire, plough and leaf blower, Santa, the fox (visits and the companion), gingerbread man,
+     snowball fight, icicles, ice rink, yeti and raccoon.
+   - Cursor play, frost and bury, fog, lightning, seasons, advent, fireworks, "drift until Christmas".
+   - The panel (left-click the tray icon), Settings, the main window and its pages, the tour, the licence
+     window and licence activation (the same Dodo keys as the Mac), sound and music, Ctrl+Alt+Win shortcuts,
+     `skydrift://` links, open at sign-in, live weather, wallpapers, folder icons, the screen saver (.scr).
+   - CI renders test frames, then runs the app for 40 seconds on a Windows desktop: it fires every action,
+     opens every window, and fails on any logged error.
+4. **Beta.** Code signing or the Store, an update feed (`https://skydriftmac.app/windows/latest.json`, see
+   `Windows/SkyDrift/System/Updater.cs`), and a beta for the site's Windows waitlist.
 
 ## Distribution
 
@@ -90,18 +96,26 @@ Each step ends with something to screen-record, as on the Mac.
 - Licence wording: "2 Macs" and "6 Macs" become "2 computers" and "6 computers, Mac or Windows", with one key
   for both.
 
-## Testing step 2 on a PC
+## Testing the whole app on a PC
 
 Download the `SkyDrift-Windows-<commit>` artifact from the latest "Windows" run in GitHub Actions and unzip
-`SkyDrift.exe`. It isn't signed yet, so SmartScreen will warn: choose More info, then Run anyway.
+`SkyDrift.exe`. It isn't signed yet, so SmartScreen will warn: choose More info, then Run anyway. Quit the
+older copy first (tray icon, right-click, Quit SkyDrift).
 
-- [ ] Snow falls over the whole desktop on every monitor, over all windows, and the taskbar is still usable.
-- [ ] Clicks, typing and scrolling go through the snow to the windows below; the snow never takes focus.
-- [ ] A quick flick of the pointer parts the flakes around it.
-- [ ] The tray icon (open the ^ overflow if it's hidden) opens a menu with Snow, Light, Steady, Heavy,
-      Blizzard, Rain, the full-screen pause, "Show in screen recordings" and Quit. Each one works and is
-      remembered after quitting and reopening.
+- [ ] First launch asks for a licence key; a Mac key activates it (it counts as one of the plan's computers),
+      then the snow starts and the main window opens once.
+- [ ] Snow settles on the tops of windows and in a drift along the top of the taskbar, and builds up over a
+      few minutes. Moving, shaking or closing a window drops its snow; the plough clears the taskbar.
+- [ ] Left-click the tray icon (open the ^ overflow if it's hidden): the panel opens above it with Weather,
+      Decorate and Play. Every button works. Right-click gives a short menu.
+- [ ] Decorate: tree, lights, campfire, ornaments (drag from the toolbar onto the tree), snowman wardrobe.
+- [ ] Play: snowman, snowballs (click to pick up and throw), fox, gingerbread man, snowball fight, Santa,
+      yeti, raccoon, drive the plough, frost (scrape with the mouse, double-click to thaw) and bury (click).
+- [ ] The companion fox wanders, naps, plays with a ball; the Fox page shows what he's doing.
+- [ ] Settings: every tab opens; sound and music play; Ctrl+Alt+Win+X turns the snow on and off.
+- [ ] Clicks, typing and scrolling still go through the snow; the snow never takes focus.
 - [ ] A full-screen game or video pauses the snow, which fades back in when you leave full screen.
-- [ ] Changing display scale, or plugging a monitor in or out, keeps the snow on every screen at the right size.
+- [ ] Changing display scale, or plugging a monitor in or out, keeps the snow and the ground right.
 - [ ] With Snow off, Task Manager shows SkyDrift at about 0% CPU and GPU.
-- [ ] If anything goes wrong, send `%LOCALAPPDATA%\SkyDrift\log.txt`.
+- [ ] If anything goes wrong, send `%LOCALAPPDATA%\SkyDrift\log.txt` (Settings, General, or the panel's
+      ⋯ menu: Copy diagnostics).
