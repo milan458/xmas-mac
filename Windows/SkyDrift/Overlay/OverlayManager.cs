@@ -718,7 +718,8 @@ internal sealed class OverlayManager
         if (now - fullScreenCheckedAt > 1.5)
         {
             fullScreenCheckedAt = now;
-            var running = FullScreenAppRunning();
+            // SkyDrift's own screen saver covers the screens too: step aside for it.
+            var running = FullScreenAppRunning() || ScreenSaver.isRunning;
             if (running != fullScreenApp)
             {
                 fullScreenApp = running;

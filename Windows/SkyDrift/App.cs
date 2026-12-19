@@ -50,7 +50,7 @@ internal static unsafe class App
         // A portable update starts the new copy while the old one is still quitting.
         Updater.waitForPreviousInstance(args);
         // Started as SkyDrift.scr by Windows: the screen saver, its preview or its options.
-        if (ScreenSaverInstaller.parse(args) is { } saverMode) return 0; // SAVER: ScreenSaver.Run(saverMode) once merged
+        if (ScreenSaverInstaller.parse(args) is { } saverMode) return ScreenSaver.Run(saverMode);
 
         var mutex = Native.CreateMutexW(0, true, "Local\\app.skydriftmac.skydrift");
         if (Marshal.GetLastWin32Error() == Native.ERROR_ALREADY_EXISTS && smokeSeconds is null)

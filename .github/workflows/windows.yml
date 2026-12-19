@@ -83,6 +83,16 @@ jobs:
             [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName))
             "END ui-$($f.Name)"
           }
+          # The screen saver (/s): runs until input; no input here, so stop it after a few seconds.
+          $saver = Start-Process -FilePath publish\SkyDrift.exe -ArgumentList '/s' -PassThru
+          Start-Sleep -Seconds 8
+          [Shot]::Save("$PWD\frames\saver.png", "$PWD\frames\saver-small.jpg")
+          "saver still running: $(-not $saver.HasExited)"
+          if (-not $saver.HasExited) { Stop-Process -Id $saver.Id -Force }
+          "BEGIN saver-small.jpg"
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\frames\saver-small.jpg"))
+          "END saver-small.jpg"
+          Get-Content "$env:LOCALAPPDATA\SkyDrift\log.txt" -Tail 5
           if ($p.ExitCode -ne 0) { throw "smoke run failed" }
           if (Select-String -Path "$env:LOCALAPPDATA\SkyDrift\log.txt" -Pattern "Unhandled:|threw:|did not start" -Quiet) { throw "errors in the smoke log" }
       - uses: actions/upload-artifact@v4
