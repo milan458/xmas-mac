@@ -253,6 +253,8 @@ internal sealed class AppSettings : INotifyPropertyChanged
     public int awayMinutes { get => Get(5); set => Set(value); }
     /// No snow settles on the front window.
     public bool keepFrontWindowClear { get => Get(false); set => Set(value); }
+    /// The first-run plough has driven across once (Mac: UserDefaults "firstRunPloughDone").
+    public bool firstRunPloughDone { get => Get(false); set => Set(value); }
     /// The drift along the bottom grows a little deeper each day from 1 to 25 December, with a marker.
     public bool driftUntilChristmas { get => Get(true); set => Set(value); }
     /// The day the panel was last opened ("2026-12-17"), for the tray icon's surprise dot.

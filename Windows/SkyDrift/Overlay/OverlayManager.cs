@@ -130,7 +130,17 @@ internal sealed class OverlayManager
     readonly Gpu gpu;
     readonly WindowTracker tracker = new();
     public readonly SettledSnow settled = new();
-    readonly PointerPlay pointer;
+    readonly ToySystem toys;
+    readonly EffectsSystem effects = new();
+    readonly ExtrasSystem extras;
+    /// Each screen's own layers that hold GPU resources or per-screen state.
+    readonly Dictionary<ScreenOverlay, (EffectsLayer effects, WeatherLayers weather)> screenLayers = new();
+    nint windowBeforeEffect;
+    double lastAutoPlough = Clock.now;
+    DateTime? previewChristmasUntil;
+    DateTime? previewFireworksUntil;
+    DispatcherTimer? thunderTimer;
+    readonly Random thunderRNG = new();
     bool trackerRunning;
     readonly List<ScreenOverlay> overlays = new();
     bool screensAsleep;
@@ -145,12 +155,18 @@ internal sealed class OverlayManager
         this.settings = settings;
         this.conditions = conditions;
         this.gpu = gpu;
-        pointer = new PointerPlay(settled);
+        toys = new ToySystem(settled);
+        extras = new ExtrasSystem(settled);
         config = MakeConfig();
     }
 
-    OverlayConfig MakeConfig() =>
-        OverlayConfig.Make(settings, conditions, screensAsleep || screenLocked || fullScreenApp, DateTime.Now);
+    OverlayConfig MakeConfig()
+    {
+        var now = DateTime.Now;
+        return OverlayConfig.Make(settings, conditions, screensAsleep || screenLocked || fullScreenApp, now,
+                                  previewChristmas: (previewChristmasUntil ?? DateTime.MinValue) > now,
+                                  previewFireworks: (previewFireworksUntil ?? DateTime.MinValue) > now);
+    }
 
     public IReadOnlyList<ScreenOverlay> screens => overlays;
     public OverlayConfig currentConfig => config;
@@ -160,51 +176,260 @@ internal sealed class OverlayManager
         tracker.onSnapshot = snapshot =>
         {
             settled.update(snapshot);
+            toys.update(snapshot);
+            extras.update(snapshot);
+            WireSnapshot?.Invoke(snapshot);
         };
         settled.start();
         rebuildOverlays();
         AppActions.shared.handler = perform;
+        toys.onPloughFinished = refreshRunning;
+        toys.onBlowLeaves = (nozzle, direction) => extras.blowLeaves(nozzle, direction);
+        toys.onCatchPointer = _ => catchPointerChanged();
+        effects.onInteractiveChange = interactive =>
+        {
+            // Hand focus back to whatever the user was in once the effect is over.
+            if (interactive)
+            {
+                var front = Native.GetForegroundWindow();
+                if (!overlays.Any(o => o.hwnd == front)) windowBeforeEffect = front;
+            }
+            else
+            {
+                if (windowBeforeEffect != 0) Native.SetForegroundWindow(windowBeforeEffect);
+                windowBeforeEffect = 0;
+            }
+            for (var i = 0; i < overlays.Count; i++) overlays[i].setInteractive(interactive, takeKeys: i == 0);
+            refreshRunning();
+            App.WakeFrames();
+        };
+        effects.onDugOut = () =>
+        {
+            settled.clearAll();
+            toys.clearSnowballs();
+        };
         settings.Changed += applyConfig;
         conditions.Changed += applyConfig;
-        // Once a minute: anything that depends on the date (advent, seasons, Christmas Day, New Year).
-        minuteTimer = new DispatcherTimer(TimeSpan.FromSeconds(60), DispatcherPriority.Background, (_, _) => applyConfig(),
-                                          Dispatcher.CurrentDispatcher);
+        scheduleFirstRunPlough();
+        // Once a minute: the auto plough, and anything that depends on the date (advent, seasons,
+        // Christmas Day, New Year).
+        minuteTimer = new DispatcherTimer(TimeSpan.FromSeconds(60), DispatcherPriority.Background, (_, _) =>
+        {
+            autoPloughIfDue();
+            applyConfig();
+        }, Dispatcher.CurrentDispatcher);
         minuteTimer.Start();
+        started?.Invoke();
     }
 
-    /// Display sleep and the lock screen: nothing of ours is visible, so draw nothing.
-    public void setScreensAsleep(bool asleep) { screensAsleep = asleep; applyConfig(); }
-    public void setLocked(bool locked) { screenLocked = locked; applyConfig(); }
+    /// Integration hooks for the systems wired in elsewhere (play, companion, sound...).
+    public Action<WindowSnapshot>? WireSnapshot;
+    public Action? started;
 
-    void perform(AppAction action)
+    /// Display sleep and the lock screen: nothing of ours is visible, so draw nothing.
+    public void setScreensAsleep(bool asleep)
+    {
+        screensAsleep = asleep;
+        applyConfig();
+        if (!asleep) puffSoon();
+    }
+
+    public void setLocked(bool locked)
+    {
+        screenLocked = locked;
+        applyConfig();
+        if (!locked) puffSoon();
+    }
+
+    static void After(double seconds, Action action)
+    {
+        var timer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher.CurrentDispatcher)
+            { Interval = TimeSpan.FromSeconds(seconds) };
+        timer.Tick += (_, _) => { timer.Stop(); action(); };
+        timer.Start();
+    }
+
+    /// On the very first launch, once a little snow has settled, the plough drives across the bottom
+    /// of the screen: the first thing a new user sees the app do by itself.
+    void scheduleFirstRunPlough()
+    {
+        if (settings.firstRunPloughDone) return;
+        After(25, () =>
+        {
+            if (!settings.snowEnabled || !config.enabled) return;
+            settings.firstRunPloughDone = true;
+            toys.startPlough();
+            refreshRunning();
+        });
+    }
+
+    /// A puff of snow from the top of the screen once the overlay is back after wake or unlock.
+    void puffSoon() => After(1.2, () =>
+    {
+        if (!config.enabled || !settings.showStockings) return;
+        extras.puffFromNotch();
+    });
+
+    /// Settings > General: the plough clears the bottom every so many minutes, if there is snow to clear.
+    void autoPloughIfDue()
+    {
+        var minutes = settings.autoPloughMinutes;
+        var now = Clock.now;
+        if (minutes <= 0 || !config.enabled || toys.plough is not null || effects.effect is not null) return;
+        if (now - lastAutoPlough < minutes * 60.0 - 5) return;
+        var frame = Screens.main.frame;
+        double deepest = 0;
+        for (var i = 1; i <= 9; i++)
+            if (settled.groundHeight(frame.minX + frame.width * i / 10) is double h) deepest = Math.Max(deepest, h);
+        if (deepest <= 10) return;
+        lastAutoPlough = now;
+        toys.startPlough();
+        refreshRunning();
+    }
+
+    /// Actions the integrator routes to systems this file doesn't own (play, companion, toolbar).
+    public Func<AppAction, bool>? performElsewhere;
+
+    public void perform(AppAction action)
     {
         // Every action needs the overlay on screen.
         if (!settings.snowEnabled) settings.snowEnabled = true;
         switch (action)
         {
+            case AppAction.snowball: toys.addSnowball(); break;
+            case AppAction.snowman: toys.buildSnowman(); break;
+            case AppAction.clearSnowballs: toys.clearSnowballs(); break;
             case AppAction.clearSnow: settled.clearAll(); break;
+            case AppAction.plough:
+                toys.startPlough();
+                lastAutoPlough = Clock.now;
+                break;
+            case AppAction.bury:
+                // Pressing Bury again while buried digs straight out.
+                if (effects.effect is EffectsSystem.Effect.Bury) effects.cancel(); else effects.startBury();
+                break;
+            case AppAction.frost: effects.startFrost(); break;
+            case AppAction.previewNewYear:
+                previewFireworksUntil = DateTime.Now.AddSeconds(25);
+                applyConfig();
+                After(26, applyConfig);
+                break;
+            case AppAction.previewChristmas:
+                previewChristmasUntil = DateTime.Now.AddMinutes(10);
+                applyConfig();
+                toys.sendSantaSoon();
+                break;
+            case AppAction.previewNotchPuff: extras.puffFromNotch(); break;
+            case AppAction.yeti or AppAction.treeThief or AppAction.decorateTree:
+                // They all want the tree out.
+                if (!settings.showTree)
+                {
+                    settings.showTree = true;
+                    applyConfig();
+                }
+                if (action == AppAction.decorateTree) toys.decorateTree();
+                else performElsewhere?.Invoke(action);
+                break;
+            case AppAction.clearOrnaments: toys.clearOrnaments(); break;
+            case AppAction.undressSnowmen: toys.undressSnowmen(); break;
+            case AppAction.dressSnowmen: toys.dressSnowmenAsSettings(); break;
+            default: performElsewhere?.Invoke(action); break;
         }
+        refreshRunning();
+        App.WakeFrames();
     }
+
+    /// Which lasting actions are under way, for the panel's buttons.
+    public Action<HashSet<AppAction>>? addRunning;
+
+    public void refreshRunning()
+    {
+        var running = new HashSet<AppAction>();
+        if (toys.plough is not null) running.Add(AppAction.plough);
+        switch (effects.effect)
+        {
+            case EffectsSystem.Effect.Bury:
+                if (effects.cancelledAt is null) running.Add(AppAction.bury);
+                break;
+            case EffectsSystem.Effect.Frost f:
+                if (f.thawAt > Clock.now) running.Add(AppAction.frost);
+                break;
+        }
+        addRunning?.Invoke(running);
+        if (!AppActions.shared.running.SetEquals(running)) AppActions.shared.running = running;
+    }
+
+    /// The overlays take the pointer while it is over a snowball or the fox (or one is held).
+    public Func<bool>? otherCatchesPointer;
+
+    public void catchPointerChanged()
+    {
+        var catches = toys.catchesPointer || otherCatchesPointer?.Invoke() == true;
+        foreach (var o in overlays) o.setCatchesPointer(catches && config.enabled);
+        App.WakeFrames();
+    }
+
+    /// Hooks for systems wired in elsewhere: extra sprite layers per screen, and press/release.
+    public Func<ISpriteLayer[]>? extraToyLayers;
+    public Func<Double2, bool>? otherPress;
+    public Action? otherRelease;
 
     public void rebuildOverlays()
     {
         foreach (var o in overlays) o.Dispose();
+        foreach (var layers in screenLayers.Values) layers.effects.Dispose();
+        screenLayers.Clear();
         overlays.Clear();
         Screens.Refresh();
         var seed = (ulong)Environment.TickCount64;
         foreach (var screen in Screens.all)
         {
             var overlay = new ScreenOverlay(gpu, screen, seed++);
-            overlay.renderer.settled = settled;
-            overlay.renderer.cursorUniform = pointer.cursorUniform;
+            var renderer = overlay.renderer;
+            renderer.settled = settled;
+            renderer.toyLayers.Add(new ToyLayer(toys));
+            renderer.toyLayers.Add(extras);
+            if (extraToyLayers is not null) renderer.toyLayers.AddRange(extraToyLayers());
+            var effectsLayer = new EffectsLayer(effects);
+            var weather = new WeatherLayers(settled);
+            renderer.overLayers.Add(effectsLayer);
+            renderer.overLayers.Add(weather);
+            renderer.cursorUniform = extras.cursorUniform;
+            screenLayers[overlay] = (effectsLayer, weather);
+            overlay.onDrag = (a, b) => effectsLayer.scrape(a, b);
+            overlay.onClick = () =>
+            {
+                // A click stops the bury; during frost a click is a scrape.
+                if (effects.effect is EffectsSystem.Effect.Bury bury && Clock.now - bury.start > 1) effects.cancel();
+            };
+            overlay.onEscape = () => effects.cancel();
+            // Double-click thaws the frost; for the bury it is just a click.
+            overlay.onDoubleClick = () => effects.cancel();
+            overlay.onPress = point =>
+            {
+                if (toys.grabSnowball(point)) return true;
+                return otherPress?.Invoke(point) ?? false;
+            };
+            overlay.onRelease = () =>
+            {
+                toys.releaseSnowball();
+                otherRelease?.Invoke();
+            };
             overlays.Add(overlay);
         }
         settled.updateScreens();
+        toys.updateScreens();
+        extras.updateScreens();
+        screensChanged?.Invoke();
         Log.Write($"{(gpu.software ? "Software (WARP)" : "GPU")} drawing on {overlays.Count} screen(s): " +
                   string.Join(", ", Screens.all.Select(s => $"{s.pixels.width}x{s.pixels.height} @{s.dpiScale:0.##}" +
                                                             $" ground {s.visibleFrame.minY - s.frame.minY:0} pt up")));
         applyConfig();
     }
+
+    public Action? screensChanged;
+    /// Called at the end of applyConfig with the new config, for the systems wired in elsewhere.
+    public Action<OverlayConfig>? configApplied;
 
     public void applyConfig()
     {
@@ -216,8 +441,35 @@ internal sealed class OverlayManager
         settled.keepFrontWindowClear = settings.keepFrontWindowClear;
         settled.snowing = current.enabled;
         settled.precipitation = current.precipitation;
-        pointer.cursorPlay = current.cursorPlay;
-        pointer.snowing = current.enabled && current.precipitation == Precipitation.snow;
+        toys.showTree = current.showTree;
+        toys.treeScale = current.treeSize;
+        toys.showGift = current.showGift;
+        // Santa drops by only while it snows (owner, 17 Dec 2026); Call Santa still brings him any time.
+        var snowing = current.enabled && current.precipitation == Precipitation.snow;
+        toys.showSanta = current.showSanta && snowing;
+        toys.frequentSanta = current.christmasDay;
+        extras.showStockings = current.showStockings;
+        extras.showSeasonPictures = current.showSeasonPictures;
+        if (current.season != extras.season && current.season is Season season && season != Season.winter)
+        {
+            // Out of winter: the snow lying about melts away so the leaves or petals land on clear ground.
+            settled.meltAll(1000);
+        }
+        extras.season = current.season;
+        toys.autumn = current.season == Season.autumn;
+        extras.intensity = current.intensity;
+        extras.cursorPlay = current.cursorPlay;
+        extras.snowing = snowing;
+        extras.raining = current.enabled && current.precipitation == Precipitation.rain;
+        extras.fireworksOn = current.fireworks && current.enabled;
+        extras.advent = current.advent is string file && Advent.items.Any(i => i.file == file)
+            ? Advent.items.First(i => i.file == file) : null;
+        toys.showCampfire = current.showCampfire;
+        toys.campfireOnDock = settings.campfireOnDock;
+        toys.showLights = current.showLights;
+        toys.behindWindows = current.behindWindows;
+        toys.lightShow = settings.lightShow;
+        toys.snowmanDefaults = SnowmanWardrobe.defaultsFor(settings.snowmanHat, settings.snowmanScarf, settings.snowmanHolding);
 
         // Window positions are only needed while it snows.
         if (current.enabled != trackerRunning)
@@ -226,7 +478,11 @@ internal sealed class OverlayManager
             if (current.enabled) tracker.start(); else tracker.stop();
         }
         foreach (var o in overlays) Apply(o, current);
-        updateChristmasDrift();
+        configApplied?.Invoke(current);
+        catchPointerChanged();
+        updateThunder(current);
+        updateChristmasDrift(current);
+        App.WakeFrames();
     }
 
     void Apply(ScreenOverlay overlay, OverlayConfig c)
@@ -240,14 +496,62 @@ internal sealed class OverlayManager
         };
         overlay.ExcludeFromCapture(!c.showInScreenRecordings);
         overlay.setBehindWindows(c.behindWindows);
+        if (screenLayers.TryGetValue(overlay, out var layers))
+            layers.weather.setFog(on && c.fog, drift: !c.reduceMotion);
+        // Nothing to pick up while the snow is going away.
+        if (!on) overlay.setCatchesPointer(false);
     }
 
-    /// "Drift until Christmas": the drift's ceiling for today.
-    void updateChristmasDrift()
+    /// "Drift until Christmas": the drift's ceiling for today, and the marker counting the days.
+    void updateChristmasDrift(OverlayConfig current)
     {
-        var ceiling = settings.driftUntilChristmas ? ChristmasDrift.ceiling(DateTime.Now) : null;
+        var now = DateTime.Now;
+        var ceiling = settings.driftUntilChristmas ? ChristmasDrift.ceiling(now) : null;
         settled.groundCeiling = (float)(ceiling ?? 1);
+        var text = ceiling is null ? null : ChristmasDrift.markerText(now);
+        var height = SettledSnow.groundFullDepth * (ceiling ?? 1);
+        var shown = current.enabled && current.precipitation == Precipitation.snow ? text : null;
+        for (var i = 0; i < overlays.Count; i++)
+            if (screenLayers.TryGetValue(overlays[i], out var layers))
+                layers.weather.setDriftMarker(i == 0 ? shown : null, height, Screens.scale);
     }
+
+    /// Lightning every half minute or so while there is thunder, and its sound a moment later.
+    public Action? onThunder;
+
+    void updateThunder(OverlayConfig current)
+    {
+        var on = current.thunder && current.enabled;
+        if (!on)
+        {
+            thunderTimer?.Stop();
+            thunderTimer = null;
+            return;
+        }
+        if (thunderTimer is not null) return;
+        var now = Clock.now;
+        var rng = new SystemRandomNumberGenerator();
+        var delay = Math.Max(1, Thunder.nextStrike(now, ref rng) - now);
+        thunderTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher.CurrentDispatcher)
+            { Interval = TimeSpan.FromSeconds(delay) };
+        thunderTimer.Tick += (_, _) =>
+        {
+            thunderTimer?.Stop();
+            thunderTimer = null;
+            var latest = config;
+            if (!latest.thunder || !latest.enabled) return;
+            foreach (var o in overlays)
+                if (o.isShown && screenLayers.TryGetValue(o, out var layers)) layers.weather.flash();
+            onThunder?.Invoke();
+            App.WakeFrames();
+            updateThunder(latest);
+        };
+        thunderTimer.Start();
+    }
+
+    public ToySystem toySystem => toys;
+    public ExtrasSystem extrasSystem => extras;
+    public EffectsSystem effectsSystem => effects;
 
     /// True while anything is (or is fading) on screen.
     public bool wantsFrames => overlays.Any(o => !o.renderer.faded);
@@ -268,7 +572,6 @@ internal sealed class OverlayManager
             }
         }
         if (trackerRunning) tracker.Poll(now);
-        if (config.enabled) pointer.Step(now);
         foreach (var o in overlays)
         {
             if (o.renderer.faded)
@@ -286,7 +589,11 @@ internal sealed class OverlayManager
         minuteTimer?.Stop();
         settings.Changed -= applyConfig;
         conditions.Changed -= applyConfig;
+        thunderTimer?.Stop();
+        thunderTimer = null;
         foreach (var o in overlays) o.Dispose();
+        foreach (var layers in screenLayers.Values) layers.effects.Dispose();
+        screenLayers.Clear();
         overlays.Clear();
         if (trackerRunning) tracker.stop();
         trackerRunning = false;
