@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Windows app: tray icon, one click-through overlay per monitor, snow drawn with Direct3D 11.
+       Builds on any OS (EnableWindowsTargeting); runs on Windows 10 1903+ and 11. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>SkyDrift</RootNamespace>
+    <AssemblyName>SkyDrift</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>SkyDrift.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>SkyDrift</Product>
+    <NoWarn>$(NoWarn);CS8981;IDE1006</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Vortice.Direct3D11" Version="3.*" />
+    <PackageReference Include="Vortice.DXGI" Version="3.*" />
+    <PackageReference Include="Vortice.DirectComposition" Version="3.*" />
+    <PackageReference Include="Vortice.D3DCompiler" Version="3.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CozyKit/CozyKit.csproj" />
+    <EmbeddedResource Include="SkyDrift.ico" LogicalName="SkyDrift.ico" />
+  </ItemGroup>
+
+</Project>

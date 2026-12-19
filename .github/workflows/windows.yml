@@ -1,6 +1,7 @@
 name: Windows
 
-# The Windows port (docs/WINDOWS.md). Step 1: CozyKit in C#, with its tests, on a Windows runner.
+# The Windows port (docs/WINDOWS.md). CozyKit's C# tests, then the app: built, its snow drawn offscreen
+# (the PNGs are uploaded to look at), and a short run on the runner's desktop with a screenshot.
 on:
   push:
     paths:
@@ -20,4 +21,46 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - name: Test
-        run: dotnet test Windows/SkyDrift.slnx --logger "console;verbosity=normal"
+        run: dotnet test Windows/CozyKit.Tests/CozyKit.Tests.csproj --logger "console;verbosity=normal"
+
+  app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish
+        run: dotnet publish Windows/SkyDrift/SkyDrift.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Render test (offscreen, software renderer)
+        run: |
+          publish\SkyDrift.exe --render-test frames | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "render test failed ($LASTEXITCODE)" }
+      - name: Desktop run with screenshot
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish\SkyDrift.exe -ArgumentList '--smoke','12' -PassThru
+          Start-Sleep -Seconds 7
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $op = [System.Drawing.CopyPixelOperation]::SourceCopy -bor [System.Drawing.CopyPixelOperation]::CaptureBlt
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size, $op)
+          $bmp.Save("frames\desktop.png")
+          $p.WaitForExit(30000) | Out-Null
+          "exit code: $($p.ExitCode)"
+          Get-Content "$env:LOCALAPPDATA\SkyDrift\log.txt"
+          if ($p.ExitCode -ne 0) { throw "smoke run failed" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: SkyDrift-Windows-frames-${{ github.sha }}
+          path: frames
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkyDrift-Windows-${{ github.sha }}
+          path: publish/SkyDrift.exe
+          retention-days: 14

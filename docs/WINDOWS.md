@@ -61,9 +61,10 @@ Each step ends with something to screen-record, as on the Mac.
    - 233 tests pass and 2 Metal-only checks are skipped, on Linux and on the Windows runner
      (`.github/workflows/windows.yml`).
    - Seeded randomness matches Swift bit for bit.
-2. **Snow on every monitor.**
-   - The overlay, the HLSL snow shader and a tray icon with an on/off switch.
-   - Needs Windows to test.
+2. **Snow on every monitor** (built 19 Dec 2026; waiting for testing on the owner's PC).
+   - Overlay windows, the HLSL snow shader, the pointer push, and a full-screen pause.
+   - A tray menu with snow on or off, the amount, rain, and "Show in screen recordings".
+   - CI builds `SkyDrift.exe`, renders test frames, and runs it on a desktop.
 3. **Settling.**
    - Snow piles on window tops and the taskbar, and slides off when windows move or close.
 4. **Toys and characters.**

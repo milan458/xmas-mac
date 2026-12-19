@@ -4,6 +4,10 @@ The plan is `docs/WINDOWS.md`. This folder holds the Windows code:
 
 - `CozyKit/` is the C# twin of `Sources/CozyKit`. It holds the same logic and no Windows API, so it can be tested anywhere.
 - `CozyKit.Tests/` is the twin of `Tests/CozyKitTests`.
+- `SkyDrift/` is the Windows app: the tray icon, a click-through overlay on each monitor, and the snow
+  drawn with Direct3D 11. It builds on any OS and runs on Windows 10 (version 1903 or later) and Windows 11.
+  `SkyDrift.exe --render-test <folder>` draws snow frames offscreen and saves them as PNGs, and CI uploads
+  them.
 
 Build and test with the .NET 10 SDK, on any OS:
 
