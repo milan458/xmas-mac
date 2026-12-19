@@ -19,7 +19,7 @@ public static class XCT
     }
 
     /// A list against an array literal, as Swift's `XCTAssertEqual(list, [1, 2])`.
-    public static void XCTAssertEqual(System.Collections.IEnumerable actual, System.Collections.IEnumerable expected, string message = "")
+    public static void XCTAssertEqual(System.Collections.IEnumerable? actual, System.Collections.IEnumerable? expected, string message = "")
     {
         if (!same(actual, expected))
             Assert.Fail($"XCTAssertEqual failed: ({show(actual)}) is not equal to ({show(expected)}). {message}");

@@ -45,6 +45,7 @@ The goal is a translation that can be read side by side with the Swift, not idio
     and `sum()`.
   - `SIMD2(a, b)` is `new Double2(a, b)`.
   - `SIMD2<Float>(v)` is `v.toFloat()`.
+- **Pi.** `Double.pi` is `Math.PI`, but Swift's `Float.pi` is one bit below `MathF.PI`: use `SwiftMath.floatPi`.
 - **Rects.** `CGRect` is `Rect` (`Foundation/Rect.cs`), with the same members.
 - **Randomness.**
   - Use `SwiftRandom` (`Foundation/Random.cs`). It reproduces Swift's algorithms bit for bit, so a seed gives the same

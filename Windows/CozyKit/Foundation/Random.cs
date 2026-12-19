@@ -236,6 +236,9 @@ public static class SwiftMath
     /// `min(max(v, lo), hi)`.
     public static double clamp(double v, double lo, double hi) => Math.Min(Math.Max(v, lo), hi);
     public static float clamp(float v, float lo, float hi) => Math.Min(Math.Max(v, lo), hi);
+    /// Swift's `Float.pi`, which is rounded toward zero: one bit below `MathF.PI`. Use it wherever the Swift
+    /// says `Float.pi` (or `.pi` in Float context), or seeded draws and angles drift from the Mac.
+    public static readonly float floatPi = BitConverter.Int32BitsToSingle(0x40490FDA);
     /// Swift's `Int(x)` on a double: truncates toward zero.
     public static int toInt(this double v) => (int)v;
 }

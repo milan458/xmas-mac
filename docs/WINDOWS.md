@@ -56,10 +56,11 @@ fox and menu, built natively. The code lives in `Windows/` and the translation r
 
 Each step ends with something to screen-record, as on the Mac.
 
-1. **CozyKit in C#** (in progress).
-   - All the logic and its tests, translated, with the tests passing on a Windows runner
+1. **CozyKit in C#** (done 19 Dec 2026).
+   - All 40 files and their tests are translated.
+   - 233 tests pass and 2 Metal-only checks are skipped, on Linux and on the Windows runner
      (`.github/workflows/windows.yml`).
-   - Needs no Windows PC.
+   - Seeded randomness matches Swift bit for bit.
 2. **Snow on every monitor.**
    - The overlay, the HLSL snow shader and a tray icon with an on/off switch.
    - Needs Windows to test.
