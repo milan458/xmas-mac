@@ -158,6 +158,7 @@ internal static unsafe class App
                 catch (Exception e) { Log.Write($"Smoke action {action} threw: {e}"); }
             }, Dispatcher.CurrentDispatcher);
             actionTimer.Start();
+            SmokeUI.start();
             var stop = new DispatcherTimer(TimeSpan.FromSeconds(limit), DispatcherPriority.Normal, (_, _) =>
             {
                 Log.Write($"Smoke run done: {frameCount} frames in {limit:0.0} s, {unhandledCount} unhandled errors; {overlays?.Describe()}");
