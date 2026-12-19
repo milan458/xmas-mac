@@ -607,6 +607,20 @@ Open the decorations toolbar (Ornaments in the menu bar) and pick its Snowmen pa
 - [ ] The fox only goes for snowmen with a scarf on, and the scarf comes back when he drops it.
 - [ ] The Tree page is as before, with the ornaments, the tree's size and the visitors.
 
+## 12y. The menu in three tabs (after 1.5.8)
+
+Click the snowflake in the menu bar:
+- [ ] Snow switch at the top (and the Christmas countdown), then Weather, Decorate and Play tabs. The panel is
+      much shorter than before; it opens on the tab you used last.
+- [ ] Weather: Snow / Rain / Live / Seasons, the snowfall slider, fog, thunder, presets, pile on windows, snow
+      behind windows, the wallpaper and the focus timer. "Show in screen recordings" is in Settings > General.
+- [ ] Decorate: Tree, Gift, Lights, Show, Campfire, Stockings, Surprise, Rink, Sleigh, Ornaments (opens the
+      toolbar), Sound, Music. Each lights up while it is on.
+- [ ] Play: Snowman, Snowball, Fight, Fox, Santa, Yeti, Raccoon, Ginger, Plough (Leaves in autumn), Drive, Bury,
+      Frost, and Clear snowballs under them. Each lights up while it runs.
+- [ ] Footer: Settings…, Open SkyDrift, the ⋯ menu (Gift SkyDrift, Check for Updates, Copy Diagnostics) and Quit.
+- [ ] Snow off: the tiles dim and do nothing. The Home page in the main window shows the same tabs.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

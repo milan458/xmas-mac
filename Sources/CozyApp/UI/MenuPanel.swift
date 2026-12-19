@@ -37,6 +37,31 @@ struct MenuPanel: View {
         }
     }
 
+    /// The panel's three tabs (mock B, 19 Dec 2026): the weather and the desktop, the decorations
+    /// that stay out, and the toys and visitors to play with.
+    enum Tab: String, CaseIterable {
+        case weather, decorate, play
+
+        var title: String {
+            switch self {
+            case .weather: return "Weather"
+            case .decorate: return "Decorate"
+            case .play: return "Play"
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .weather: return "cloud.snow"
+            case .decorate: return "tree"
+            case .play: return "circle.circle"
+            }
+        }
+    }
+
+    @AppStorage("menu.tab") private var tab: Tab = .weather
+    private let tileColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
+
     private var panel: some View {
         VStack(alignment: .leading, spacing: 14) {
             if case .trial(let endsAt) = licence.state {
@@ -57,6 +82,57 @@ struct MenuPanel: View {
                     .padding(.top, -8)
             }
 
+            tabBar
+
+            switch tab {
+            case .weather: weatherTab
+            case .decorate: decorateTab
+            case .play: playTab
+            }
+
+            if let note = conditionsNote {
+                Label(note, systemImage: "leaf")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            if !embedded {
+                Divider()
+                footer
+            }
+        }
+        .modifier(PanelChrome(embedded: embedded))
+        .onAppear { if !embedded { SurpriseWatcher.shared.seen() } }
+    }
+
+    private var tabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(Tab.allCases, id: \.self) { item in
+                Button {
+                    tab = item
+                } label: {
+                    Label(item.title, systemImage: item.systemImage)
+                        .font(.callout.weight(.medium))
+                        .labelStyle(.titleAndIcon)
+                        .frame(maxWidth: .infinity, minHeight: 26)
+                        .foregroundStyle(tab == item ? Color.accentColor : Color.primary.opacity(0.8))
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(tab == item ? Color(nsColor: .controlBackgroundColor) : Color.clear)
+                                .shadow(color: .black.opacity(tab == item ? 0.15 : 0), radius: 1, y: 0.5)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(tab == item ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.07)))
+    }
+
+    private var weatherTab: some View {
+        VStack(alignment: .leading, spacing: 14) {
             Picker("Weather", selection: $settings.weather) {
                 ForEach(AppSettings.Weather.allCases) { weather in
                     Text(weather.title).tag(weather)
@@ -145,8 +221,6 @@ struct MenuPanel: View {
             }
             .disabled(!settings.snowEnabled)
 
-            Divider()
-
             Toggle(isOn: Binding(get: { settings.pileOnWindows && !settings.behindWindows },
                                  set: { settings.pileOnWindows = $0 })) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -166,142 +240,127 @@ struct MenuPanel: View {
             }
             .toggleStyle(.switch)
 
-            Toggle(isOn: $settings.showInScreenRecordings) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Show in screen recordings")
-                    Text("Turn off to keep snow out of screenshots and screen sharing.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .toggleStyle(.switch)
-
             wallpaperMenu
 
             Divider()
 
             FocusRow(settings: settings, scheduler: scheduler)
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Decorations")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 8) {
-                    ToyToggle(title: "Tree", systemImage: "tree", isOn: $settings.showTree)
-                    ToyToggle(title: "Gift", systemImage: "gift", isOn: $settings.showGift)
-                    ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
-                    ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
-                        .help("Lights along the top of the front window. \(Shortcut.lights.label)")
-                    ToyToggle(title: "Santa", systemImage: "moon.stars", isOn: $settings.showSanta)
-                }
-                HStack(spacing: 8) {
-                    ToyToggle(title: "Stockings", systemImage: "sparkles", isOn: $settings.showStockings)
-                        .help("Stockings hang from a snowy notch (or the middle of the menu bar).")
-                    ToyToggle(title: "Surprise", systemImage: "calendar", isOn: $settings.showAdvent)
-                        .help("A new little picture every day from 1 to 24 December.")
-                    ToyToggle(title: "Sound", systemImage: "speaker.wave.2", isOn: $settings.soundEnabled)
-                        .help("Quiet wind, fire crackle and sleigh bells. Volume is in Settings.")
-                    ActionButton(title: "Ornaments", systemImage: "star",
-                                 isOn: actions.running.contains(.decorations)) { performClosingPanel(.decorations) }
-                        .help("The decorations toolbar: drag ornaments onto the tree or anywhere, hats, scarves and more onto the snowmen, and set the tree's size.")
-                    ActionButton(title: "Call Santa", systemImage: "bell",
-                                 isOn: actions.running.contains(.callSanta)) { AppActions.shared.perform(.callSanta) }
-                        .help("Santa climbs down a rope from the menu bar and leaves a present. With Santa on, he drops by now and then too. \(Shortcut.santa.label)")
-                }
-                HStack(spacing: 8) {
-                    ActionButton(title: "Snowball", systemImage: "circle") { AppActions.shared.perform(.snowball) }
-                        .help("Drops a snowball on the front window. Push it, or drag it: along the drift it grows, and dropped on a bigger ball it stays on top. Three make a snowman.")
-                    ActionButton(title: "Snowman", systemImage: "figure.stand") { AppActions.shared.perform(.snowman) }
-                        .help("Builds a snowman on the ground. Three snowballs dragged onto each other make one too. \(Shortcut.snowman.label)")
-                    ActionButton(title: "Clear", systemImage: "xmark.circle") { AppActions.shared.perform(.clearSnowballs) }
-                        .help("Removes snowballs and snowmen.")
-                    ActionButton(title: "Fox", systemImage: "hare",
-                                 isOn: actions.running.contains(.sendFox)) { AppActions.shared.perform(.sendFox) }
-                        .help("The fox sneaks up for a snowman's scarf. Hit him with a snowball (Control + flick) and he drops it. \(Shortcut.fox.label)")
-                    ToyToggle(title: "Music", systemImage: "music.quarternote.3", isOn: $settings.musicEnabled)
-                        .help("Christmas carols on a music box. Volume is in Settings. \(Shortcut.music.label)")
-                }
-                HStack(spacing: 8) {
-                    ActionButton(title: nonWinterSeason == .autumn ? "Leaf Blower" : "Plough",
-                                 systemImage: nonWinterSeason == .autumn ? "wind" : "truck.box",
-                                 isOn: actions.running.contains(.plough)) { AppActions.shared.perform(.plough) }
-                        .help(nonWinterSeason == .autumn
-                              ? "A gardener blows the fallen leaves off the bottom of the screen. \(Shortcut.plough.label)"
-                              : "Clears the snow along the bottom of the screen. \(Shortcut.plough.label)")
-                    ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward",
-                                 isOn: actions.running.contains(.bury)) { performClosingPanel(.bury) }
-                        .help(actions.running.contains(.bury) ? "Dig out now." : "Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
-                    ActionButton(title: "Frost", systemImage: "snowflake.circle",
-                                 isOn: actions.running.contains(.frost)) { performClosingPanel(.frost) }
-                        .help(actions.running.contains(.frost) ? "Thaw now." : "Frost covers the screen. Drag to scrape it off; it thaws by itself.")
-                }
-                HStack(spacing: 8) {
-                    ActionButton(title: "Drive", systemImage: "steeringwheel",
-                                 isOn: actions.running.contains(.drivePlough)) { AppActions.shared.perform(.drivePlough) }
-                        .help(actions.running.contains(.drivePlough) ? "Park the plough."
-                              : "The plough follows the pointer along the window top or ground under it, clearing the snow. \(Shortcut.drive.label)")
-                    ActionButton(title: "Ginger", systemImage: "figure.run",
-                                 isOn: actions.running.contains(.gingerbread)) { AppActions.shared.perform(.gingerbread) }
-                        .help("A gingerbread man runs along the snow. Touch him with the pointer three times to catch him. \(Shortcut.gingerbread.label)")
-                    ActionButton(title: "Fight", systemImage: "circle.circle",
-                                 isOn: actions.running.contains(.snowballFight)) { AppActions.shared.perform(.snowballFight) }
-                        .help("Two snowmen have a snowball fight. Join in: hold Control and flick the pointer. \(Shortcut.fight.label)")
-                    ToyToggle(title: "Show", systemImage: "music.note", isOn: $settings.lightShow)
-                        .help("The window lights dance: chases and pulses on a beat.")
-                    ToyToggle(title: "Rink", systemImage: "figure.skating", isOn: $settings.iceRink)
-                        .help("Spotify and Music freeze over, with skaters to push.")
-                }
-            }
-            .disabled(!settings.snowEnabled)
-
-            if let note = conditionsNote {
-                Label(note, systemImage: "leaf")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack {
-                if !embedded {
-                    Button("Open SkyDrift") { MainWindow.shared.show() }
-                    Spacer()
-                }
-                Button {
-                    NSWorkspace.shared.open(LicenceEntryView.giftURL)
-                } label: {
-                    Label("Gift SkyDrift to a friend", systemImage: "gift")
-                }
-            }
-            .buttonStyle(.link)
-            .font(.caption)
-
-            if !embedded {
-                Divider()
-
-                HStack {
-                    SettingsLink {
-                        Text("Settings…")
-                    }
-                    .keyboardShortcut(",")
-                    Button("Copy Diagnostics") { Diagnostics.copyToPasteboard() }
-                        .help("Copies screen, Dock and window-position details (no window titles or contents) for bug reports.")
-                    Spacer()
-                    if Updater.shared.isAvailable {
-                        Button {
-                            Updater.shared.checkForUpdates()
-                        } label: {
-                            Image(systemName: "arrow.down.circle")
-                        }
-                        .help("Check for Updates…")
-                    }
-                    Button("Quit") { NSApp.terminate(nil) }
-                        .keyboardShortcut("q")
-                }
-            }
         }
-        .modifier(PanelChrome(embedded: embedded))
-        .onAppear { if !embedded { SurpriseWatcher.shared.seen() } }
+    }
+
+    private var decorateTab: some View {
+        LazyVGrid(columns: tileColumns, spacing: 8) {
+            ToyToggle(title: "Tree", systemImage: "tree", isOn: $settings.showTree)
+                .help("A Christmas tree on the front window. Pick it up to put it anywhere.")
+            ToyToggle(title: "Gift", systemImage: "gift", isOn: $settings.showGift)
+            ToyToggle(title: "Lights", systemImage: "lightbulb", isOn: $settings.showLights)
+                .help("Lights along the top of the front window. \(Shortcut.lights.label)")
+            ToyToggle(title: "Show", systemImage: "music.note", isOn: $settings.lightShow)
+                .help("The window lights dance: chases and pulses on a beat.")
+            ToyToggle(title: "Campfire", systemImage: "flame", isOn: $settings.showCampfire)
+            ToyToggle(title: "Stockings", systemImage: "sparkles", isOn: $settings.showStockings)
+                .help("Stockings hang from a snowy notch (or the middle of the menu bar).")
+            ToyToggle(title: "Surprise", systemImage: "calendar", isOn: $settings.showAdvent)
+                .help("A new little picture every day from 1 to 24 December.")
+            ToyToggle(title: "Rink", systemImage: "figure.skating", isOn: $settings.iceRink)
+                .help("Spotify and Music freeze over, with skaters to push.")
+            ToyToggle(title: "Sleigh", systemImage: "moon.stars", isOn: $settings.showSanta)
+                .help("Santa's sleigh flies across now and then and drops a present.")
+            ActionButton(title: "Ornaments", systemImage: "star",
+                         isOn: actions.running.contains(.decorations)) { performClosingPanel(.decorations) }
+                .help("The decorations toolbar: drag ornaments onto the tree or anywhere, hats, scarves and more onto the snowmen, and set the tree's size.")
+            ToyToggle(title: "Sound", systemImage: "speaker.wave.2", isOn: $settings.soundEnabled)
+                .help("Quiet wind, fire crackle and sleigh bells. Volume is in Settings.")
+            ToyToggle(title: "Music", systemImage: "music.quarternote.3", isOn: $settings.musicEnabled)
+                .help("Christmas carols on a music box. Volume is in Settings. \(Shortcut.music.label)")
+        }
+        .disabled(!settings.snowEnabled)
+    }
+
+    private var playTab: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: tileColumns, spacing: 8) {
+                ActionButton(title: "Snowman", systemImage: "figure.stand") { AppActions.shared.perform(.snowman) }
+                    .help("Builds a snowman on the ground. Three snowballs dragged onto each other make one too. \(Shortcut.snowman.label)")
+                ActionButton(title: "Snowball", systemImage: "circle") { AppActions.shared.perform(.snowball) }
+                    .help("Drops a snowball on the front window. Push it, or drag it: along the drift it grows, and dropped on a bigger ball it stays on top. Three make a snowman.")
+                ActionButton(title: "Fight", systemImage: "circle.circle",
+                             isOn: actions.running.contains(.snowballFight)) { AppActions.shared.perform(.snowballFight) }
+                    .help("Two snowmen have a snowball fight. Join in: hold Control and flick the pointer. \(Shortcut.fight.label)")
+                ActionButton(title: "Fox", systemImage: "hare",
+                             isOn: actions.running.contains(.sendFox)) { AppActions.shared.perform(.sendFox) }
+                    .help("The fox sneaks up for a snowman's scarf. Hit him with a snowball (Control + flick) and he drops it. \(Shortcut.fox.label)")
+                ActionButton(title: "Santa", systemImage: "bell",
+                             isOn: actions.running.contains(.callSanta)) { AppActions.shared.perform(.callSanta) }
+                    .help("Santa climbs down a rope from the menu bar and leaves a present. \(Shortcut.santa.label)")
+                ActionButton(title: "Yeti", systemImage: "figure.walk",
+                             isOn: actions.running.contains(.yeti)) { AppActions.shared.perform(.yeti) }
+                    .help("Breaks the snowmen, chops the tree down and runs off with the ornaments and presents.")
+                ActionButton(title: "Raccoon", systemImage: "hand.raised",
+                             isOn: actions.running.contains(.treeThief)) { AppActions.shared.perform(.treeThief) }
+                    .help("Makes off with the tree until two snowmen see him off.")
+                ActionButton(title: "Ginger", systemImage: "figure.run",
+                             isOn: actions.running.contains(.gingerbread)) { AppActions.shared.perform(.gingerbread) }
+                    .help("A gingerbread man runs along the snow. Touch him with the pointer three times to catch him. \(Shortcut.gingerbread.label)")
+                ActionButton(title: nonWinterSeason == .autumn ? "Leaves" : "Plough",
+                             systemImage: nonWinterSeason == .autumn ? "wind" : "truck.box",
+                             isOn: actions.running.contains(.plough)) { AppActions.shared.perform(.plough) }
+                    .help(nonWinterSeason == .autumn
+                          ? "A gardener blows the fallen leaves off the bottom of the screen. \(Shortcut.plough.label)"
+                          : "Clears the snow along the bottom of the screen. \(Shortcut.plough.label)")
+                ActionButton(title: "Drive", systemImage: "steeringwheel",
+                             isOn: actions.running.contains(.drivePlough)) { AppActions.shared.perform(.drivePlough) }
+                    .help(actions.running.contains(.drivePlough) ? "Park the plough."
+                          : "The plough follows the pointer along the window top or ground under it, clearing the snow. \(Shortcut.drive.label)")
+                ActionButton(title: "Bury", systemImage: "square.stack.3d.down.forward",
+                             isOn: actions.running.contains(.bury)) { performClosingPanel(.bury) }
+                    .help(actions.running.contains(.bury) ? "Dig out now." : "Snow buries the screen, then a plough digs you out. Click or press Esc to stop.")
+                ActionButton(title: "Frost", systemImage: "snowflake.circle",
+                             isOn: actions.running.contains(.frost)) { performClosingPanel(.frost) }
+                    .help(actions.running.contains(.frost) ? "Thaw now." : "Frost covers the screen. Drag to scrape it off; it thaws by itself.")
+            }
+            HStack {
+                Button {
+                    AppActions.shared.perform(.clearSnowballs)
+                } label: {
+                    Label("Clear snowballs", systemImage: "xmark.circle")
+                }
+                .buttonStyle(.link)
+                .help("Removes snowballs and snowmen.")
+                Spacer()
+                Text("Control + flick throws")
+                    .foregroundStyle(.secondary)
+            }
+            .font(.caption)
+        }
+        .disabled(!settings.snowEnabled)
+    }
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            SettingsLink {
+                Text("Settings…")
+            }
+            .keyboardShortcut(",")
+            Button("Open SkyDrift") { MainWindow.shared.show() }
+            Spacer()
+            Menu {
+                Button("Gift SkyDrift to a friend…") { NSWorkspace.shared.open(LicenceEntryView.giftURL) }
+                if Updater.shared.isAvailable {
+                    Button("Check for Updates…") { Updater.shared.checkForUpdates() }
+                }
+                Button("Copy Diagnostics") { Diagnostics.copyToPasteboard() }
+                    .help("Copies screen, Dock and window-position details (no window titles or contents) for bug reports.")
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Gift SkyDrift, check for updates, copy diagnostics")
+            Button("Quit") { NSApp.terminate(nil) }
+                .keyboardShortcut("q")
+        }
     }
 
     /// Bury and frost take over the screen and stop at a click, so the panel gets out of the way
