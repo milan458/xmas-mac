@@ -20,6 +20,7 @@ internal static unsafe class App
     static DispatcherTimer? rebuildTimer;
     static double? smokeSeconds;
     static int frameCount;
+    static int unhandledCount;
 
     /// Things that start with the app (services, UI); each runs once the overlays are up.
     public static readonly List<Action> onLaunch = new();
@@ -64,6 +65,7 @@ internal static unsafe class App
         wpf.DispatcherUnhandledException += (_, e) =>
         {
             Log.Write($"Unhandled: {e.Exception}");
+            unhandledCount++;
             e.Handled = true;
         };
         var exitCode = 0;
@@ -127,9 +129,29 @@ internal static unsafe class App
         frames.Start();
         if (smokeSeconds is double limit)
         {
+            // Exercise every action once, a second and a half apart, so CI's log shows any that throw.
+            var actions = new Queue<AppAction>(new[]
+            {
+                AppAction.snowman, AppAction.snowball, AppAction.plough, AppAction.sendFox, AppAction.gingerbread,
+                AppAction.snowballFight, AppAction.callSanta, AppAction.yeti, AppAction.decorateTree,
+                AppAction.treeThief, AppAction.previewIcicles, AppAction.previewNotchPuff, AppAction.foxBall,
+                AppAction.frost, AppAction.frost, AppAction.bury, AppAction.bury, AppAction.drivePlough,
+                AppAction.drivePlough, AppAction.previewChristmas,
+            });
+            AppSettings.shared.showCampfire = true;
+            AppSettings.shared.showLights = true;
+            AppSettings.shared.foxCompanion = true;
+            var actionTimer = new DispatcherTimer(TimeSpan.FromSeconds(1.5), DispatcherPriority.Normal, (sender, _) =>
+            {
+                if (actions.Count == 0) { ((DispatcherTimer)sender!).Stop(); return; }
+                var action = actions.Dequeue();
+                try { AppActions.shared.perform(action); Log.Write($"Smoke action {action}: ok"); }
+                catch (Exception e) { Log.Write($"Smoke action {action} threw: {e}"); }
+            }, Dispatcher.CurrentDispatcher);
+            actionTimer.Start();
             var stop = new DispatcherTimer(TimeSpan.FromSeconds(limit), DispatcherPriority.Normal, (_, _) =>
             {
-                Log.Write($"Smoke run done: {frameCount} frames in {limit:0.0} s; {overlays?.Describe()}");
+                Log.Write($"Smoke run done: {frameCount} frames in {limit:0.0} s, {unhandledCount} unhandled errors; {overlays?.Describe()}");
                 Quit();
             }, Dispatcher.CurrentDispatcher);
             stop.Start();
