@@ -419,6 +419,35 @@ public enum SnowmanAppear {
     }
 }
 
+/// Where on the main screen a new snowman goes, as a fraction of its width: as far as it can be from the
+/// snowmen (and balls) already there, so a second or third one never lands on the first.
+public enum SnowmanSpot {
+    /// The spot used when the ground is clear.
+    public static let preferred = 0.36
+    /// Never closer to a screen edge than this.
+    public static let edge = 0.12
+
+    /// `taken` are the fractions across the screen already occupied. Among spots from `edge` to
+    /// `1 - edge`, picks the one with the widest gap to its nearest neighbour, leaning a little toward
+    /// `preferred`; then nudges it by up to 1% so repeat builds don't look stamped.
+    public static func fraction<G: RandomNumberGenerator>(avoiding taken: [Double], using rng: inout G) -> Double {
+        guard !taken.isEmpty else { return preferred }
+        var best = preferred
+        var bestScore = -Double.infinity
+        var candidate = edge
+        while candidate <= 1 - edge + 1e-9 {
+            let gap = taken.map { abs($0 - candidate) }.min() ?? 1
+            let score = gap - 0.05 * abs(candidate - preferred)
+            if score > bestScore {
+                bestScore = score
+                best = candidate
+            }
+            candidate += 0.02
+        }
+        return min(1 - edge, max(edge, best + Double.random(in: -0.01...0.01, using: &rng)))
+    }
+}
+
 public enum SnowmanScarf: String, CaseIterable {
     case red, green, blue, gold, purple, none
 

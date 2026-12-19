@@ -515,6 +515,39 @@ public static class SnowmanAppear
     }
 }
 
+/// Where on the main screen a new snowman goes, as a fraction of its width: as far as it can be from the
+/// snowmen (and balls) already there, so a second or third one never lands on the first.
+public static class SnowmanSpot
+{
+    /// The spot used when the ground is clear.
+    public const double preferred = 0.36;
+    /// Never closer to a screen edge than this.
+    public const double edge = 0.12;
+
+    /// `taken` are the fractions across the screen already occupied. Among spots from `edge` to
+    /// `1 - edge`, picks the one with the widest gap to its nearest neighbour, leaning a little toward
+    /// `preferred`; then nudges it by up to 1% so repeat builds don't look stamped.
+    public static double fraction<G>(IReadOnlyList<double> avoiding, ref G rng) where G : struct, IRandomNumberGenerator
+    {
+        if (avoiding.Count == 0) return preferred;
+        var best = preferred;
+        var bestScore = double.NegativeInfinity;
+        var candidate = edge;
+        while (candidate <= 1 - edge + 1e-9)
+        {
+            var gap = avoiding.Select(t => Math.Abs(t - candidate)).DefaultIfEmpty(1).Min();
+            var score = gap - 0.05 * Math.Abs(candidate - preferred);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = candidate;
+            }
+            candidate += 0.02;
+        }
+        return Math.Min(1 - edge, Math.Max(edge, best + SwiftRandom.random(R.closed(-0.01, 0.01), ref rng)));
+    }
+}
+
 public enum SnowmanScarf
 {
     red, green, blue, gold, purple, none,

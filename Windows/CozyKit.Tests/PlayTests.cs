@@ -176,6 +176,24 @@ public class PlayTests
         XCTAssertNil(SnowmanScarf.none.file);
         XCTAssertNil(SnowmanHolding.nothing.file);
     }
+
+    [Fact]
+    public void testNewSnowmenSpreadOut()
+    {
+        var rng = new SplitMix64(3);
+        XCTAssertEqual(SnowmanSpot.fraction(new List<double>(), ref rng), SnowmanSpot.preferred);
+        var taken = new List<double>();
+        for (int n = 0; n < 4; n++)
+        {
+            var spot = SnowmanSpot.fraction(taken, ref rng);
+            XCTAssertGreaterThanOrEqual(spot, SnowmanSpot.edge);
+            XCTAssertLessThanOrEqual(spot, 1 - SnowmanSpot.edge);
+            foreach (var other in taken) XCTAssertGreaterThan(Math.Abs(spot - other), 0.15);
+            taken.Add(spot);
+        }
+        // The second goes well away from the first, not next to it.
+        XCTAssertGreaterThan(Math.Abs(taken[1] - taken[0]), 0.4);
+    }
 }
 
 public class RopeVisitTests

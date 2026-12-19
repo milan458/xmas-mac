@@ -644,3 +644,8 @@ SIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=… scripts/release
 - [ ] Build a snowman near the campfire: over a couple of minutes the head melts away, then the middle
       drops onto the bottom ball and melts, then the bottom. A snowman far from the fire stays as it is.
 - [ ] Carry a ball over the fire: it does not melt while you hold it.
+
+## 12z. Snowmen spread out (after 1.5.9)
+
+- [ ] Play > Snowman three or four times: each new snowman stands well away from the others, not on the same
+      spot. The first one on a clear screen still goes about a third of the way across.

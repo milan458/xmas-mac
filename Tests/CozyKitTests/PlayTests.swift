@@ -135,6 +135,21 @@ final class PlayTests: XCTestCase {
         XCTAssertNil(SnowmanScarf.none.file)
         XCTAssertNil(SnowmanHolding.nothing.file)
     }
+
+    func testNewSnowmenSpreadOut() {
+        var rng = SplitMix64(seed: 3)
+        XCTAssertEqual(SnowmanSpot.fraction(avoiding: [], using: &rng), SnowmanSpot.preferred)
+        var taken: [Double] = []
+        for _ in 0..<4 {
+            let spot = SnowmanSpot.fraction(avoiding: taken, using: &rng)
+            XCTAssertGreaterThanOrEqual(spot, SnowmanSpot.edge)
+            XCTAssertLessThanOrEqual(spot, 1 - SnowmanSpot.edge)
+            for other in taken { XCTAssertGreaterThan(abs(spot - other), 0.15) }
+            taken.append(spot)
+        }
+        // The second goes well away from the first, not next to it.
+        XCTAssertGreaterThan(abs(taken[1] - taken[0]), 0.4)
+    }
 }
 
 final class RopeVisitTests: XCTestCase {

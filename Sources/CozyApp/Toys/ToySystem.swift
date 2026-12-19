@@ -574,9 +574,15 @@ final class ToySystem {
     }
 
     /// Three balls dropped in a stack on the ground: a snowman, `fraction` of the way across the main screen.
-    func buildSnowman(atFraction fraction: Double = 0.36) {
+    /// With no fraction it goes where there is most room, away from the snowmen and balls already there.
+    func buildSnowman(atFraction fraction: Double? = nil) {
         guard let screen = screens.first else { return }
-        let x = Double(screen.minX) + Double(screen.width) * fraction
+        let width = Double(screen.width), minX = Double(screen.minX)
+        let taken = snowballs.balls.compactMap { ball -> Double? in
+            let f = (ball.position.x - minX) / width
+            return (0...1).contains(f) && ball.support != .held ? f : nil
+        }
+        let x = minX + width * (fraction ?? SnowmanSpot.fraction(avoiding: taken, using: &rng))
         let ground = Double(screen.minY) + (settled.groundHeight(atGlobalX: x) ?? 0)
         for (radius, lift) in [(34.0, 60.0), (25.0, 170.0), (17.0, 270.0)] {
             snowballs.add(at: SIMD2(x + Double.random(in: -2...2, using: &rng), ground + lift), radius: radius,
