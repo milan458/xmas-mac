@@ -3,13 +3,13 @@ using CozyKit;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.Mathematics;
-using Double2 = CozyKit.Double2;
 
 namespace SkyDrift;
 
-/// `SkyDrift.exe --render-test <folder>` draws the snow offscreen and saves PNG frames, so CI (with no
-/// monitor or GPU, using WARP) and anyone else can see the shader's output without a desktop. Each
-/// frame is composited over a dark sky so the white flakes show. Returns 1 if nothing was drawn.
+/// `SkyDrift.exe --render-test <folder>` draws offscreen and saves PNG frames, so CI (with no monitor)
+/// and anyone else can see every shader's output without a desktop: falling snow and rain, then a scene
+/// with settled snow on windows and the ground, clumps falling and toys. Each frame is composited over a
+/// dark sky so the white snow shows. Returns 1 if nothing was drawn.
 internal static class RenderTest
 {
     public static int Run(string folder)
@@ -25,32 +25,65 @@ internal static class RenderTest
         var staging = gpu.device.CreateTexture2D(new Texture2DDescription(Gpu.pixelFormat, width, height, 1, 1,
                                                                           BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
         var ok = true;
-        var shots = new (string name, SnowTuning tuning, double seconds)[]
+        var shots = new (string name, double intensity, Precipitation precipitation, double seconds, bool scene)[]
         {
-            ("snow-steady", new SnowTuning(0.45), 4),
-            ("snow-heavy", new SnowTuning(0.6), 10),
-            ("snow-blizzard", new SnowTuning(0.95), 10),
-            ("rain", new SnowTuning(0.6, rain: true), 4),
+            ("snow-steady", 0.45, Precipitation.snow, 4, false),
+            ("snow-heavy", 0.6, Precipitation.snow, 10, false),
+            ("snow-blizzard", 0.95, Precipitation.snow, 10, false),
+            ("rain", 0.6, Precipitation.rain, 4, false),
+            // Settled snow on two windows and the ground, clumps falling, and toys: every shader pass.
+            ("scene", 0.6, Precipitation.snow, 6, true),
         };
-        foreach (var (name, tuning, seconds) in shots)
+        foreach (var (name, intensity, precipitation, seconds, scene) in shots)
         {
-            using var snow = new SnowLayer(gpu, new Double2(width, height), seed: 42);
-            for (double t = 0; t < seconds; t += 1.0 / 60) snow.Step(1.0 / 60, tuning);
+            var screen = new Rect(0, 0, width, height);
+            using var renderer = new SnowRenderer(gpu, new Double2(width, height), seed: 42)
+            {
+                screenFrame = screen,
+                tuning = new SnowTuning { intensity = intensity, storm = WindModel.storm(intensity), precipitation = precipitation },
+            };
+            if (scene)
+            {
+                var settled = new SettledSnow();
+                settled.TestScene(screen, new List<TrackedWindow>
+                {
+                    new(1, 1, 0, new Rect(160, 380, 620, 420)),
+                    new(2, 1, 0, new Rect(560, 240, 700, 380)),
+                }, seconds: 60);
+                renderer.settled = settled;
+                renderer.toyLayers.Add(new TestToys());
+            }
+            // Run the clock forward: the first frames fade the snow in.
+            var t0 = Clock.now;
+            for (double t = 0; t < seconds; t += 1.0 / 60)
+            {
+                gpu.context.OMSetRenderTargets(target);
+                gpu.context.RSSetViewport(new Viewport(0, 0, width, height));
+                renderer.Draw(t0 + t);
+            }
             gpu.context.OMSetRenderTargets(target);
             gpu.context.ClearRenderTargetView(target, new Color4(0, 0, 0, 0));
             gpu.context.RSSetViewport(new Viewport(0, 0, width, height));
-            var drawn = snow.Draw(tuning, Float4.zero);
+            renderer.Draw(t0 + seconds);
+            var drawn = renderer.flakesDrawn;
             gpu.context.CopyResource(staging, texture);
             var pixels = Read(gpu, staging, width, height, out var lit);
             var path = Path.Combine(folder, name + ".png");
             var sky = OverSky(pixels, width, height);
             Png.Write(path, width, height, sky);
             // A 1:1 crop small enough to print in a CI log, so the frames can be checked without artifacts.
-            const int cropW = 420, cropH = 280, cropX = 540, cropY = 300;
+            int cropW = 420, cropH = 280, cropX = 540, cropY = 300;
+            if (scene) (cropX, cropY) = (520, 120);
             var crop = new byte[cropW * cropH * 4];
             for (int y = 0; y < cropH; y++)
                 Array.Copy(sky, ((cropY + y) * width + cropX) * 4, crop, y * cropW * 4, cropW * 4);
             Png.Write(Path.Combine(folder, name + "-crop.png"), cropW, cropH, crop);
+            if (scene)
+            {
+                // The whole scene, small, for the log.
+                var small = Downscale(sky, width, height, 3);
+                Png.Write(Path.Combine(folder, name + "-small.png"), width / 3, height / 3, small);
+            }
             Console.WriteLine($"{name}: {drawn} flakes drawn, {lit} lit pixels -> {path}");
             if (drawn == 0 || lit == 0) ok = false;
         }
@@ -58,6 +91,43 @@ internal static class RenderTest
         target.Dispose();
         texture.Dispose();
         return ok ? 0 : 1;
+    }
+
+    static byte[] Downscale(byte[] rgba, int width, int height, int factor)
+    {
+        int w = width / factor, h = height / factor;
+        var small = new byte[w * h * 4];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                for (int c = 0; c < 4; c++)
+                {
+                    var sum = 0;
+                    for (int dy = 0; dy < factor; dy++)
+                        for (int dx = 0; dx < factor; dx++)
+                            sum += rgba[((y * factor + dy) * width + x * factor + dx) * 4 + c];
+                    small[(y * w + x) * 4 + c] = (byte)(sum / (factor * factor));
+                }
+        return small;
+    }
+
+    /// A few sprites of every kind: a picture (the tree), snowballs, a glow, a shadow and a line.
+    sealed class TestToys : ISpriteLayer
+    {
+        public void step(double now) { }
+
+        public void appendSprites(SpriteBatch into, Rect screen, double now, TextureLibrary textures)
+        {
+            into.add(new SpriteInstance(new Float2(1100, 30), new Float2(140, 14), SpriteInstance.Mode.shadow,
+                                        color: new Float4(0, 0, 0, 0.45f)));
+            if (textures.texture("tree") is Texture tree)
+                into.add(new SpriteInstance(new Float2(1100, 30 + 130), new Float2(260 * tree.width / (float)tree.height, 260),
+                                            SpriteInstance.Mode.texture), tree);
+            into.add(new SpriteInstance(new Float2(300, 60), new Float2(80, 80), SpriteInstance.Mode.glow,
+                                        color: new Float4(1, 0.88f, 0.5f, 0.9f)));
+            into.add(new SpriteInstance(new Float2(300, 60), new Float2(44, 44), SpriteInstance.Mode.snowBall, p2: 0.4f, p3: 0.2f));
+            into.add(new SpriteInstance(new Float2(300, 108), new Float2(32, 32), SpriteInstance.Mode.snowBall, p2: 1.1f, p3: 0.7f));
+            into.add(SpriteInstance.line(new Float2(160, 800), new Float2(780, 800), 2, new Float4(0.9f, 0.3f, 0.2f, 1)));
+        }
     }
 
     static unsafe byte[] Read(Gpu gpu, ID3D11Texture2D staging, int width, int height, out int lit)

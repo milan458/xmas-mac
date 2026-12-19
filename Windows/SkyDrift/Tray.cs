@@ -11,8 +11,12 @@ internal sealed unsafe class Tray : IDisposable
     public const uint callbackMessage = Native.WM_APP + 1;
     const uint iconID = 1;
 
-    public const int cmdToggle = 100, cmdRain = 101, cmdRecordings = 102, cmdFullScreen = 103, cmdQuit = 199;
-    public const int cmdAmount = 110; // + index into Settings.amounts
+    public const int cmdToggle = 100, cmdRain = 101, cmdRecordings = 102, cmdClear = 103, cmdPlough = 104, cmdQuit = 199;
+    public const int cmdAmount = 110; // + index into amounts
+
+    /// The amounts the panel offers (Light to Blizzard), as intensities.
+    public static readonly (string name, double intensity)[] amounts =
+        { ("Light", 0.2), ("Steady", 0.45), ("Heavy", 0.6), ("Blizzard", 0.95) };
 
     public Tray(nint hwnd)
     {
@@ -52,20 +56,21 @@ internal sealed unsafe class Tray : IDisposable
     }
 
     /// Shows the menu at the pointer and returns the chosen command, or 0.
-    public int ShowMenu(Settings settings)
+    public int ShowMenu(AppSettings settings)
     {
         var menu = Native.CreatePopupMenu();
-        Native.AppendMenuW(menu, Native.MF_STRING | (settings.enabled ? Native.MF_CHECKED : 0), cmdToggle, "Snow");
+        Native.AppendMenuW(menu, Native.MF_STRING | (settings.snowEnabled ? Native.MF_CHECKED : 0), cmdToggle, "Snow");
         Native.AppendMenuW(menu, Native.MF_SEPARATOR, 0, null);
-        for (int i = 0; i < Settings.amounts.Length; i++)
+        for (int i = 0; i < amounts.Length; i++)
         {
-            var (name, intensity) = Settings.amounts[i];
+            var (name, intensity) = amounts[i];
             var chosen = Math.Abs(settings.intensity - intensity) < 0.01;
             Native.AppendMenuW(menu, Native.MF_STRING | (chosen ? Native.MF_CHECKED : 0), cmdAmount + i, name);
         }
-        Native.AppendMenuW(menu, Native.MF_STRING | (settings.rain ? Native.MF_CHECKED : 0), cmdRain, "Rain instead of snow");
+        Native.AppendMenuW(menu, Native.MF_STRING | (settings.weather == AppSettings.Weather.rain ? Native.MF_CHECKED : 0), cmdRain, "Rain instead of snow");
         Native.AppendMenuW(menu, Native.MF_SEPARATOR, 0, null);
-        Native.AppendMenuW(menu, Native.MF_STRING | (settings.pauseInFullScreen ? Native.MF_CHECKED : 0), cmdFullScreen, "Pause for full-screen apps and games");
+        Native.AppendMenuW(menu, Native.MF_STRING, cmdPlough, "Plough the snow");
+        Native.AppendMenuW(menu, Native.MF_STRING, cmdClear, "Clear settled snow");
         Native.AppendMenuW(menu, Native.MF_STRING | (settings.showInScreenRecordings ? Native.MF_CHECKED : 0), cmdRecordings, "Show in screen recordings");
         Native.AppendMenuW(menu, Native.MF_SEPARATOR, 0, null);
         Native.AppendMenuW(menu, Native.MF_STRING, cmdQuit, "Quit SkyDrift");

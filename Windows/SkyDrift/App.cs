@@ -1,33 +1,42 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
-using CozyKit;
+using System.Windows.Threading;
 
 namespace SkyDrift;
 
-/// SkyDrift for Windows, step 2 of docs/WINDOWS.md: snow over every monitor, a tray icon with a menu,
-/// and a pause for full-screen apps and games. One thread runs the window messages and the frames,
-/// paced by the desktop compositor (DwmFlush), so it costs nothing while the snow is off.
+/// SkyDrift for Windows. One UI thread runs WPF (the panel, Settings and other windows), the raw Win32
+/// overlay windows and every frame, like the Mac app's main thread. A small background thread waits for
+/// the desktop compositor (DwmFlush) and asks the UI thread for a frame, so frames are paced by the
+/// display and cost nothing while the snow is off. Twin of AppDelegate.swift and CozyAppMain.swift.
 internal static unsafe class App
 {
-    static Settings settings = new();
-    static Gpu? gpu;
-    static readonly List<ScreenOverlay> overlays = new();
+    public static System.Windows.Application? wpf;
+    public static Gpu? gpu;
+    public static OverlayManager? overlays;
     static Tray? tray;
     static nint controlWindow;
     static uint taskbarCreated;
-    static bool quit;
+    static FrameDriver? frames;
     static double rebuildAt = -1;
-    static bool pausedForFullScreen;
-    static readonly Stopwatch clock = Stopwatch.StartNew();
+    static DispatcherTimer? rebuildTimer;
+    static double? smokeSeconds;
+    static int frameCount;
 
-    // The pointer, as the Mac's ExtrasSystem.stepPointer tracks it.
-    static Native.POINT pointer;
-    static double pointerSpeed;
-    static float pushStrength;
+    /// Things that start with the app (services, UI); each runs once the overlays are up.
+    public static readonly List<Action> onLaunch = new();
+    /// Things to stop before quitting.
+    public static readonly List<Action> onQuit = new();
+    /// Things that hold the overlay manager and must re-attach after the GPU is rebuilt.
+    public static readonly List<Action> onRebuild = new();
+    /// The tray icon was clicked (left button), at a point in physical pixels. The panel sets this; the
+    /// tray menu is the fallback.
+    public static Action<Native.POINT>? onTrayClick;
 
     // Kept alive for as long as the windows use them.
-    static readonly Native.WndProc overlayProc = OverlayProc;
+    static readonly Native.WndProc overlayProc = ScreenOverlay.WindowProc;
     static readonly Native.WndProc controlProc = ControlProc;
+
+    public static string version => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0";
+    public static nint control => controlWindow;
 
     [STAThread]
     static int Main(string[] args)
@@ -35,38 +44,112 @@ internal static unsafe class App
         if (args.Length >= 1 && args[0] == "--render-test")
             return RenderTest.Run(args.Length >= 2 ? args[1] : "render-test");
 
-        double? smokeSeconds = args.Length >= 2 && args[0] == "--smoke" && double.TryParse(args[1], out var s) ? s : null;
+        smokeSeconds = args.Length >= 2 && args[0] == "--smoke" && double.TryParse(args[1], out var s) ? s : null;
 
         var mutex = Native.CreateMutexW(0, true, "Local\\app.skydriftmac.skydrift");
         if (Marshal.GetLastWin32Error() == Native.ERROR_ALREADY_EXISTS && smokeSeconds is null) return 0;
 
-        Log.Write($"SkyDrift {typeof(App).Assembly.GetName().Version} starting on {Environment.OSVersion}");
-        settings = Settings.Load();
+        Log.Write($"SkyDrift {version} starting on {Environment.OSVersion}");
+        wpf = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
+        wpf.DispatcherUnhandledException += (_, e) =>
+        {
+            Log.Write($"Unhandled: {e.Exception}");
+            e.Handled = true;
+        };
+        var exitCode = 0;
+        wpf.Startup += (_, _) =>
+        {
+            try { Launch(args); }
+            catch (Exception e)
+            {
+                Log.Write($"Could not start: {e}");
+                exitCode = 1;
+                Quit();
+            }
+        };
+        wpf.Run();
+        GC.KeepAlive(mutex);
+        return exitCode;
+    }
+
+    static void Launch(string[] args)
+    {
         RegisterClasses();
         controlWindow = Native.CreateWindowExW(Native.WS_EX_TOOLWINDOW, "SkyDriftControl", "SkyDrift", Native.WS_POPUP,
                                                0, 0, 0, 0, 0, 0, Native.GetModuleHandleW(null), 0);
         taskbarCreated = Native.RegisterWindowMessageW("TaskbarCreated");
+        Native.WTSRegisterSessionNotification(controlWindow, Native.NOTIFY_FOR_THIS_SESSION);
         tray = new Tray(controlWindow);
 
+        gpu = new Gpu();
+        overlays = new OverlayManager(AppSettings.shared, SystemConditions.shared, gpu);
+        overlays.start();
+        foreach (var action in onLaunch)
+        {
+            try { action(); }
+            catch (Exception e) { Log.Write($"A part of SkyDrift did not start: {e}"); }
+        }
+
+        frames = new FrameDriver(Dispatcher.CurrentDispatcher, Frame);
+        AppSettings.shared.Changed += WakeFrames;
+        frames.Start();
+        if (smokeSeconds is double limit)
+        {
+            var stop = new DispatcherTimer(TimeSpan.FromSeconds(limit), DispatcherPriority.Normal, (_, _) =>
+            {
+                Log.Write($"Smoke run done: {frameCount} frames in {limit:0.0} s; {overlays?.Describe()}");
+                Quit();
+            }, Dispatcher.CurrentDispatcher);
+            stop.Start();
+        }
+    }
+
+    /// One frame on the UI thread. Returns false when nothing needs drawing (the driver then sleeps until
+    /// woken).
+    static bool Frame()
+    {
+        if (overlays is null) return false;
+        var now = Clock.now;
         try
         {
-            Rebuild();
-            Run(smokeSeconds);
+            overlays.Frame(now);
+            frameCount++;
+            if (frames is not null) frames.framesPerSecond = overlays.currentConfig.framesPerSecond;
         }
-        catch (Exception e)
+        catch (SharpGen.Runtime.SharpGenException e)
         {
-            Log.Write($"Stopped: {e}");
-            if (smokeSeconds is not null) return 1;
-            throw;
+            // The GPU was reset or removed (a driver update, a sleep): start the drawing again.
+            Log.Write($"Drawing failed, rebuilding: {e.Message}");
+            RebuildGpu();
         }
-        finally
+        return overlays.wantsFrames || overlays.currentConfig.enabled;
+    }
+
+    /// Keeps frames coming (a setting changed, the snow was switched on).
+    public static void WakeFrames() => frames?.Wake();
+
+    static void RebuildGpu()
+    {
+        overlays?.shutDown();
+        gpu?.Dispose();
+        gpu = new Gpu();
+        overlays = new OverlayManager(AppSettings.shared, SystemConditions.shared, gpu);
+        overlays.start();
+        foreach (var action in onRebuild) action();
+    }
+
+    public static void Quit()
+    {
+        foreach (var action in onQuit)
         {
-            DisposeOverlays();
-            gpu?.Dispose();
-            tray?.Dispose();
-            GC.KeepAlive(mutex);
+            try { action(); } catch (Exception) { }
         }
-        return 0;
+        frames?.Stop();
+        AppSettings.shared.Save();
+        overlays?.shutDown();
+        gpu?.Dispose();
+        tray?.Dispose();
+        wpf?.Shutdown();
     }
 
     static void RegisterClasses()
@@ -78,6 +161,7 @@ internal static unsafe class App
             var overlay = new Native.WNDCLASSEXW
             {
                 cbSize = (uint)sizeof(Native.WNDCLASSEXW),
+                style = Native.CS_DBLCLKS,
                 lpfnWndProc = Marshal.GetFunctionPointerForDelegate(overlayProc),
                 hInstance = instance,
                 lpszClassName = overlayName,
@@ -94,29 +178,19 @@ internal static unsafe class App
         }
     }
 
-    static nint OverlayProc(nint hwnd, uint msg, nint wParam, nint lParam)
-    {
-        switch (msg)
-        {
-            case Native.WM_NCHITTEST: return Native.HTTRANSPARENT;
-            case Native.WM_MOUSEACTIVATE: return Native.MA_NOACTIVATE;
-            case Native.WM_DPICHANGED:
-            case Native.WM_DISPLAYCHANGE:
-                ScheduleRebuild();
-                return 0;
-        }
-        return Native.DefWindowProcW(hwnd, msg, wParam, lParam);
-    }
+    /// Messages for the hidden control window, from other parts of the app (hot keys, links).
+    public static readonly Dictionary<uint, Func<nint, nint, nint>> controlMessages = new();
 
     static nint ControlProc(nint hwnd, uint msg, nint wParam, nint lParam)
     {
         if (msg == Tray.callbackMessage)
         {
-            // NOTIFYICON_VERSION_4: the event is in the low word of lParam.
+            // NOTIFYICON_VERSION_4: the event is in the low word of lParam, the point in wParam.
             var e = (uint)(lParam & 0xFFFF);
-            if (e == Native.WM_CONTEXTMENU || e == Native.WM_RBUTTONUP || e == Native.NIN_SELECT ||
-                e == Native.NIN_KEYSELECT || e == Native.WM_LBUTTONUP)
-                Choose(tray!.ShowMenu(settings));
+            var point = new Native.POINT { x = (short)(wParam & 0xFFFF), y = (short)((wParam >> 16) & 0xFFFF) };
+            var select = e == Native.NIN_SELECT || e == Native.NIN_KEYSELECT || e == Native.WM_LBUTTONUP;
+            if (select && onTrayClick is not null) onTrayClick(point);
+            else if (select || e == Native.WM_CONTEXTMENU || e == Native.WM_RBUTTONUP) Choose(tray!.ShowMenu(AppSettings.shared));
             return 0;
         }
         if (msg == taskbarCreated && taskbarCreated != 0)
@@ -124,6 +198,7 @@ internal static unsafe class App
             tray?.Add();
             return 0;
         }
+        if (controlMessages.TryGetValue(msg, out var handler)) return handler(wParam, lParam);
         switch (msg)
         {
             case Native.WM_DISPLAYCHANGE:
@@ -131,175 +206,132 @@ internal static unsafe class App
             case Native.WM_DPICHANGED:
                 ScheduleRebuild();
                 break;
+            case Native.WM_WTSSESSION_CHANGE:
+                var code = (int)wParam;
+                if (code == Native.WTS_SESSION_LOCK || code == Native.WTS_CONSOLE_DISCONNECT) overlays?.setLocked(true);
+                if (code == Native.WTS_SESSION_UNLOCK || code == Native.WTS_CONSOLE_CONNECT) overlays?.setLocked(false);
+                frames?.Wake();
+                break;
+            case Native.WM_POWERBROADCAST:
+                frames?.Wake();
+                break;
             case Native.WM_CLOSE:
-                quit = true;
+                Quit();
                 return 0;
         }
         return Native.DefWindowProcW(hwnd, msg, wParam, lParam);
     }
 
-    static void Choose(int command)
+    /// The tray menu, the fallback until the panel takes the left click.
+    public static void Choose(int command)
     {
+        var settings = AppSettings.shared;
         switch (command)
         {
-            case Tray.cmdToggle: settings.enabled = !settings.enabled; break;
-            case Tray.cmdRain: settings.rain = !settings.rain; break;
-            case Tray.cmdFullScreen: settings.pauseInFullScreen = !settings.pauseInFullScreen; break;
-            case Tray.cmdRecordings:
-                settings.showInScreenRecordings = !settings.showInScreenRecordings;
-                foreach (var o in overlays) o.ExcludeFromCapture(!settings.showInScreenRecordings);
+            case Tray.cmdToggle: settings.snowEnabled = !settings.snowEnabled; break;
+            case Tray.cmdRain:
+                settings.weather = settings.weather == AppSettings.Weather.rain ? AppSettings.Weather.snow : AppSettings.Weather.rain;
                 break;
-            case Tray.cmdQuit: quit = true; return;
-            case >= Tray.cmdAmount when command < Tray.cmdAmount + Settings.amounts.Length:
-                settings.intensity = Settings.amounts[command - Tray.cmdAmount].intensity;
-                settings.enabled = true;
+            case Tray.cmdRecordings: settings.showInScreenRecordings = !settings.showInScreenRecordings; break;
+            case Tray.cmdClear: AppActions.shared.perform(AppAction.clearSnow); break;
+            case Tray.cmdPlough: AppActions.shared.perform(AppAction.plough); break;
+            case Tray.cmdQuit: Quit(); return;
+            case >= Tray.cmdAmount when command < Tray.cmdAmount + Tray.amounts.Length:
+                settings.intensity = Tray.amounts[command - Tray.cmdAmount].intensity;
+                settings.snowEnabled = true;
                 break;
             default: return;
         }
-        settings.Save();
+        frames?.Wake();
     }
 
-    static double now => clock.Elapsed.TotalSeconds;
-
-    /// Monitors change in bursts (plugging in, docking, scaling); rebuild once they settle.
-    static void ScheduleRebuild() => rebuildAt = now + 0.6;
-
-    static void Rebuild()
+    /// Monitors and the taskbar change in bursts (plugging in, docking, scaling); rebuild once they settle.
+    static void ScheduleRebuild()
     {
-        DisposeOverlays();
-        gpu ??= new Gpu();
-        var monitors = Monitor.All();
-        var seed = (ulong)Environment.TickCount64;
-        foreach (var monitor in monitors)
+        rebuildAt = Clock.now + 0.6;
+        rebuildTimer ??= new DispatcherTimer(TimeSpan.FromSeconds(0.2), DispatcherPriority.Normal, (_, _) =>
         {
-            var overlay = new ScreenOverlay(gpu, monitor, seed++);
-            overlay.ExcludeFromCapture(!settings.showInScreenRecordings);
-            overlays.Add(overlay);
-        }
-        Log.Write($"{(gpu.software ? "Software (WARP)" : "GPU")} drawing on {monitors.Count} screen(s): " +
-                  string.Join(", ", monitors.Select(m => $"{m.bounds.width}x{m.bounds.height} @{m.scale:0.##}")));
-        rebuildAt = -1;
+            if (rebuildAt < 0 || Clock.now < rebuildAt) return;
+            rebuildAt = -1;
+            rebuildTimer!.Stop();
+            // The taskbar moving or resizing changes only the work areas: refresh the ground in place.
+            var old = Screens.all.Select(s => s.pixels).ToList();
+            Screens.Refresh();
+            if (old.SequenceEqual(Screens.all.Select(s => s.pixels))) overlays?.settled.updateScreens();
+            else overlays?.rebuildOverlays();
+            frames?.Wake();
+        }, Dispatcher.CurrentDispatcher);
+        rebuildTimer.Start();
     }
-
-    static void DisposeOverlays()
-    {
-        foreach (var o in overlays) o.Dispose();
-        overlays.Clear();
-    }
-
-    static void Run(double? smokeSeconds)
-    {
-        var last = now;
-        var nextFullScreenCheck = 0.0;
-        var frames = 0;
-        while (!quit)
-        {
-            while (Native.PeekMessageW(out var msg, 0, 0, 0, Native.PM_REMOVE))
-            {
-                if (msg.message == Native.WM_QUIT) { quit = true; break; }
-                Native.TranslateMessage(ref msg);
-                Native.DispatchMessageW(ref msg);
-            }
-            if (quit) break;
-            var t = now;
-            if (smokeSeconds is double limit && t > limit)
-            {
-                Log.Write($"Smoke run done: {frames} frames in {t:0.0} s");
-                break;
-            }
-            if (rebuildAt >= 0 && t >= rebuildAt) Rebuild();
-
-            if (t >= nextFullScreenCheck)
-            {
-                nextFullScreenCheck = t + 1.5;
-                var wasPaused = pausedForFullScreen;
-                pausedForFullScreen = settings.pauseInFullScreen && FullScreenAppRunning();
-                if (wasPaused != pausedForFullScreen) Log.Write(pausedForFullScreen ? "Paused for a full-screen app" : "Resumed");
-            }
-
-            var snowing = settings.enabled && !pausedForFullScreen;
-            foreach (var o in overlays) o.snow.targetOpacity = snowing ? 1 : 0;
-
-            if (overlays.All(o => o.snow.faded))
-            {
-                foreach (var o in overlays) o.Show(false);
-                last = now;
-                // Nothing to draw: sleep until a message arrives or the next full-screen check.
-                Native.MsgWaitForMultipleObjects(0, 0, false, 500, Native.QS_ALLINPUT);
-                continue;
-            }
-
-            var dt = Math.Max(0, t - last);
-            last = t;
-            var tuning = new SnowTuning(settings.intensity, settings.rain);
-            StepPointer(dt, snowing);
-            try
-            {
-                foreach (var o in overlays)
-                {
-                    o.snow.Step(dt, tuning);
-                    o.Render(tuning, CursorUniform(o.monitor));
-                }
-            }
-            catch (SharpGen.Runtime.SharpGenException e)
-            {
-                // The GPU was reset or removed (a driver update, a sleep): start the drawing again.
-                Log.Write($"Drawing failed, rebuilding: {e.Message}");
-                DisposeOverlays();
-                gpu?.Dispose();
-                gpu = null;
-                Rebuild();
-            }
-            frames++;
-            Native.DwmFlush();
-        }
-    }
-
-    static void StepPointer(double dt, bool snowing)
-    {
-        Native.GetCursorPos(out var current);
-        if (dt > 0)
-        {
-            var scale = overlays.FirstOrDefault(o => Contains(o.monitor.bounds, current))?.monitor.scale ?? 1;
-            double dx = (current.x - pointer.x) / scale, dy = (current.y - pointer.y) / scale;
-            var instant = Math.Sqrt(dx * dx + dy * dy) / dt;
-            pointerSpeed = pointerSpeed * 0.5 + instant * 0.5;
-        }
-        pointer = current;
-        var target = snowing ? CursorPush.strength(pointerSpeed) : 0;
-        pushStrength = Math.Max(target, pushStrength - (float)dt * 2.2f);
-    }
-
-    static Float4 CursorUniform(Monitor monitor)
-    {
-        if (pushStrength <= 0 || !Contains(monitor.bounds, pointer)) return Float4.zero;
-        var p = monitor.local(pointer);
-        return new Float4((float)p.x, (float)p.y, 80, pushStrength);
-    }
-
-    static bool Contains(Native.RECT r, Native.POINT p) => p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom;
-
-    /// True while a game, a full-screen video or a presentation fills the screen. Windows answers this
-    /// itself, so no window list or screen capture is needed.
-    static bool FullScreenAppRunning() =>
-        Native.SHQueryUserNotificationState(out var state) == 0 &&
-        state is Native.QUNS_BUSY or Native.QUNS_RUNNING_D3D_FULL_SCREEN or Native.QUNS_PRESENTATION_MODE;
 }
 
-/// A short log in %LOCALAPPDATA%\SkyDrift\log.txt, for diagnosing problems on someone's PC.
-internal static class Log
+/// Paces frames with the desktop compositor. A background thread waits for each composition pass
+/// (DwmFlush) and posts one frame to the UI thread, never more than one at a time. When a frame reports
+/// nothing to draw, the thread sleeps until `Wake` (or looks again every half second).
+internal sealed class FrameDriver
 {
-    static readonly string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SkyDrift", "log.txt");
+    readonly Dispatcher dispatcher;
+    readonly Func<bool> frame;
+    readonly AutoResetEvent wake = new(false);
+    volatile bool running;
+    volatile bool pending;
+    volatile bool idle;
+    Thread? thread;
+    /// 60 or 30 frames a second (battery).
+    public volatile int framesPerSecond = 60;
 
-    public static void Write(string line)
+    public FrameDriver(Dispatcher dispatcher, Func<bool> frame)
     {
-        try
+        this.dispatcher = dispatcher;
+        this.frame = frame;
+    }
+
+    public void Start()
+    {
+        running = true;
+        thread = new Thread(Loop) { IsBackground = true, Name = "SkyDrift frames", Priority = ThreadPriority.AboveNormal };
+        thread.Start();
+    }
+
+    public void Stop()
+    {
+        running = false;
+        wake.Set();
+    }
+
+    public void Wake()
+    {
+        idle = false;
+        wake.Set();
+    }
+
+    void Loop()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var lastFrame = 0.0;
+        while (running)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            if (File.Exists(file) && new FileInfo(file).Length > 256 * 1024) File.Delete(file);
-            File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {line}{Environment.NewLine}");
+            if (idle)
+            {
+                wake.WaitOne(500);
+                idle = false;
+            }
+            var before = watch.Elapsed.TotalSeconds;
+            Native.DwmFlush();
+            // DwmFlush returns at once when nothing is being composed (a display asleep): don't spin.
+            if (watch.Elapsed.TotalSeconds - before < 0.002) Thread.Sleep(8);
+            var t = watch.Elapsed.TotalSeconds;
+            if (framesPerSecond < 60 && t - lastFrame < 1.0 / framesPerSecond - 0.004) continue;
+            if (pending) continue;
+            lastFrame = t;
+            pending = true;
+            dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+            {
+                var more = true;
+                try { more = frame(); }
+                finally { pending = false; }
+                if (!more) idle = true;
+            });
         }
-        catch (Exception) { }
-        Console.WriteLine(line);
     }
 }

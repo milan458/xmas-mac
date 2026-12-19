@@ -39,7 +39,7 @@ jobs:
       - name: Print frame crops (base64, for reviewers without artifact access)
         shell: pwsh
         run: |
-          foreach ($n in 'snow-heavy-crop', 'rain-crop') {
+          foreach ($n in 'snow-heavy-crop', 'scene-crop', 'scene-small') {
             "BEGIN $n.png"
             [Convert]::ToBase64String([IO.File]::ReadAllBytes("frames\$n.png"))
             "END $n.png"
@@ -69,8 +69,8 @@ jobs:
             }
           }
           "@
-          $p = Start-Process -FilePath publish\SkyDrift.exe -ArgumentList '--smoke','12' -PassThru
-          Start-Sleep -Seconds 7
+          $p = Start-Process -FilePath publish\SkyDrift.exe -ArgumentList '--smoke','25' -PassThru
+          Start-Sleep -Seconds 18
           [Shot]::Save("$PWD\frames\desktop.png", "$PWD\frames\desktop-small.jpg")
           $p.WaitForExit(30000) | Out-Null
           "exit code: $($p.ExitCode)"

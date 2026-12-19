@@ -1,10 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The Windows app: tray icon, one click-through overlay per monitor, snow drawn with Direct3D 11.
-       Builds on any OS (EnableWindowsTargeting); runs on Windows 10 1903+ and 11. -->
+  <!-- The Windows app: tray icon, one click-through overlay per monitor drawn with Direct3D 11, and the
+       panel, Settings and other windows in WPF (code only, no XAML). Builds on any OS
+       (EnableWindowsTargeting); runs on Windows 10 2004+ and 11. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>SkyDrift</RootNamespace>
     <AssemblyName>SkyDrift</AssemblyName>
@@ -13,7 +16,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>SkyDrift.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>SkyDrift</Product>
     <NoWarn>$(NoWarn);CS8981;IDE1006</NoWarn>
   </PropertyGroup>
@@ -23,11 +26,16 @@
     <PackageReference Include="Vortice.DXGI" Version="3.*" />
     <PackageReference Include="Vortice.DirectComposition" Version="3.*" />
     <PackageReference Include="Vortice.D3DCompiler" Version="3.*" />
+    <PackageReference Include="Vortice.XAudio2" Version="3.*" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../CozyKit/CozyKit.csproj" />
     <EmbeddedResource Include="SkyDrift.ico" LogicalName="SkyDrift.ico" />
+    <!-- The Mac app's finished pictures, shared as they are (docs/PLAN.md, section 5). -->
+    <EmbeddedResource Include="../../Sources/CozyApp/Resources/Toys/*.png" LogicalName="Toys/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../Sources/CozyApp/Resources/Toys/*.json" LogicalName="Toys/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources/**/*" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
