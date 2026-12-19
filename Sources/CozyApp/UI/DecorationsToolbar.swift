@@ -3,7 +3,8 @@ import CozyKit
 import SwiftUI
 
 /// The decorations toolbar: a small floating window with every ornament, to drag onto the tree or
-/// anywhere on the screen, and the tree's size. Opened from the menu bar panel, the Toys page and
+/// anywhere on the screen, and the tree's size; and, on its Snowmen page, hats, scarves and things to
+/// hold, to drag onto the snowmen. Opened from the menu bar panel, the Toys page and
 /// Settings > Toys; it stays over other windows until closed, and keeps its place.
 final class DecorationsToolbar: NSObject, NSWindowDelegate {
     static let shared = DecorationsToolbar()
@@ -13,6 +14,8 @@ final class DecorationsToolbar: NSObject, NSWindowDelegate {
     /// Set by the overlay: a press on an ornament in the toolbar, at this global point. The new
     /// ornament follows the pointer until the button comes up.
     var onTake: ((Ornament.Kind, SIMD2<Double>) -> Void)?
+    /// The same for something a snowman wears.
+    var onTakeWear: ((Wear, SIMD2<Double>) -> Void)?
     /// The toolbar's frame (global, y up) while it is open, for putting ornaments back; nil when closed.
     var onFrame: ((CGRect?) -> Void)?
     /// It opened or closed.
@@ -82,18 +85,58 @@ extension Ornament.Kind {
     }
 }
 
-/// The toolbar's content: the ornaments in two rows, the tree's switch and size, then the tree's
-/// visitors with their speeds.
+/// The toolbar's content. The Tree page: the ornaments in two rows, the tree's switch and size, then
+/// the tree's visitors with their speeds. The Snowmen page: what they can wear and hold.
 private struct DecorationsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject private var actions = AppActions.shared
+    @AppStorage("decorations.page") private var page = "tree"
     private let columns = Array(repeating: GridItem(.fixed(46), spacing: 6), count: 7)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Picker("Decorate", selection: $page) {
+                Text("Tree").tag("tree")
+                Text("Snowmen").tag("snowmen")
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            if page == "snowmen" { snowmen } else { tree }
+        }
+        .padding(14)
+        .frame(width: 392)
+    }
+
+    private var snowmen: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(Wear.allCases, id: \.self) { wear in
+                    PictureWell(file: wear.file, title: wear.title) { DecorationsToolbar.shared.onTakeWear?(wear, $0) }
+                }
+            }
+            Text("Drag one onto a snowman: a new hat replaces his old one. Drag it off him to take it off, or onto another snowman.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Divider()
+            HStack {
+                Button("Build a snowman") { AppActions.shared.perform(.snowman) }
+                    .help("Builds a snowman on the ground to dress.")
+                Spacer()
+                Button("As in Settings") { AppActions.shared.perform(.dressSnowmen) }
+                    .help("Every snowman back in the hat, scarf and things chosen in Settings > Toys.")
+                Button("Take all off") { AppActions.shared.perform(.undressSnowmen) }
+                    .help("Takes everything off every snowman.")
+            }
+            .controlSize(.small)
+        }
+    }
+
+    private var tree: some View {
+        VStack(alignment: .leading, spacing: 12) {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(Ornament.Kind.allCases, id: \.self) { kind in
-                    OrnamentWell(kind: kind)
+                    PictureWell(file: kind.file, title: kind.title) { DecorationsToolbar.shared.onTake?(kind, $0) }
                 }
             }
             Text("Drag one onto the tree or anywhere on the screen, as many as you like. Drop one back here to put it away.")
@@ -130,8 +173,6 @@ private struct DecorationsView: View {
             visitor(.treeThief, "Raccoon", picture: "thief_smug", speed: $settings.thiefSpeed,
                     help: "Makes off with the tree until two snowmen see him off.")
         }
-        .padding(14)
-        .frame(width: 392)
     }
 }
 
@@ -164,28 +205,31 @@ extension DecorationsView {
     }
 }
 
-/// One ornament in the toolbar. Pressing on it takes a new one, which follows the pointer.
-private struct OrnamentWell: View {
-    let kind: Ornament.Kind
+/// One ornament, or one thing for a snowman, in the toolbar. Pressing on it takes a new one, which
+/// follows the pointer.
+private struct PictureWell: View {
+    let file: String
+    let title: String
+    let onPress: (SIMD2<Double>) -> Void
     @State private var hovered = false
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(hovered ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06))
-            if let image = ToyPicture.image(kind.file) {
+            if let image = ToyPicture.image(file) {
                 Image(nsImage: image)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
                     .padding(5)
             }
-            GrabArea { DecorationsToolbar.shared.onTake?(kind, $0) }
+            GrabArea(onPress: onPress)
         }
         .frame(width: 46, height: 46)
         .onHover { hovered = $0 }
-        .help(kind.title)
-        .accessibilityLabel(kind.title)
+        .help(title)
+        .accessibilityLabel(title)
     }
 }
 

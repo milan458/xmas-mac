@@ -204,7 +204,7 @@ final class PlaySystem {
             if case .surface(let id)? = stack.bottom.support { on = id }
             return Companion.Snowman(id: stack.bottom.id,
                                      ground: SIMD2(stack.bottom.position.x, stack.bottom.position.y - stack.bottom.radius),
-                                     radius: stack.bottom.radius, hasScarf: scarf != .none && scarfGone[stack.bottom.id] == nil,
+                                     radius: stack.bottom.radius, hasScarf: wearsScarf(stack.bottom.id) && scarfGone[stack.bottom.id] == nil,
                                      surface: on)
         }
     }
@@ -462,6 +462,11 @@ final class PlaySystem {
         var head: Snowball
     }
 
+    /// The snowman (by his bottom ball) has a scarf on, for the fox to take.
+    private func wearsScarf(_ id: Int) -> Bool {
+        toys.wardrobe.outfit(of: id)[.neck]?.isScarf == true
+    }
+
     private func snowmanStacks() -> [Stack] {
         let balls = toys.snowballs.balls
         guard balls.count >= 3 else { return [] }
@@ -503,8 +508,8 @@ final class PlaySystem {
             return
         }
         guard var run = fox else {
-            let candidates = men.filter { scarfGone[$0.id] == nil }
-            guard !candidates.isEmpty, scarf != .none, let screen = screens.first?.frame else {
+            let candidates = men.filter { scarfGone[$0.id] == nil && wearsScarf($0.id) }
+            guard !candidates.isEmpty, let screen = screens.first?.frame else {
                 // A snowman built for a called fox takes a moment to land.
                 if let called = foxCalledAt, now - called < 10 { return }
                 foxCalledAt = nil
@@ -1215,44 +1220,17 @@ final class PlaySystem {
         }
     }
 
-    /// Scarf, hat and what each snowman holds, drawn after every ball.
+    /// What each snowman wears and holds (Settings' choice, or what was put on him from the toolbar),
+    /// drawn after every ball; and the piece being carried to a snowman.
     private func appendClothes(now: CFTimeInterval, textures: TextureLibrary, local: (SIMD2<Double>) -> SIMD2<Float>,
                                into sprites: SpriteBatch) {
-        let stacks = snowmanStacks()
-        guard !stacks.isEmpty else { return }
-        let hatTexture = hat ? textures.texture(named: "hat") : nil
-        let scarfTexture = scarf.file.flatMap { textures.texture(named: $0) }
-        let heldTexture = holding.file.flatMap { textures.texture(named: $0) }
-        for stack in stacks {
-            let centre = local(stack.head.position)
-            let r = Float(stack.head.radius)
-            let wearing = scarfGone[stack.bottom.id] == nil ? scarfTexture : nil
-            let appear = toys.snowmanAppear([stack.bottom.id, stack.middle.id, stack.head.id], now: now)
-            ToySprites.appendSnowmanClothes(centre: centre, radius: r, hat: hatTexture, scarf: wearing, appear: appear,
-                                            into: sprites)
-            guard let held = heldTexture, appear > 0.02 else { continue }
-            // In the right hand: the end of the right stick arm.
-            let m = local(stack.middle.position)
-            let rm = Float(stack.middle.radius) * appear
-            let hand = m + SIMD2(Float(stack.middle.radius) * 0.8, Float(stack.middle.radius) * 0.25)
-                + SIMD2(rm * 1.3, rm * 0.75)
-            let aspect = Float(held.width) / Float(held.height)
-            switch holding {
-            case .broom:
-                let h = rm * 2.8
-                sprites.add(SpriteInstance(center: hand + SIMD2(rm * 0.1, -h * 0.12), size: SIMD2(h * aspect, h),
-                                           mode: .texture, rotation: -0.22), texture: held)
-            case .cocoa:
-                let h = rm * 0.85
-                sprites.add(SpriteInstance(center: hand + SIMD2(0, h * 0.35), size: SIMD2(h * aspect, h), mode: .texture),
-                            texture: held)
-            case .robin:
-                let h = rm * 0.8
-                sprites.add(SpriteInstance(center: hand + SIMD2(-rm * 0.05, h * 0.42), size: SIMD2(h * aspect, h),
-                                           mode: .texture), texture: held)
-            case .nothing:
-                break
-            }
+        toys.scarflessSnowmen = Set(scarfGone.keys)
+        var pieces = toys.wornPieces(now: now).map { $0.frame }
+        if let held = toys.heldWearFrame { pieces.append(held) }
+        for piece in pieces {
+            guard let texture = textures.texture(named: piece.wear.file) else { continue }
+            sprites.add(SpriteInstance(center: local(piece.centre), size: SIMD2(Float(piece.size.x), Float(piece.size.y)),
+                                       mode: .texture, rotation: Float(piece.rotation)), texture: texture)
         }
     }
 

@@ -184,6 +184,11 @@ final class OverlayManager {
             if !self.settings.snowEnabled { self.settings.snowEnabled = true }
             self.toys.takeOrnament(kind, at: point)
         }
+        DecorationsToolbar.shared.onTakeWear = { [weak self] wear, point in
+            guard let self else { return }
+            if !self.settings.snowEnabled { self.settings.snowEnabled = true }
+            self.toys.takeWear(wear, at: point)
+        }
         DecorationsToolbar.shared.onFrame = { [weak self] frame in self?.toys.putAwayRect = frame }
         DecorationsToolbar.shared.onOpenChange = { [weak self] in self?.refreshRunning() }
         toys.onPloughFinished = { [weak self] in self?.refreshRunning() }
@@ -387,6 +392,8 @@ final class OverlayManager {
             default: toys.decorateTree()
             }
         case .clearOrnaments: toys.clearOrnaments()
+        case .undressSnowmen: toys.undressSnowmen()
+        case .dressSnowmen: toys.dressSnowmenAsSettings()
         }
         refreshRunning()
     }
@@ -466,6 +473,7 @@ final class OverlayManager {
         settled.stop()
         AppActions.shared.handler = nil
         DecorationsToolbar.shared.onTake = nil
+        DecorationsToolbar.shared.onTakeWear = nil
         DecorationsToolbar.shared.onFrame = nil
         HotKeys.shared.onShortcut = nil
         HotKeys.shared.setEnabled(false)
@@ -543,6 +551,8 @@ final class OverlayManager {
         play.scarf = settings.snowmanScarf
         play.hat = settings.snowmanHat
         play.holding = settings.snowmanHolding
+        toys.snowmanDefaults = SnowmanWardrobe.defaults(hat: settings.snowmanHat, scarf: settings.snowmanScarf,
+                                                        holding: settings.snowmanHolding)
         companion.behindWindows = current.behindWindows
         companion.enabled = settings.foxCompanion && current.enabled
         companion.liveliness = settings.foxLiveliness

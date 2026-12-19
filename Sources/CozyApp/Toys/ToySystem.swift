@@ -117,6 +117,7 @@ final class ToySystem {
 
     var isActive: Bool {
         showTree || showGift || showCampfire || showLights || showSanta || !snowballs.isEmpty || plough != nil
+            || heldWear != nil
             || sleigh != nil || !presents.isEmpty || !ornaments.isEmpty
     }
 
@@ -258,6 +259,22 @@ final class ToySystem {
     private(set) var heldOrnament: Int?
     /// The decorations toolbar's frame: an ornament dropped on it is put away.
     var putAwayRect: CGRect?
+    /// What the snowmen wear: Settings' choice for all, or what the user put on each from the toolbar.
+    private(set) var wardrobe = SnowmanWardrobe()
+    /// What Settings > Toys gives every snowman.
+    var snowmanDefaults: SnowmanWardrobe.Outfit {
+        get { wardrobe.defaults }
+        set { wardrobe.defaults = newValue }
+    }
+    /// Snowmen whose scarf the fox has run off with: not drawn, not taken.
+    var scarflessSnowmen: Set<Int> = []
+    /// The piece the user is carrying (from the toolbar, or taken off a snowman), held this far from
+    /// its middle; and the one under the pointer.
+    private(set) var heldWear: Wear?
+    private var wearGrip = SIMD2<Double>.zero
+    private(set) var hoveringWear = false
+    private var wearAspects: [Wear: Double] = [:]
+
     /// The yeti took the gift: it is gone until the tree is set up again.
     private var giftStolen = false
     private var ornamentGrip = SIMD2<Double>.zero
@@ -481,6 +498,7 @@ final class ToySystem {
         stepSleigh(dt: min(dt, 0.1), now: now)
         stepPresents(dt: min(dt, 1.0 / 30), now: now)
         stepTree(dt: min(dt, 0.1), now: now)
+        stepWear(now: now)
         stepOrnaments(dt: min(dt, 0.1))
 
         var output: [ToyDrawable] = []
@@ -620,6 +638,14 @@ final class ToySystem {
             setCatchesPointer(true)
             return true
         }
+        if let piece = wornPiece(at: point) {
+            wardrobe.take(piece.frame.wear.slot, from: piece.snowman)
+            heldWear = piece.frame.wear
+            wearGrip = piece.frame.centre - point
+            hoveringWear = false
+            setCatchesPointer(true)
+            return true
+        }
         if snowballs.grab(at: point) {
             hoveredBall = nil
             setCatchesPointer(true)
@@ -630,6 +656,10 @@ final class ToySystem {
 
     /// The button came up: put the ball down, on the one under it if there is one, or throw it.
     func releaseSnowball() {
+        if heldWear != nil {
+            releaseWear()
+            return
+        }
         if heldTree {
             releaseTree()
             return
@@ -660,6 +690,7 @@ final class ToySystem {
 
     private func setCatchesPointer(_ catches: Bool) {
         let catches = catches || hoveredOrnament != nil || heldOrnament != nil || hoveringTree || heldTree
+            || hoveringWear || heldWear != nil
         guard catches != catchesPointer else { return }
         catchesPointer = catches
         onCatchPointer?(catches)
@@ -1034,6 +1065,122 @@ final class ToySystem {
         ornamentGrip = grip
         setCatchesPointer(true)
         saveOrnaments()
+    }
+
+    // MARK: What snowmen wear
+
+    /// A piece from the toolbar's Snowmen page, under the pointer: it follows the pointer until the
+    /// button comes up, and goes on the snowman it is dropped on.
+    func takeWear(_ wear: Wear, at point: SIMD2<Double>) {
+        if heldWear != nil || heldOrnament != nil { releaseSnowball() }
+        heldWear = wear
+        wearGrip = .zero
+        hoveringWear = false
+        setCatchesPointer(true)
+    }
+
+    /// Takes everything off every snowman (Settings' choice no longer applies to them).
+    func undressSnowmen() {
+        wardrobe.undress(snowballs.snowmen.map { $0[0] })
+    }
+
+    /// Every snowman back in what Settings > Toys picks.
+    func dressSnowmenAsSettings() { wardrobe.reset() }
+
+    /// Every piece the snowmen wear, as drawn now (scarves first, things in the hand last), and the
+    /// piece being carried. Global points.
+    func wornPieces(now: CFTimeInterval) -> [(snowman: Int, frame: WearFrame)] {
+        let balls = snowballs.balls
+        guard balls.count >= 3 else { return [] }
+        var byID: [Int: Snowball] = [:]
+        for ball in balls { byID[ball.id] = ball }
+        let order: [Wear.Slot] = [.neck, .chest, .face, .head, .hand]
+        var pieces: [(snowman: Int, frame: WearFrame)] = []
+        for ids in snowballs.snowmen {
+            guard let middle = byID[ids[1]], let head = byID[ids[2]] else { continue }
+            let outfit = wardrobe.outfit(of: ids[0])
+            guard !outfit.isEmpty else { continue }
+            let appear = Double(snowmanAppear(ids, now: now))
+            guard appear > 0.02 else { continue }
+            for slot in order {
+                guard let wear = outfit[slot] else { continue }
+                if wear.isScarf, scarflessSnowmen.contains(ids[0]) { continue }
+                pieces.append((ids[0], wear.frame(head: (head.position, head.radius), middle: (middle.position, middle.radius),
+                                                  aspect: aspect(of: wear), appear: appear)))
+            }
+        }
+        return pieces
+    }
+
+    /// The carried piece as drawn at the pointer, the size it has on a middling snowman.
+    var heldWearFrame: WearFrame? {
+        guard let wear = heldWear else { return nil }
+        let mouse = NSEvent.mouseLocation
+        let pointer = SIMD2(Double(mouse.x), Double(mouse.y))
+        var frame = wear.frame(head: (pointer, 19), middle: (pointer, 27), aspect: aspect(of: wear))
+        frame.centre = pointer + wearGrip
+        return frame
+    }
+
+    private func aspect(of wear: Wear) -> Double {
+        if let known = wearAspects[wear] { return known }
+        let size = ToyPicture.image(wear.file)?.size ?? CGSize(width: 1, height: 1)
+        let aspect = Double(size.width) / max(1, Double(size.height))
+        wearAspects[wear] = aspect
+        return aspect
+    }
+
+    /// The worn piece under a point, front-most (drawn last) first.
+    private func wornPiece(at point: SIMD2<Double>) -> (snowman: Int, frame: WearFrame)? {
+        wornPieces(now: CACurrentMediaTime()).reversed().first { $0.frame.contains(point) }
+    }
+
+    /// The standing snowman a piece dropped at `point` goes on: the nearest whose balls (or the space
+    /// just above his head, for a hat) are under it.
+    private func snowman(near point: SIMD2<Double>) -> Int? {
+        var byID: [Int: Snowball] = [:]
+        for ball in snowballs.balls { byID[ball.id] = ball }
+        var best: (id: Int, score: Double)?
+        for ids in snowballs.snowmen {
+            guard let bottom = byID[ids[0]], let middle = byID[ids[1]], let head = byID[ids[2]] else { continue }
+            let hand = middle.position + Wear.hand * middle.radius
+            let reach: [(SIMD2<Double>, Double)] = [
+                (head.position + SIMD2(0, head.radius * 0.6), head.radius * 1.9),
+                (middle.position, middle.radius * 1.15),
+                (bottom.position, bottom.radius * 1.1),
+                (hand, middle.radius * 1.2),
+            ]
+            for (centre, radius) in reach {
+                let d = point - centre
+                let score = (d.x * d.x + d.y * d.y).squareRoot() / radius
+                if score <= 1, score < (best?.score ?? .infinity) { best = (ids[0], score) }
+            }
+        }
+        return best?.id
+    }
+
+    private func releaseWear() {
+        guard let wear = heldWear, let frame = heldWearFrame else { return }
+        heldWear = nil
+        // Judged by where the piece is, not the pointer: a hat carried by its brim goes on the head under it.
+        if let id = snowman(near: frame.centre) ?? snowman(near: frame.centre - wearGrip) {
+            wardrobe.put(wear, on: id)
+        }
+        setCatchesPointer(snowballs.heldID != nil || hoveredBall != nil)
+    }
+
+    private func stepWear(now: CFTimeInterval) {
+        if heldWear != nil, NSEvent.pressedMouseButtons & 1 == 0 { releaseWear() }
+        // Outfits go with the snowman's bottom ball; one kept apart for a moment keeps his.
+        if !wardrobe.outfits.isEmpty { wardrobe.keep(only: Set(snowballs.balls.map(\.id))) }
+        if heldWear == nil, snowballs.heldID == nil, heldOrnament == nil, !heldTree, NSEvent.pressedMouseButtons == 0,
+           !snowballs.isEmpty {
+            let mouse = NSEvent.mouseLocation
+            hoveringWear = wornPiece(at: SIMD2(Double(mouse.x), Double(mouse.y))) != nil
+        } else {
+            hoveringWear = false
+        }
+        setCatchesPointer(snowballs.heldID != nil || hoveredBall != nil)
     }
 
     // MARK: The yeti's loot

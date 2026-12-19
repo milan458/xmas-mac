@@ -591,6 +591,22 @@ Settings > Toys > Tree, on a window with room above it:
 - [ ] The yeti and the raccoon still find the tree wherever it stands. If the raccoon grabs it while you hold
       it, he has it.
 
+## 12x. Dressing the snowmen (after 1.5.8)
+
+Open the decorations toolbar (Ornaments in the menu bar) and pick its Snowmen page:
+- [ ] 21 pieces: six hats, sunglasses, spectacles, five scarves, a bow tie, holly, and six things to hold.
+- [ ] Build a snowman (the page's button). It wears what Settings > Toys picks, as before.
+- [ ] Drag a Santa hat onto him (anywhere on his head, or just above it): it replaces his bobble hat. The same for
+      glasses (on his eyes), a bow tie (it replaces the scarf), holly (on his middle) and the lantern, candy cane or
+      shovel (in his right stick hand).
+- [ ] Hover over something he wears: a press takes it off and it follows the pointer. Drop it on another snowman
+      and he wears it; drop it anywhere else and it is put away.
+- [ ] A snowman you dressed keeps his outfit when Settings > Toys changes; the others follow Settings.
+      "As in Settings" puts everyone back; "Take all off" leaves them bare.
+- [ ] Two snowmen can wear different things at once. A snowman broken in a fight loses his outfit.
+- [ ] The fox only goes for snowmen with a scarf on, and the scarf comes back when he drops it.
+- [ ] The Tree page is as before, with the ornaments, the tree's size and the visitors.
+
 ## 13. Release (step 13), only once you have a Developer ID
 
 ```bash

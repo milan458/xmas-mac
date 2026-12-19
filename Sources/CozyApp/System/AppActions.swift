@@ -40,6 +40,9 @@ enum AppAction {
     case decorations
     case decorateTree
     case clearOrnaments
+    /// Snowmen: take everything off them, or dress them all as Settings > Toys picks.
+    case undressSnowmen
+    case dressSnowmen
 }
 
 /// The panel calls `perform`; the overlay manager handles it and reports which actions are

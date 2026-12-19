@@ -205,6 +205,21 @@ batch's scale per character. Contact sheet: `docs/prototypes/raid-directions/bat
 fought with the tree) are gone. The yeti no longer has the ornaments drawn as a heap on his back: they go in the
 sack in the pictures.
 
+## Eleventh batch: the snowman wardrobe (made 19 Dec 2026, 164 credits)
+
+The owner: "Decorations for snowman, just like the decorations for the tree." One Seedream 5.5 sheet (2K 16:9,
+transparent, no reference picture, 164 credits) in the soft painted look of the existing hat and scarves. Cut by
+`docs/prototypes/raid-src/cut.py` and scaled to 256 px on the longest side by
+`docs/prototypes/raid-src/make_wear.py`.
+
+| Files in `Sources/CozyApp/Resources/Toys` |
+|---|
+| `wear_{santahat,tophat,earmuffs,crown,stripyhat,sunglasses,spectacles,bowtie,holly,candycane,lantern,shovel}.png` |
+
+With the older `hat.png`, the five `scarf*.png`, `broom.png`, `advent_cocoa.png` and `advent_robin.png` they make
+the toolbar's 21 pieces (`Wear` in `CozyKit/SnowmanWardrobe.swift`, which also says where each sits on a snowman).
+Previews: `docs/prototypes/raid-directions/wear_pieces.jpg` (the sheet) and `wear_dressed.jpg` (five snowmen dressed).
+
 ### Direction sheets for the yeti and the thief (982 credits, owner: "its alright to use credits", 18 Dec 2026)
 
 Six Seedream 5.5 sheets (2K 16:9, 164 credits each), one design each, four poses. Previews in

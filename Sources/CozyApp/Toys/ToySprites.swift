@@ -154,23 +154,6 @@ enum ToySprites {
         }
     }
 
-    /// The knitted hat on a snowman's head and the scarf where the head meets the body.
-    static func appendSnowmanClothes(centre: SIMD2<Float>, radius r: Float, hat: MTLTexture?, scarf: MTLTexture?,
-                                     appear: Float = 1, into batch: SpriteBatch) {
-        let a = max(0, appear)
-        guard a > 0.02 else { return }
-        if let scarf {
-            let w = r * 2.3 * a, h = w * 176 / 320
-            batch.add(SpriteInstance(center: centre + SIMD2(-r * 0.05, -r * 0.92 - h * 0.12), size: SIMD2(w, h),
-                                     mode: .texture), texture: scarf)
-        }
-        if let hat {
-            let w = r * 1.55 * a, h = w * 306 / 256
-            batch.add(SpriteInstance(center: centre + SIMD2(r * 0.06, r * 0.5 + h * 0.5), size: SIMD2(w, h),
-                                     mode: .texture, rotation: -0.14), texture: hat)
-        }
-    }
-
     /// Where a point of the tree picture (fractions, x from the left, y up from the bottom) is drawn,
     /// for a tree standing at `base` (bottom centre) and leaning by `tilt` (radians, positive to the
     /// right). It leans about the edge of its base on the side it leans to, so lying down it rests
