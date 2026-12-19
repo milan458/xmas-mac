@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CozyKit.Tests/CozyKit.Tests.csproj" />
+  <Project Path="CozyKit/CozyKit.csproj" />
+</Solution>

@@ -1,0 +1,23 @@
+name: Windows
+
+# The Windows port (docs/WINDOWS.md). Step 1: CozyKit in C#, with its tests, on a Windows runner.
+on:
+  push:
+    paths:
+      - "Windows/**"
+      - ".github/workflows/windows.yml"
+  pull_request:
+    paths:
+      - "Windows/**"
+  workflow_dispatch:
+
+jobs:
+  kit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Test
+        run: dotnet test Windows/SkyDrift.slnx --logger "console;verbosity=normal"

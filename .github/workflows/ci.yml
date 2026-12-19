@@ -1,7 +1,7 @@
 name: CI
 
 # Mac runners use Actions minutes ten times as fast in a private repo, so pushes that only touch the
-# website or the docs don't build the app.
+# website, the docs or the Windows port don't build the app.
 on:
   push:
     paths-ignore:
@@ -11,6 +11,8 @@ on:
       - "design/**"
       - "**/*.md"
       - "wrangler.jsonc"
+      - "Windows/**"
+      - ".github/workflows/windows.yml"
   pull_request:
     paths-ignore:
       - "site/**"
@@ -19,6 +21,7 @@ on:
       - "design/**"
       - "**/*.md"
       - "wrangler.jsonc"
+      - "Windows/**"
   workflow_dispatch:
 
 jobs:

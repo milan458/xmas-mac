@@ -10,7 +10,7 @@ A Mac menu bar app that puts realistic snow and other weather on a normal deskto
 
 - Look: realistic. Nothing should look drawn. Photo-quality objects and wallpapers, plain white snow.
 - Controls: macOS-native. Glass menu bar panel, system font, system-style switches and sliders.
-- Platform: macOS 14+, Swift and SwiftUI, sold by direct download (not the Mac App Store). Skip Windows.
+- Platform: macOS 14+, Swift and SwiftUI, sold by direct download (not the Mac App Store). Windows was skipped at first; the owner started a Windows port on 19 Dec 2026 (docs/WINDOWS.md).
 - Price: about $9.99 one-time.
 - Marketing: short screen-recorded clips for Instagram Reels and TikTok, so every feature must look good in a 5 to 15 second loop.
 
