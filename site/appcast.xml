@@ -6,6 +6,15 @@
     <description>Updates to SkyDrift.</description>
     <language>en</language>
     <item>
+      <title>Version 1.5.9</title>
+      <pubDate>Sat, 19 Dec 2026 07:16:18 GMT</pubDate>
+      <sparkle:version>34</sparkle:version>
+      <sparkle:shortVersionString>1.5.9</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<h2>SkyDrift 1.5.9</h2><ul><li>Dress your snowmen: the decorations toolbar has a Snowmen page with 21 things to drag onto them, including a Santa hat, a top hat, earmuffs, a crown, sunglasses, a bow tie, holly, a lantern, a candy cane and a shovel. Each snowman can wear something different, and you can drag things off one and onto another.</li><li>A tidier menu: Weather, Decorate and Play tabs instead of one long panel. The yeti and the raccoon have buttons on the Play tab, and Gift, Check for Updates and Copy Diagnostics are under the ⋯ button.</li></ul>]]></description>
+      <enclosure url="https://download.skydriftmac.app/SkyDrift-1.5.9.dmg" length="62157980" type="application/octet-stream" sparkle:edSignature="hOZQ4Mk9jL5+/9xmaNpcKPfKnjtIcJzHndKRj+mf1m0g9Imdt8UtC0ZmG2QDWImMyVLwrY9VDqm2PmIg/jgkDQ=="/>
+    </item>
+    <item>
       <title>Version 1.5.8</title>
       <pubDate>Fri, 18 Dec 2026 21:39:07 GMT</pubDate>
       <sparkle:version>33</sparkle:version>
