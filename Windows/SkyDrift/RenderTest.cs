@@ -43,7 +43,14 @@ internal static class RenderTest
             gpu.context.CopyResource(staging, texture);
             var pixels = Read(gpu, staging, width, height, out var lit);
             var path = Path.Combine(folder, name + ".png");
-            Png.Write(path, width, height, OverSky(pixels, width, height));
+            var sky = OverSky(pixels, width, height);
+            Png.Write(path, width, height, sky);
+            // A 1:1 crop small enough to print in a CI log, so the frames can be checked without artifacts.
+            const int cropW = 420, cropH = 280, cropX = 540, cropY = 300;
+            var crop = new byte[cropW * cropH * 4];
+            for (int y = 0; y < cropH; y++)
+                Array.Copy(sky, ((cropY + y) * width + cropX) * 4, crop, y * cropW * 4, cropW * 4);
+            Png.Write(Path.Combine(folder, name + "-crop.png"), cropW, cropH, crop);
             Console.WriteLine($"{name}: {drawn} flakes drawn, {lit} lit pixels -> {path}");
             if (drawn == 0 || lit == 0) ok = false;
         }
