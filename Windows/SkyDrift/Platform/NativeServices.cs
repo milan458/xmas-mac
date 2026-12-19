@@ -35,15 +35,7 @@ internal static unsafe partial class Native
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern bool GetComputerNameExW(int format, char* buffer, ref uint size);
 
-    // The program in front (FrontApp, in CallMonitor.cs): a WinEvent for foreground changes, which
-    // reports only which window came forward, never keystrokes or clicks.
-    public const uint EVENT_SYSTEM_FOREGROUND = 0x0003;
-    public const uint WINEVENT_OUTOFCONTEXT = 0x0000, WINEVENT_SKIPOWNPROCESS = 0x0002;
-    public delegate void WinEventProc(nint hook, uint eventType, nint hwnd, int idObject, int idChild, uint thread, uint time);
-    [DllImport("user32.dll")]
-    public static extern nint SetWinEventHook(uint eventMin, uint eventMax, nint module, WinEventProc proc, uint pid,
-                                              uint thread, uint flags);
-    [DllImport("user32.dll")] public static extern bool UnhookWinEvent(nint hook);
+
 
     public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     [DllImport("kernel32.dll", SetLastError = true)] public static extern nint OpenProcess(uint access, bool inherit, uint pid);

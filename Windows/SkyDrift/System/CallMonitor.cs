@@ -96,7 +96,8 @@ internal sealed class CallMonitor : ServiceObject
 }
 
 /// The program in front, for per-program exclusions (AppSettings.excludedApps holds names like
-/// "zoom.exe"). Told by a foreground WinEvent, which reports only which window came forward.
+/// "zoom.exe"). Read once a second from the front window: no hooks of any kind (Windows promise:
+/// nothing of ours ever runs in or listens to other programs).
 internal sealed class FrontApp : ServiceObject
 {
     public static readonly FrontApp shared = new();
@@ -105,21 +106,17 @@ internal sealed class FrontApp : ServiceObject
     string? _bundleID;
     public string? bundleID { get => _bundleID; private set => Publish(ref _bundleID, value); }
 
-    readonly Native.WinEventProc proc;
-    nint hook;
+    readonly System.Windows.Threading.DispatcherTimer timer;
 
     FrontApp()
     {
-        proc = (_, _, hwnd, _, _, _, _) => foregroundChanged(hwnd);
         _bundleID = programName(Native.GetForegroundWindow());
-        // Out of context: the event is posted to this (UI) thread's message loop; nothing runs in other programs.
-        hook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND, 0, proc, 0, 0,
-                                      Native.WINEVENT_OUTOFCONTEXT | Native.WINEVENT_SKIPOWNPROCESS);
-        App.onQuit.Add(() =>
-        {
-            if (hook != 0) Native.UnhookWinEvent(hook);
-            hook = 0;
-        });
+        timer = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromSeconds(1),
+            System.Windows.Threading.DispatcherPriority.Background,
+            (_, _) => foregroundChanged(Native.GetForegroundWindow()),
+            System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        timer.Start();
+        App.onQuit.Add(timer.Stop);
     }
 
     void foregroundChanged(nint hwnd)

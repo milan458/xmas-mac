@@ -42,20 +42,21 @@ internal sealed record OverlayConfig
     public bool christmasDay;
     public bool fireworks;
 
-    /// Hooks the services fill in (calls, the app in front, live weather, the scheduler, remote control).
-    /// Each returns a reason to pause, or null.
-    public static readonly List<Func<AppSettings, string?>> pauseReasons = new();
-    /// Live weather, when the weather service has a reading: (precipitation, intensity 0...1, wind speed m/s, fog, thunder).
-    public static Func<(Precipitation precipitation, double intensity, double windSpeed, bool fog, bool thunder)?>? liveWeather;
-    /// The focus timer's break: a flurry.
-    public static Func<bool>? flurry;
-
     public static OverlayConfig Make(AppSettings settings, SystemConditions conditions, bool screensAsleep, DateTime now,
                                      bool previewChristmas = false, bool previewFireworks = false)
     {
         var c = new OverlayConfig();
-        foreach (var reason in pauseReasons)
-            if (reason(settings) is string r) { c.pausedReason = r; break; }
+        var calls = CallMonitor.shared;
+        if (settings.fadeDuringCalls && calls.inCall)
+            c.pausedReason = calls.cameraInUse ? "Camera in use" : "Microphone in use";
+        else if (FrontApp.shared.bundleID is string front &&
+                 settings.excludedApps.Any(a => string.Equals(a, front, StringComparison.OrdinalIgnoreCase)))
+            c.pausedReason = "Hidden for the app in front";
+        else if (RemoteControl.shared.focusFilterPaused)
+            c.pausedReason = "Resting for your Focus";
+        else
+            // The focus timer's clear stretch, or waiting for the user to step away.
+            c.pausedReason = SnowScheduler.shared.quietReason;
         c.disabledDisplays = settings.disabledDisplays;
         var userIntensity = settings.intensity;
         double forecastStorm = 0;
@@ -72,7 +73,7 @@ internal sealed record OverlayConfig
                 c.precipitation = current == Season.winter ? Precipitation.snow : Precipitation.none;
                 break;
             case AppSettings.Weather.live:
-                if (liveWeather?.Invoke() is { } live)
+                if (WeatherService.shared.current is { } live)
                 {
                     c.precipitation = live.precipitation;
                     // The slider scales the forecast: Light to Blizzard is a quarter to double.
@@ -84,7 +85,7 @@ internal sealed record OverlayConfig
                 else c.precipitation = Precipitation.snow;
                 break;
         }
-        if (flurry?.Invoke() == true) userIntensity = Math.Max(userIntensity, 1);
+        if (SnowScheduler.shared.flurry) userIntensity = Math.Max(userIntensity, 1);
         c.storm = Math.Max(forecastStorm, WindModel.storm(userIntensity));
         c.enabled = settings.snowEnabled && !screensAsleep && c.pausedReason is null;
         c.behindWindows = settings.behindWindows;
@@ -216,6 +217,12 @@ internal sealed class OverlayManager
         };
         settings.Changed += applyConfig;
         conditions.Changed += applyConfig;
+        CallMonitor.shared.Changed += applyConfig;
+        FrontApp.shared.Changed += applyConfig;
+        WeatherService.shared.Changed += applyConfig;
+        SnowScheduler.shared.Changed += applyConfig;
+        RemoteControl.shared.Changed += applyConfig;
+        HotKeys.shared.onShortcut = handle;
         scheduleFirstRunPlough();
         // Once a minute: the auto plough, and anything that depends on the date (advent, seasons,
         // Christmas Day, New Year).
@@ -291,6 +298,68 @@ internal sealed class OverlayManager
         lastAutoPlough = now;
         toys.startPlough();
         refreshRunning();
+    }
+
+    /// A Control-Alt-Windows shortcut, from any app.
+    void handle(Shortcut shortcut)
+    {
+        switch (shortcut)
+        {
+            case Shortcut.santa: perform(AppAction.callSanta); break;
+            case Shortcut.fox: perform(AppAction.sendFox); break;
+            case Shortcut.drive: perform(AppAction.drivePlough); break;
+            case Shortcut.plough: perform(AppAction.plough); break;
+            case Shortcut.snowman: perform(AppAction.snowman); break;
+            case Shortcut.gingerbread: perform(AppAction.gingerbread); break;
+            case Shortcut.fight: perform(AppAction.snowballFight); break;
+            case Shortcut.lights:
+                if (!settings.snowEnabled) settings.snowEnabled = true;
+                settings.showLights = !settings.showLights;
+                break;
+            case Shortcut.music:
+                if (!settings.snowEnabled) settings.snowEnabled = true;
+                settings.musicEnabled = !settings.musicEnabled;
+                break;
+            case Shortcut.snow: settings.snowEnabled = !settings.snowEnabled; break;
+            case Shortcut.focus: SnowScheduler.shared.toggleFocus(); break;
+        }
+    }
+
+    /// Sound follows what is on screen; a quarter-second timer runs only while sound is on.
+    DispatcherTimer? soundTimer;
+    readonly WindModel soundWind = new();
+
+    void updateSound()
+    {
+        var on = settings.soundEnabled && config.enabled;
+        if (on && soundTimer is null)
+        {
+            soundTimer = new DispatcherTimer(TimeSpan.FromSeconds(0.25), DispatcherPriority.Background, (_, _) => feedSound(),
+                                             Dispatcher.CurrentDispatcher);
+            soundTimer.Start();
+        }
+        else if (!on)
+        {
+            soundTimer?.Stop();
+            soundTimer = null;
+        }
+        feedSound();
+    }
+
+    void feedSound()
+    {
+        var current = config;
+        var on = settings.soundEnabled && current.enabled;
+        SoundSystem.shared.volume = (float)settings.soundVolume;
+        var snowing = current.precipitation == Precipitation.snow;
+        var falling = current.precipitation != Precipitation.none;
+        var burst = soundWind.burst(Clock.now, current.storm);
+        SoundSystem.shared.update(enabled: on,
+            wind: falling ? (float)(0.03 + 0.05 * current.intensity + 0.12 * current.storm) * (snowing ? 1 : 0.5f) : 0,
+            gust: (float)(current.storm * burst),
+            rain: current.precipitation == Precipitation.rain ? (float)Math.Min(1, 0.4 + 0.6 * current.intensity) : 0,
+            fire: current.showCampfire ? 0.7f : 0,
+            bells: toys.sleigh is not null ? 0.8f : 0);
     }
 
     /// Actions the integrator routes to systems this file doesn't own (play, companion, toolbar).
@@ -449,6 +518,8 @@ internal sealed class OverlayManager
 
     public void applyConfig()
     {
+        // Starts or stops the once-a-second check as step-away snow is switched on or off.
+        SnowScheduler.shared.update();
         config = MakeConfig();
         var current = config;
         settled.intensity = current.intensity;
@@ -480,6 +551,13 @@ internal sealed class OverlayManager
         extras.fireworksOn = current.fireworks && current.enabled;
         extras.advent = current.advent is string file && Advent.items.Any(i => i.file == file)
             ? Advent.items.First(i => i.file == file) : null;
+        updateSound();
+        WeatherService.shared.city = settings.weatherCity;
+        WeatherService.shared.active = settings.snowEnabled && settings.weather == AppSettings.Weather.live;
+        // Music stops with the snow: in calls, full-screen games, asleep or locked.
+        MusicPlayer.shared.volume = (float)settings.soundVolume;
+        MusicPlayer.shared.setPlaying(settings.musicEnabled && current.enabled);
+        HotKeys.shared.setEnabled(settings.shortcutsEnabled);
         toys.showCampfire = current.showCampfire;
         toys.campfireOnDock = settings.campfireOnDock;
         toys.showLights = current.showLights;
@@ -503,6 +581,7 @@ internal sealed class OverlayManager
             trackerRunning = current.enabled;
             if (current.enabled) tracker.start(); else tracker.stop();
         }
+        CallMonitor.shared.watching = settings.snowEnabled && settings.fadeDuringCalls;
         foreach (var o in overlays) Apply(o, current);
         configApplied?.Invoke(current);
         catchPointerChanged();
@@ -569,6 +648,12 @@ internal sealed class OverlayManager
             foreach (var o in overlays)
                 if (o.isShown && screenLayers.TryGetValue(o, out var layers)) layers.weather.flash();
             companion.thunder += 1;
+            if (settings.soundEnabled)
+            {
+                var soundDelay = Thunder.soundDelay.lowerBound + thunderRNG.NextDouble() *
+                                 (Thunder.soundDelay.upperBound - Thunder.soundDelay.lowerBound);
+                After(soundDelay, SoundSystem.shared.thunder);
+            }
             onThunder?.Invoke();
             App.WakeFrames();
             updateThunder(latest);
@@ -608,6 +693,7 @@ internal sealed class OverlayManager
                 continue;
             }
             o.Render(now);
+            CostMonitor.shared.frameDrawn(o.renderer, o.renderer.flakesDrawn, now);
         }
     }
 
@@ -617,6 +703,18 @@ internal sealed class OverlayManager
         minuteTimer?.Stop();
         settings.Changed -= applyConfig;
         conditions.Changed -= applyConfig;
+        CallMonitor.shared.Changed -= applyConfig;
+        FrontApp.shared.Changed -= applyConfig;
+        WeatherService.shared.Changed -= applyConfig;
+        SnowScheduler.shared.Changed -= applyConfig;
+        RemoteControl.shared.Changed -= applyConfig;
+        soundTimer?.Stop();
+        soundTimer = null;
+        HotKeys.shared.onShortcut = null;
+        HotKeys.shared.setEnabled(false);
+        MusicPlayer.shared.setPlaying(false);
+        WeatherService.shared.active = false;
+        SoundSystem.shared.update(enabled: false, wind: 0, gust: 0, rain: 0, fire: 0, bells: 0);
         thunderTimer?.Stop();
         thunderTimer = null;
         foreach (var o in overlays) o.Dispose();
